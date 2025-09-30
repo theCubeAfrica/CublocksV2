@@ -1,8 +1,8 @@
-import projectDataMessages from './messages';
-import sharedMessages from '../shared-messages';
-import {MessageObject, TranslatorFunction} from '../../gui-config';
+import projectDataMessages from "./messages";
+import sharedMessages from "../shared-messages";
+import { MessageObject, TranslatorFunction } from "../../gui-config";
 
-const messages = {...projectDataMessages, ...sharedMessages};
+const messages = { ...projectDataMessages, ...sharedMessages };
 
 // use the default message if a translation function is not passed
 const defaultTranslator = (msgObj: MessageObject) => msgObj.defaultMessage;
@@ -14,16 +14,16 @@ const defaultTranslator = (msgObj: MessageObject) => msgObj.defaultMessage;
  */
 const projectData = (translateFunction?: TranslatorFunction): object => {
     const translator = translateFunction || defaultTranslator;
-    return ({
+    return {
         targets: [
             {
                 isStage: true,
-                name: 'Stage',
+                name: "Stage",
                 variables: {
-                    '`jEk@4|i[#Fk?(8x)AV.-my variable': [
+                    "`jEk@4|i[#Fk?(8x)AV.-my variable": [
                         translator(messages.variable),
-                        0
-                    ]
+                        0,
+                    ],
                 },
                 lists: {},
                 broadcasts: {},
@@ -31,30 +31,30 @@ const projectData = (translateFunction?: TranslatorFunction): object => {
                 currentCostume: 0,
                 costumes: [
                     {
-                        assetId: 'cd21514d0531fdffb22204e0ec5ed84a',
-                        name: translator(messages.backdrop, {index: 1}),
-                        md5ext: 'cd21514d0531fdffb22204e0ec5ed84a.svg',
-                        dataFormat: 'svg',
+                        assetId: "f3eb165d6f3fd23370f97079f2e631bf",
+                        name: translator(messages.backdrop, { index: 1 }),
+                        md5ext: "f3eb165d6f3fd23370f97079f2e631bf.svg",
+                        dataFormat: "svg",
                         rotationCenterX: 240,
-                        rotationCenterY: 180
-                    }
+                        rotationCenterY: 180,
+                    },
                 ],
                 sounds: [
                     {
-                        assetId: '83a9787d4cb6f3b7632b4ddfebf74367',
+                        assetId: "83a9787d4cb6f3b7632b4ddfebf74367",
                         name: translator(messages.pop),
-                        dataFormat: 'wav',
-                        format: '',
+                        dataFormat: "wav",
+                        format: "",
                         rate: 11025,
                         sampleCount: 258,
-                        md5ext: '83a9787d4cb6f3b7632b4ddfebf74367.wav'
-                    }
+                        md5ext: "83a9787d4cb6f3b7632b4ddfebf74367.wav",
+                    },
                 ],
-                volume: 100
+                volume: 100,
             },
             {
                 isStage: false,
-                name: translator(messages.sprite, {index: 1}),
+                name: translator(messages.sprite, { index: 1 }),
                 variables: {},
                 lists: {},
                 broadcasts: {},
@@ -62,34 +62,43 @@ const projectData = (translateFunction?: TranslatorFunction): object => {
                 currentCostume: 0,
                 costumes: [
                     {
-                        assetId: 'bcf454acf82e4504149f7ffe07081dbc',
-                        name: translator(messages.costume, {index: 1}),
+                        assetId: "254926ee81bfa82f2db7009a80635061",
+                        name: translator(messages.costume, { index: 1 }),
                         bitmapResolution: 1,
-                        md5ext: 'bcf454acf82e4504149f7ffe07081dbc.svg',
-                        dataFormat: 'svg',
+                        md5ext: "254926ee81bfa82f2db7009a80635061.svg",
+                        dataFormat: "svg",
                         rotationCenterX: 48,
-                        rotationCenterY: 50
+                        rotationCenterY: 50,
                     },
                     {
-                        assetId: '0fb9be3e8397c983338cb71dc84d0b25',
-                        name: translator(messages.costume, {index: 2}),
+                        assetId: "de0405b0576ade1282bdfcd198922baa",
+                        name: translator(messages.costume, { index: 2 }),
                         bitmapResolution: 1,
-                        md5ext: '0fb9be3e8397c983338cb71dc84d0b25.svg',
-                        dataFormat: 'svg',
+                        md5ext: "de0405b0576ade1282bdfcd198922baa.svg",
+                        dataFormat: "svg",
                         rotationCenterX: 46,
-                        rotationCenterY: 53
-                    }
+                        rotationCenterY: 53,
+                    },
+                    {
+                        assetId: "ec6d62f0ff64bb5440ffdc662b6e46fa",
+                        name: translator(messages.costume, { index: 3 }),
+                        bitmapResolution: 1,
+                        md5ext: "ec6d62f0ff64bb5440ffdc662b6e46fa.svg",
+                        dataFormat: "svg",
+                        rotationCenterX: 46,
+                        rotationCenterY: 53,
+                    },
                 ],
                 sounds: [
                     {
-                        assetId: '83c36d806dc92327b9e7049a565c6bff',
+                        assetId: "10644c5cc83a9a2dd3ab466deb0eb03d",
                         name: translator(messages.meow),
-                        dataFormat: 'wav',
-                        format: '',
+                        dataFormat: "wav",
+                        format: "",
                         rate: 22050,
                         sampleCount: 18688,
-                        md5ext: '83c36d806dc92327b9e7049a565c6bff.wav'
-                    }
+                        md5ext: "10644c5cc83a9a2dd3ab466deb0eb03d.wav",
+                    },
                 ],
                 volume: 100,
                 visible: true,
@@ -98,16 +107,15 @@ const projectData = (translateFunction?: TranslatorFunction): object => {
                 size: 100,
                 direction: 90,
                 draggable: false,
-                rotationStyle: 'all around'
-            }
+                rotationStyle: "all around",
+            },
         ],
         meta: {
-            semver: '3.0.0',
-            vm: '0.1.0',
-            agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/65.0.3325.181 Safari/537.36' // eslint-disable-line max-len
-        }
-    });
+            semver: "3.0.0",
+            vm: "0.1.0",
+            agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/65.0.3325.181 Safari/537.36", // eslint-disable-line max-len
+        },
+    };
 };
-
 
 export default projectData;
