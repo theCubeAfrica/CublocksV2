@@ -6,3 +6,5 @@
 
 - navigate to scratch-editor and run "npm install" then "npm run build"
 - navigate to cublocks and run "npm install" then " npm start
+## updating features and rebuiling
+- every time when the changes happen to any package in scratch-editor , the scratch-editor should be re build by running 'npm run build' comand, then in the cublocks folder, the following command should be done to reflect the changes'npm install'
