@@ -102,7 +102,6 @@ import oldtimeyLogo from "./oldtimey-logo.svg";
 import sharedMessages from "../../lib/shared-messages";
 
 import { AccountMenuOptionsPropTypes } from "../../lib/account-menu-options";
-import MyButton from "../my-button/my-button.jsx";
 
 const ariaMessages = defineMessages({
     tutorials: {
@@ -197,7 +196,6 @@ class MenuBar extends React.Component {
             "handleRestoreOption",
             "getSaveToComputerHandler",
             "restoreOptionMessage",
-            "handleMyButtonClick",
         ]);
     }
     componentDidMount() {
@@ -257,16 +255,6 @@ class MenuBar extends React.Component {
                 waitForUpdate(false); // immediately transition to project page
             }
         }
-    }
-    // ===== Custom button handler =====
-    handleMyButtonClick() {
-        // Replace with your desired action:
-        // this.props.onOpenDebugModal();
-        // this.props.onClickSave();
-        // this.props.vm.greenFlag();
-        // For now, simple smoke test:
-        // eslint-disable-next-line no-alert
-        alert("MyButton clicked!");
     }
 
     handleSetMode(mode) {
@@ -728,7 +716,8 @@ class MenuBar extends React.Component {
                             </div>
                         )}
                     </div>
-                    {/* --- Custom button block --- */}
+
+                    {/* --- Custom button handled by HOC (behaves like About) --- */}
                     <div
                         className={classNames(
                             styles.menuBarItem,
@@ -736,13 +725,14 @@ class MenuBar extends React.Component {
                             styles.hoverable
                         )}
                     >
-                        <MyButton
+                        <Button
                             className={styles.menuBarButton}
-                            onClick={this.handleMyButtonClick}
+                            onClick={this.props.onClickMyButton}
                         >
-                            mode
-                        </MyButton>
+                            Change Mode
+                        </Button>
                     </div>
+
                     {this.props.canEditTitle ? (
                         <div
                             className={classNames(
@@ -1132,6 +1122,7 @@ MenuBar.propTypes = {
     accountMenuOptions: AccountMenuOptionsPropTypes,
 
     vm: PropTypes.instanceOf(VM).isRequired,
+    onClickMyButton: PropTypes.func,
 };
 
 MenuBar.defaultProps = {

@@ -1,13 +1,17 @@
-html, body {
-    background-color: #855CD6;
+html,
+body {
+    background-color: #855cd6;
     color: white;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-weight: normal;
     line-height: 150%;
 }
 
-a:active, a:hover, a:link, a:visited {
-    color: #855CD6;
+a:active,
+a:hover,
+a:link,
+a:visited {
+    color: #855cd6;
 }
 
 .privacyBox {
