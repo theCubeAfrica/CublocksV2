@@ -92,12 +92,12 @@ import fileIcon from "./icon--file.svg";
 import editIcon from "./icon--edit.svg";
 import debugIcon from "../debug-modal/icons/icon--debug.svg";
 
-import scratchLogo from "./Cube plain.svg";
-import scratchLogoAndroid from "./scratch-logo-android.svg";
-import ninetiesLogo from "./nineties_logo.svg";
-import catLogo from "./cat_logo.svg";
-import prehistoricLogo from "./prehistoric-logo.svg";
-import oldtimeyLogo from "./oldtimey-logo.svg";
+import scratchLogo from "./cublocks.svg";
+import scratchLogoAndroid from "./cublocks.svg";
+import ninetiesLogo from "./cublocks.svg";
+import catLogo from "./cublocks.svg";
+import prehistoricLogo from "./cublocks.svg";
+import oldtimeyLogo from "./cublocks.svg";
 
 import sharedMessages from "../../lib/shared-messages";
 
