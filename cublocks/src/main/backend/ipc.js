@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
 const { shell } = require("electron");
-const Board = require("./micropython.js");
+const Board = require("micropython.js");
 const { SerialPort } = require("serialport");
 
 const board = new Board();

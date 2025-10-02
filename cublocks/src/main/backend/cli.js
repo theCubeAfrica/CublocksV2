@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const Board = require("./micropython.js");
+const Board = require("micropython.js");
 
 const log = console.log;
 

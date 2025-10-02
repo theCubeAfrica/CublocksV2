@@ -516,7 +516,7 @@ ipcMain.on("open-about-window", () => {
 
 ipcMain.on("open-robotics-window", () => {
     // const search = null;
-    const search = "route=splash";
+    const search = "route=frank";
     // const url = 'index.html';
 
     const url = "index.html";

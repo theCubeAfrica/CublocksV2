@@ -13,6 +13,7 @@
         "compile:main": "webpack --config webpack.main.js",
         "compile": "npm run compile:renderer && npm run compile:main",
         "fetch": "rimraf ./static/fetched/ && mkdirp ./static/fetched/ && node ./scripts/fetchMediaLibraryAssets.js",
+        "rebuild": "node build_resources/electron-rebuild.js",
         "build": "npm run build:dev",
         "build:dev": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dev",
         "build:dir": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dir",
@@ -28,8 +29,17 @@
         "url": "git@github.com:theCubeAfrica/CublocksV2.git"
     },
     "dependencies": {
+        "ace-builds": "^1.43.3",
+        "blockly": "^12.3.1",
+        "canvas": "^3.2.0",
+        "esptool-js": "^0.5.7",
+        "micropython.js": "github:arduino/micropython.js#v1.5.2",
+        "react-ace": "^14.0.1",
         "serialport": "^13.0.0",
-        "source-map-support": "0.5.19"
+        "source-map-support": "0.5.19",
+        "web-serial-polyfill": "^1.0.15",
+        "xterm": "^5.3.0",
+        "xterm-for-react": "^1.0.4"
     },
     "devDependencies": {
         "@babel/core": "7.28.3",
@@ -58,6 +68,7 @@
         "electron-builder": "26.0.12",
         "electron-devtools-installer": "3.2.1",
         "electron-notarize": "1.2.2",
+        "@electron/rebuild": "^3.2.13",
         "electron-rebuild": "^3.2.9",
         "electron-store": "8.2.0",
         "eslint": "8.57.1",
