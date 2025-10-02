@@ -6,4 +6,25 @@
     border: none;
     border-radius: 5px;
     cursor: pointer;
+    font-size: 0.75rem;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 700; /* Using numeric value for bold */
+    letter-spacing: 0.5px; /* Optional: improves readability */
+    transition: all 0.3s ease; /* Smooth hover effects */
 }
+
+/* Hover state */
+.myButton:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* Active state */
+.myButton:active {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Focus state for accessibility */
+/*.myButton:focus {
+    outline: 2px solid rgba(255, 255, 255, 0.5);
+    outline-offset: 2px;
+}*/

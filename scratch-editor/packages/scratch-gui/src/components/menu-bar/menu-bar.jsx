@@ -92,7 +92,7 @@ import fileIcon from "./icon--file.svg";
 import editIcon from "./icon--edit.svg";
 import debugIcon from "../debug-modal/icons/icon--debug.svg";
 
-import scratchLogo from "./scratch-logo.svg";
+import scratchLogo from "./Cube plain.svg";
 import scratchLogoAndroid from "./scratch-logo-android.svg";
 import ninetiesLogo from "./nineties_logo.svg";
 import catLogo from "./cat_logo.svg";
@@ -1011,7 +1011,7 @@ class MenuBar extends React.Component {
                                                 className={styles.profileIcon}
                                                 src={profileIcon}
                                             />
-                                            <span>{"scratch-cat"}</span>
+                                            <span>{"cublocks-cat"}</span>
                                             <img
                                                 className={
                                                     styles.dropdownCaretIcon
