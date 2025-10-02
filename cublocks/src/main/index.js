@@ -19,6 +19,8 @@ import MacOSMenu from "./MacOSMenu";
 import log from "../common/log.js";
 import packageJson from "../../package.json";
 
+import registerIPCHandlers from "./backend/ipc.js"; // Adjust the path if needed
+
 // suppress deprecation warning; this will be the default in Electron 9
 app.allowRendererProcessReuse = true;
 
@@ -66,13 +68,13 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
             title = "Camera Permission Denied";
             message =
                 "Permission to use the camera has been denied. " +
-                "Cublocks will not be able to take a photo or use video sensing blocks.";
+                "Scratch will not be able to take a photo or use video sensing blocks.";
             break;
         case "microphone":
             title = "Microphone Permission Denied";
             message =
                 "Permission to use the microphone has been denied. " +
-                "Cublocks will not be able to record sounds or detect loudness.";
+                "Scratch will not be able to record sounds or detect loudness.";
             break;
         default: // shouldn't ever happen...
             title = "Permission Denied";
@@ -83,11 +85,11 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
     switch (process.platform) {
         case "darwin":
             instructions =
-                'To change Cublocks permissions, please check "Security & Privacy" in System Preferences.';
+                'To change Scratch permissions, please check "Security & Privacy" in System Preferences.';
             break;
         default:
             instructions =
-                "To change Cublocks permissions, please check your system settings and restart Cublocks.";
+                "To change Scratch permissions, please check your system settings and restart Scratch.";
             break;
     }
     message = `${message}\n\n${instructions}`;
@@ -102,6 +104,9 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
  * @param {*} search - the optional "search" parameters (the part of the URL after '?'), like "route=about"
  * @returns {string} - an absolute URL as a string
  */
+
+let frankfullUrl;
+
 const makeFullUrl = (url, search = null) => {
     const baseUrl = isDevelopment
         ? `http://localhost:${PORT}/`
@@ -199,6 +204,7 @@ const createWindow = ({
         webPreferences: {
             contextIsolation: false,
             nodeIntegration: true,
+            experimentalFeatures: true, // ✅ enables Web Serial API
         },
         ...browserWindowOptions,
     });
@@ -411,7 +417,7 @@ const createMainWindow = () => {
         const choice = dialog.showMessageBoxSync(window, {
             title: packageJson.productName,
             type: "question",
-            message: "Leave Cublocks?",
+            message: "Leave Scratch?",
             detail: "Any unsaved changes will be lost.",
             buttons: ["Stay", "Leave"],
             cancelId: 0, // closing the dialog means "stay"
@@ -461,7 +467,7 @@ if (process.platform === "win32") {
         // don't complain if the file doesn't exist
     }
 }
-
+let frankWindow;
 // create main BrowserWindow when electron is ready
 app.on("ready", () => {
     if (isDevelopment) {
@@ -488,29 +494,44 @@ app.on("ready", () => {
     }
 
     _windows.main = createMainWindow();
+    frankWindow = _windows.main;
+    registerIPCHandlers(frankWindow, ipcMain, app, dialog);
     _windows.main.on("closed", () => {
         delete _windows.main;
     });
-    _windows.about = createAboutWindow();
-    _windows.about.on("close", (event) => {
-        event.preventDefault();
-        _windows.about.hide();
-    });
-    _windows.privacy = createPrivacyWindow();
-    _windows.privacy.on("close", (event) => {
-        event.preventDefault();
-        _windows.privacy.hide();
-    });
+    /*
+   
+_windows.usb = createUsbWindow();
 
-    _windows.usb = createUsbWindow();
+*/
 });
 
 ipcMain.on("open-about-window", () => {
+    _windows.about = createAboutWindow();
     _windows.about.show();
+    _windows.about.on("closed", () => {
+        delete _windows.about;
+    });
+});
+
+ipcMain.on("open-robotics-window", () => {
+    // const search = null;
+    const search = "route=splash";
+    // const url = 'index.html';
+
+    const url = "index.html";
+    const fullUrl = makeFullUrl(url, search);
+    frankfullUrl = fullUrl;
+    console.log(frankfullUrl);
+    frankWindow.loadURL(frankfullUrl);
 });
 
 ipcMain.on("open-privacy-policy-window", () => {
+    _windows.privacy = createPrivacyWindow();
     _windows.privacy.show();
+    _windows.privacy.on("closed", () => {
+        delete _windows.privacy;
+    });
 });
 
 // start loading initial project data before the GUI needs it so the load seems faster

@@ -102,7 +102,7 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
             ipcRenderer.send("open-about-window");
         }
         handleClickMyButton() {
-            ipcRenderer.send("open-about-window");
+            ipcRenderer.send("open-robotics-window");
         }
         handleProjectTelemetryEvent(event, metadata) {
             ipcRenderer.send(event, metadata);
