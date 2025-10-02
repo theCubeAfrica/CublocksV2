@@ -1,15 +1,20 @@
-html, body {
-    background-color: #855CD6;
+html,
+body {
+    background-color: #855cd6;
     color: white;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-weight: bolder;
 }
 
-a:active, a:hover, a:link, a:visited {
+a:active,
+a:hover,
+a:link,
+a:visited {
     color: currentColor;
 }
 
-a:active, a:hover {
+a:active,
+a:hover {
     filter: brightness(0.9);
 }
 
