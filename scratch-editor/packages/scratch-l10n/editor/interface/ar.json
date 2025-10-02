@@ -49,7 +49,7 @@
     "gui.connection.scanning.instructions": "اختر جهازك من القائمة أعلاه.",
     "gui.connection.search": "تحديث",
     "gui.connection.scanning.updatePeripheralButton": "Update my Device",
-    "gui.connection.unavailable.installscratchlink": "تأكد من تثبيت Scratch Link وتشغيله",
+    "gui.connection.unavailable.installscratchlink": "تأكد من تثبيت Cublocks Link وتشغيله",
     "gui.connection.unavailable.enablebluetooth": "تحقق من تفعيل البلوتوث",
     "gui.connection.unavailable.tryagainbutton": "حاول ثانيةً",
     "gui.connection.unavailable.helpbutton": "المساعدة",
