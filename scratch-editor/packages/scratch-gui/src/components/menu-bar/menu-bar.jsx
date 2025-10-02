@@ -717,22 +717,6 @@ class MenuBar extends React.Component {
                         )}
                     </div>
 
-                    {/* --- Custom button handled by HOC (behaves like About) --- */}
-                    <div
-                        className={classNames(
-                            styles.menuBarItem,
-                            styles.noOffset,
-                            styles.hoverable
-                        )}
-                    >
-                        <Button
-                            className={styles.menuBarButton}
-                            onClick={this.props.onClickMyButton}
-                        >
-                            Change Mode
-                        </Button>
-                    </div>
-
                     {this.props.canEditTitle ? (
                         <div
                             className={classNames(
@@ -1027,7 +1011,21 @@ class MenuBar extends React.Component {
                         </React.Fragment>
                     )}
                 </div>
-
+                {/* --- Custom button handled by HOC (behaves like About) --- */}
+                <div
+                    className={classNames(
+                        styles.menuBarItem,
+                        styles.noOffset,
+                        styles.hoverable
+                    )}
+                >
+                    <Button
+                        className={styles.menuBarButton}
+                        onClick={this.props.onClickMyButton}
+                    >
+                        Change Mode
+                    </Button>
+                </div>
                 {aboutButton}
             </Box>
         );

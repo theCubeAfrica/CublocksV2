@@ -1,23 +1,27 @@
-import {EditorState, createStandaloneRoot, setAppElement} from '../index-standalone';
-import HashParserHOC from '../lib/hash-parser-hoc.jsx';
-import {PLATFORM} from '../lib/platform.js';
+import {
+    EditorState,
+    createStandaloneRoot,
+    setAppElement,
+} from "../index-standalone";
+import HashParserHOC from "../lib/hash-parser-hoc.jsx";
+import { PLATFORM } from "../lib/platform.js";
 
-import log from '../lib/log.js';
+import log from "../lib/log.js";
 
 const onClickLogo = () => {
-    window.location = 'https://scratch.mit.edu';
+    window.location = "https://thecubeafrica.com";
 };
 
 const handleTelemetryModalCancel = () => {
-    log('User canceled telemetry modal');
+    log("User canceled telemetry modal");
 };
 
 const handleTelemetryModalOptIn = () => {
-    log('User opted into telemetry');
+    log("User opted into telemetry");
 };
 
 const handleTelemetryModalOptOut = () => {
-    log('User opted out of telemetry');
+    log("User opted out of telemetry");
 };
 
 /*
@@ -25,14 +29,18 @@ const handleTelemetryModalOptOut = () => {
  * that instantiates the VM causes unsupported browsers to crash
  * {object} appTarget - the DOM element to render to
  */
-export default appTarget => {
+export default (appTarget) => {
     setAppElement(appTarget);
 
     // TODO a hack for testing the backpack, allow backpack host to be set by url param
-    const backpackHostMatches = window.location.href.match(/[?&]backpack_host=([^&]*)&?/);
+    const backpackHostMatches = window.location.href.match(
+        /[?&]backpack_host=([^&]*)&?/
+    );
     const backpackHost = backpackHostMatches ? backpackHostMatches[1] : null;
 
-    const scratchDesktopMatches = window.location.href.match(/[?&]isScratchDesktop=([^&]+)/);
+    const scratchDesktopMatches = window.location.href.match(
+        /[?&]isScratchDesktop=([^&]+)/
+    );
     let simulateScratchDesktop;
     if (scratchDesktopMatches) {
         try {
@@ -45,16 +53,16 @@ export default appTarget => {
         }
     }
 
-    if (process.env.NODE_ENV === 'production' && typeof window === 'object') {
+    if (process.env.NODE_ENV === "production" && typeof window === "object") {
         // Warn before navigating away
         window.onbeforeunload = () => true;
     }
 
     const state = new EditorState({
-        showTelemetryModal: simulateScratchDesktop
+        showTelemetryModal: simulateScratchDesktop,
     });
     const gui = createStandaloneRoot(state, appTarget, {
-        wrappers: [HashParserHOC]
+        wrappers: [HashParserHOC],
     });
 
     // important: this is checking whether `simulateScratchDesktop` is truthy, not just defined!
@@ -64,9 +72,10 @@ export default appTarget => {
             platform: PLATFORM.DESKTOP,
             showTelemetryModal: true,
             canSave: false,
+            onClickLogo: onClickLogo,
             onTelemetryModalCancel: handleTelemetryModalCancel,
             onTelemetryModalOptIn: handleTelemetryModalOptIn,
-            onTelemetryModalOptOut: handleTelemetryModalOptOut
+            onTelemetryModalOptOut: handleTelemetryModalOptOut,
         });
     } else {
         gui.render({
@@ -75,7 +84,7 @@ export default appTarget => {
             showComingSoon: true,
             backpackHost,
             canSave: false,
-            onClickLogo
+            onClickLogo: onClickLogo,
         });
     }
 };
