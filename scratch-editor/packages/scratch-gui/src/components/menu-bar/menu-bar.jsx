@@ -211,12 +211,12 @@ class MenuBar extends React.Component {
         // Note that if user is logged in and editing someone else's project,
         // they'll lose their work.
         const readyToReplaceProject = this.props.confirmReadyToReplaceProject(
-            this.props.intl.formatMessage(sharedMessages.replaceProjectWarning)
+            this.props.intl.formatMessage(sharedMessages.replaceProjectWarning),
         );
         this.props.onRequestCloseFile();
         if (readyToReplaceProject) {
             this.props.onClickNew(
-                this.props.canSave && this.props.canCreateNew
+                this.props.canSave && this.props.canCreateNew,
             );
         }
         this.props.onRequestCloseFile();
@@ -283,7 +283,7 @@ class MenuBar extends React.Component {
                 document.getElementById("logo_img").src = prehistoricLogo;
             } else {
                 document.getElementById("logo_img").src = getScratchLogo(
-                    this.props.platform
+                    this.props.platform,
                 );
             }
 
@@ -311,7 +311,7 @@ class MenuBar extends React.Component {
                 const metadata = collectMetadata(
                     this.props.vm,
                     this.props.projectTitle,
-                    this.props.locale
+                    this.props.locale,
                 );
                 this.props.onProjectTelemetryEvent("projectDidSave", metadata);
             }
@@ -385,7 +385,7 @@ class MenuBar extends React.Component {
                             key={itemProps.title}
                             isRtl={this.props.isRtl}
                             onClick={this.wrapAboutMenuCallback(
-                                itemProps.onClick
+                                itemProps.onClick,
                             )}
                         >
                             {itemProps.title}
@@ -452,7 +452,7 @@ class MenuBar extends React.Component {
                         <div className={classNames(styles.menuBarItem)}>
                             <img
                                 id="logo_img"
-                                alt="Scratch"
+                                alt="Cublocks"
                                 className={classNames(styles.scratchLogo, {
                                     [styles.clickable]:
                                         typeof this.props.onClickLogo !==
@@ -484,7 +484,7 @@ class MenuBar extends React.Component {
                                     {
                                         [styles.active]:
                                             this.props.fileMenuOpen,
-                                    }
+                                    },
                                 )}
                                 onMouseUp={this.props.onClickFile}
                             >
@@ -555,18 +555,18 @@ class MenuBar extends React.Component {
                                             }
                                         >
                                             {this.props.intl.formatMessage(
-                                                sharedMessages.loadFromComputerTitle
+                                                sharedMessages.loadFromComputerTitle,
                                             )}
                                         </MenuItem>
                                         <SB3Downloader>
                                             {(
                                                 className,
-                                                downloadProjectCallback
+                                                downloadProjectCallback,
                                             ) => (
                                                 <MenuItem
                                                     className={className}
                                                     onClick={this.getSaveToComputerHandler(
-                                                        downloadProjectCallback
+                                                        downloadProjectCallback,
                                                     )}
                                                 >
                                                     <FormattedMessage
@@ -588,7 +588,7 @@ class MenuBar extends React.Component {
                                 styles.hoverable,
                                 {
                                     [styles.active]: this.props.editMenuOpen,
-                                }
+                                },
                             )}
                             onMouseUp={this.props.onClickEdit}
                         >
@@ -610,18 +610,18 @@ class MenuBar extends React.Component {
                                 <DeletionRestorer>
                                     {(
                                         handleRestore,
-                                        { restorable, deletedItem }
+                                        { restorable, deletedItem },
                                     ) => (
                                         <MenuItem
                                             className={classNames({
                                                 [styles.disabled]: !restorable,
                                             })}
                                             onClick={this.handleRestoreOption(
-                                                handleRestore
+                                                handleRestore,
                                             )}
                                         >
                                             {this.restoreOptionMessage(
-                                                deletedItem
+                                                deletedItem,
                                             )}
                                         </MenuItem>
                                     )}
@@ -657,7 +657,7 @@ class MenuBar extends React.Component {
                                     {
                                         [styles.active]:
                                             this.props.modeMenuOpen,
-                                    }
+                                    },
                                 )}
                                 onMouseUp={this.props.onClickMode}
                             >
@@ -721,13 +721,13 @@ class MenuBar extends React.Component {
                         <div
                             className={classNames(
                                 styles.menuBarItem,
-                                styles.growable
+                                styles.growable,
                             )}
                         >
                             <MenuBarItemTooltip enable id="title-field">
                                 <ProjectTitleInput
                                     className={classNames(
-                                        styles.titleFieldGrowable
+                                        styles.titleFieldGrowable,
                                     )}
                                 />
                             </MenuBarItemTooltip>
@@ -756,7 +756,7 @@ class MenuBar extends React.Component {
                                             /* eslint-disable react/jsx-no-bind */
                                             onClick={() => {
                                                 this.handleClickShare(
-                                                    waitForUpdate
+                                                    waitForUpdate,
                                                 );
                                             }}
                                             /* eslint-enable react/jsx-no-bind */
@@ -776,7 +776,7 @@ class MenuBar extends React.Component {
                     <div
                         className={classNames(
                             styles.menuBarItem,
-                            styles.communityButtonWrapper
+                            styles.communityButtonWrapper,
                         )}
                     >
                         {this.props.enableCommunity ? (
@@ -791,7 +791,7 @@ class MenuBar extends React.Component {
                                             /* eslint-disable react/jsx-no-bind */
                                             onClick={() => {
                                                 this.handleClickSeeCommunity(
-                                                    waitForUpdate
+                                                    waitForUpdate,
                                                 );
                                             }}
                                             /* eslint-enable react/jsx-no-bind */
@@ -813,13 +813,13 @@ class MenuBar extends React.Component {
                     <div className={styles.fileGroup}>
                         <div
                             aria-label={this.props.intl.formatMessage(
-                                ariaMessages.tutorials
+                                ariaMessages.tutorials,
                             )}
                             className={classNames(
                                 styles.menuBarItem,
                                 styles.noOffset,
                                 styles.hoverable,
-                                "tutorials-button"
+                                "tutorials-button",
                             )}
                             onClick={this.props.onOpenTipLibrary}
                         >
@@ -830,12 +830,12 @@ class MenuBar extends React.Component {
                         </div>
                         <div
                             aria-label={this.props.intl.formatMessage(
-                                ariaMessages.debug
+                                ariaMessages.debug,
                             )}
                             className={classNames(
                                 styles.menuBarItem,
                                 styles.noOffset,
-                                styles.hoverable
+                                styles.hoverable,
                             )}
                             onClick={this.props.onOpenDebugModal}
                         >
@@ -864,7 +864,7 @@ class MenuBar extends React.Component {
                                             className={classNames(
                                                 styles.menuBarItem,
                                                 styles.hoverable,
-                                                styles.mystuffButton
+                                                styles.mystuffButton,
                                             )}
                                         >
                                             <img
@@ -882,12 +882,12 @@ class MenuBar extends React.Component {
                                         {
                                             [styles.active]:
                                                 this.props.accountMenuOpen,
-                                        }
+                                        },
                                     )}
                                     isOpen={this.props.accountMenuOpen}
                                     isRtl={this.props.isRtl}
                                     menuBarMenuClassName={classNames(
-                                        styles.menuBarMenu
+                                        styles.menuBarMenu,
                                     )}
                                     onClick={this.props.onClickAccount}
                                     onClose={this.props.onRequestCloseAccount}
@@ -915,7 +915,7 @@ class MenuBar extends React.Component {
                                     <div
                                         className={classNames(
                                             styles.menuBarItem,
-                                            styles.hoverable
+                                            styles.hoverable,
                                         )}
                                         key="join"
                                         onMouseUp={
@@ -923,8 +923,8 @@ class MenuBar extends React.Component {
                                         }
                                     >
                                         <FormattedMessage
-                                            defaultMessage="Join Scratch"
-                                            description="Link for creating a Scratch account"
+                                            defaultMessage="Join Cublocks"
+                                            description="Link for creating a Cublocks account"
                                             id="gui.menuBar.joinScratch"
                                         />
                                     </div>
@@ -934,19 +934,19 @@ class MenuBar extends React.Component {
                                     <div
                                         className={classNames(
                                             styles.menuBarItem,
-                                            styles.hoverable
+                                            styles.hoverable,
                                         )}
                                         key="login"
                                         onMouseUp={this.props.onClickLogin}
                                     >
                                         <FormattedMessage
                                             defaultMessage="Sign in"
-                                            description="Link for signing in to your Scratch account"
+                                            description="Link for signing in to your Cublocks account"
                                             id="gui.menuBar.signIn"
                                         />
                                         <LoginDropdown
                                             className={classNames(
-                                                styles.menuBarMenu
+                                                styles.menuBarMenu,
                                             )}
                                             isOpen={this.props.loginMenuOpen}
                                             isRtl={this.props.isRtl}
@@ -969,7 +969,7 @@ class MenuBar extends React.Component {
                                             className={classNames(
                                                 styles.menuBarItem,
                                                 styles.hoverable,
-                                                styles.mystuffButton
+                                                styles.mystuffButton,
                                             )}
                                         >
                                             <img
@@ -988,7 +988,7 @@ class MenuBar extends React.Component {
                                             className={classNames(
                                                 styles.menuBarItem,
                                                 styles.hoverable,
-                                                styles.accountNavMenu
+                                                styles.accountNavMenu,
                                             )}
                                         >
                                             <img
@@ -1016,7 +1016,7 @@ class MenuBar extends React.Component {
                     className={classNames(
                         styles.menuBarItem,
                         styles.noOffset,
-                        styles.hoverable
+                        styles.hoverable,
                     )}
                 >
                     <Button
@@ -1076,7 +1076,7 @@ MenuBar.propTypes = {
             PropTypes.shape({
                 title: PropTypes.string, // text for the menu item
                 onClick: PropTypes.func, // call this callback when the menu item is clicked
-            })
+            }),
         ),
     ]),
     onClickAccount: PropTypes.func,
@@ -1217,5 +1217,5 @@ const mapDispatchToProps = (dispatch, ownProps) => ({
 export default compose(
     injectIntl,
     MenuBarHOC,
-    connect(mapStateToProps, mapDispatchToProps)
+    connect(mapStateToProps, mapDispatchToProps),
 )(MenuBar);

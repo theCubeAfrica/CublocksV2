@@ -49,7 +49,7 @@
     "gui.connection.scanning.instructions": "Välj din enhet i ovanstående lista.",
     "gui.connection.search": "Uppdatera",
     "gui.connection.scanning.updatePeripheralButton": "Update my Device",
-    "gui.connection.unavailable.installscratchlink": "Se till att du har Scratchkopplingen installerad och igång",
+    "gui.connection.unavailable.installscratchlink": "Se till att du har Cublockskopplingen installerad och igång",
     "gui.connection.unavailable.enablebluetooth": "Kolla så att bluetooth är igång",
     "gui.connection.unavailable.tryagainbutton": "Försök igen",
     "gui.connection.unavailable.helpbutton": "Hjälp",
@@ -282,7 +282,7 @@
     "gui.stageSelector.stage": "Scen",
     "gui.stageSelector.backdrops": "Bakgrunder",
     "gui.telemetryOptIn.label": "Rapporterar statistik för att förbättra Cublocks",
-    "gui.telemetryOptIn.body1": "Scratchteamet försöker hela tiden förstå hur Cublocks används runt om i världen. För att hjälpa till kan du låta Cublocks automatiskt skicka användarinformation till Scratchteamet.",
+    "gui.telemetryOptIn.body1": "Cublocksteamet försöker hela tiden förstå hur Cublocks används runt om i världen. För att hjälpa till kan du låta Cublocks automatiskt skicka användarinformation till Cublocksteamet.",
     "gui.telemetryOptIn.body2": "Informationen som vi samlar in inkluderar val av språk, använda block och några händelser som spara, öppna och ladda upp ett projekt. Vi SAMLAR INTE in någon personlig information. Läs mer om vår {privacyPolicyLink}.",
     "gui.telemetryOptIn.privacyPolicyLink": "Sekretess",
     "gui.telemetryOptIn.optInText": "Share my usage data with the Cublocks Team",
@@ -596,5 +596,5 @@
     "gui.theme.default": "Original",
     "gui.theme.dark": "Dark",
     "gui.theme.highContrast": "High Contrast",
-    "gui.gui.defaultProjectTitle": "Scratchprojekt"
+    "gui.gui.defaultProjectTitle": "Cublocksprojekt"
 }

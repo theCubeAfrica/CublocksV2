@@ -1,58 +1,63 @@
-import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-intl';
-import PropTypes from 'prop-types';
-import React, {useCallback} from 'react';
-import {connect} from 'react-redux';
-import VM from '@scratch/scratch-vm';
+import {
+    FormattedMessage,
+    defineMessages,
+    injectIntl,
+    intlShape,
+} from "react-intl";
+import PropTypes from "prop-types";
+import React, { useCallback } from "react";
+import { connect } from "react-redux";
+import VM from "@scratch/scratch-vm";
 
-import Box from '../box/box.jsx';
-import Button from '../button/button.jsx';
-import ToggleButtons from '../toggle-buttons/toggle-buttons.jsx';
-import Controls from '../../containers/controls.jsx';
-import {getStageDimensions} from '../../lib/screen-utils';
-import {STAGE_SIZE_MODES} from '../../lib/layout-constants';
+import Box from "../box/box.jsx";
+import Button from "../button/button.jsx";
+import ToggleButtons from "../toggle-buttons/toggle-buttons.jsx";
+import Controls from "../../containers/controls.jsx";
+import { getStageDimensions } from "../../lib/screen-utils";
+import { STAGE_SIZE_MODES } from "../../lib/layout-constants";
 
-import fullScreenIcon from './icon--fullscreen.svg';
-import largeStageIcon from './icon--large-stage.svg';
-import smallStageIcon from './icon--small-stage.svg';
-import unFullScreenIcon from './icon--unfullscreen.svg';
+import fullScreenIcon from "./icon--fullscreen.svg";
+import largeStageIcon from "./icon--large-stage.svg";
+import smallStageIcon from "./icon--small-stage.svg";
+import unFullScreenIcon from "./icon--unfullscreen.svg";
 
-import scratchLogo from '../menu-bar/scratch-logo.svg';
-import styles from './stage-header.css';
-import {storeProjectThumbnail} from '../../lib/store-project-thumbnail.js';
-import dataURItoBlob from '../../lib/data-uri-to-blob.js';
-import throttle from 'lodash.throttle';
+import scratchLogo from "../menu-bar/scratch-logo.svg";
+import styles from "./stage-header.css";
+import { storeProjectThumbnail } from "../../lib/store-project-thumbnail.js";
+import dataURItoBlob from "../../lib/data-uri-to-blob.js";
+import throttle from "lodash.throttle";
 
 const messages = defineMessages({
     largeStageSizeMessage: {
-        defaultMessage: 'Switch to large stage',
-        description: 'Button to change stage size to large',
-        id: 'gui.stageHeader.stageSizeLarge'
+        defaultMessage: "Switch to large stage",
+        description: "Button to change stage size to large",
+        id: "gui.stageHeader.stageSizeLarge",
     },
     smallStageSizeMessage: {
-        defaultMessage: 'Switch to small stage',
-        description: 'Button to change stage size to small',
-        id: 'gui.stageHeader.stageSizeSmall'
+        defaultMessage: "Switch to small stage",
+        description: "Button to change stage size to small",
+        id: "gui.stageHeader.stageSizeSmall",
     },
     fullStageSizeMessage: {
-        defaultMessage: 'Enter full screen mode',
-        description: 'Button to change stage size to full screen',
-        id: 'gui.stageHeader.stageSizeFull'
+        defaultMessage: "Enter full screen mode",
+        description: "Button to change stage size to full screen",
+        id: "gui.stageHeader.stageSizeFull",
     },
     unFullStageSizeMessage: {
-        defaultMessage: 'Exit full screen mode',
-        description: 'Button to get out of full screen mode',
-        id: 'gui.stageHeader.stageSizeUnFull'
+        defaultMessage: "Exit full screen mode",
+        description: "Button to get out of full screen mode",
+        id: "gui.stageHeader.stageSizeUnFull",
     },
     setThumbnail: {
-        defaultMessage: 'Set Thumbnail',
-        description: 'Manually save project thumbnail',
-        id: 'gui.stageHeader.saveThumbnail'
+        defaultMessage: "Set Thumbnail",
+        description: "Manually save project thumbnail",
+        id: "gui.stageHeader.saveThumbnail",
     },
     fullscreenControl: {
-        defaultMessage: 'Full Screen Control',
-        description: 'Button to enter/exit full screen mode',
-        id: 'gui.stageHeader.fullscreenControl'
-    }
+        defaultMessage: "Full Screen Control",
+        description: "Button to enter/exit full screen mode",
+        id: "gui.stageHeader.fullscreenControl",
+    },
 });
 
 const StageHeaderComponent = function (props) {
@@ -69,25 +74,22 @@ const StageHeaderComponent = function (props) {
         projectId,
         showBranding,
         stageSizeMode,
-        vm
+        vm,
     } = props;
 
     let header = null;
 
     const onUpdateThumbnail = useCallback(
-        throttle(
-            () => {
-                if (!onUpdateProjectThumbnail) {
-                    return;
-                }
+        throttle(() => {
+            if (!onUpdateProjectThumbnail) {
+                return;
+            }
 
-                storeProjectThumbnail(vm, dataURI => {
-                    onUpdateProjectThumbnail(projectId, dataURItoBlob(dataURI));
-                });
-            },
-            3000
-        ),
-        [projectId, onUpdateProjectThumbnail]
+            storeProjectThumbnail(vm, (dataURI) => {
+                onUpdateProjectThumbnail(projectId, dataURItoBlob(dataURI));
+            });
+        }, 3000),
+        [projectId, onUpdateProjectThumbnail],
     );
 
     if (isFullScreen) {
@@ -95,14 +97,11 @@ const StageHeaderComponent = function (props) {
         const stageButton = showBranding ? (
             <div className={styles.embedScratchLogo}>
                 <a
-                    href="https://scratch.mit.edu"
+                    href="https://thecubeafrica.com"
                     rel="noopener noreferrer"
                     target="_blank"
                 >
-                    <img
-                        alt="Scratch"
-                        src={scratchLogo}
-                    />
+                    <img alt="Cublocks" src={scratchLogo} />
                 </a>
             </div>
         ) : (
@@ -113,11 +112,15 @@ const StageHeaderComponent = function (props) {
                     onKeyPress={onKeyPress}
                 >
                     <img
-                        alt={props.intl.formatMessage(messages.unFullStageSizeMessage)}
+                        alt={props.intl.formatMessage(
+                            messages.unFullStageSizeMessage,
+                        )}
                         className={styles.stageButtonIcon}
                         draggable={false}
                         src={unFullScreenIcon}
-                        title={props.intl.formatMessage(messages.fullscreenControl)}
+                        title={props.intl.formatMessage(
+                            messages.fullscreenControl,
+                        )}
                     />
                 </Button>
             </div>
@@ -126,7 +129,7 @@ const StageHeaderComponent = function (props) {
             <Box className={styles.stageHeaderWrapperOverlay}>
                 <Box
                     className={styles.stageMenuWrapper}
-                    style={{width: stageDimensions.width}}
+                    style={{ width: stageDimensions.width }}
                 >
                     <Controls vm={vm} />
                     {stageButton}
@@ -134,31 +137,36 @@ const StageHeaderComponent = function (props) {
             </Box>
         );
     } else {
-        const stageControls =
-            isPlayerOnly ? (
-                []
-            ) : (
-                <div className={styles.stageSizeToggleGroup}>
-                    <ToggleButtons
-                        buttons={[
-                            {
-                                handleClick: onSetStageSmall,
-                                icon: smallStageIcon,
-                                iconClassName: styles.stageButtonIcon,
-                                isSelected: stageSizeMode === STAGE_SIZE_MODES.small,
-                                title: props.intl.formatMessage(messages.smallStageSizeMessage)
-                            },
-                            {
-                                handleClick: onSetStageLarge,
-                                icon: largeStageIcon,
-                                iconClassName: styles.stageButtonIcon,
-                                isSelected: stageSizeMode === STAGE_SIZE_MODES.large,
-                                title: props.intl.formatMessage(messages.largeStageSizeMessage)
-                            }
-                        ]}
-                    />
-                </div>
-            );
+        const stageControls = isPlayerOnly ? (
+            []
+        ) : (
+            <div className={styles.stageSizeToggleGroup}>
+                <ToggleButtons
+                    buttons={[
+                        {
+                            handleClick: onSetStageSmall,
+                            icon: smallStageIcon,
+                            iconClassName: styles.stageButtonIcon,
+                            isSelected:
+                                stageSizeMode === STAGE_SIZE_MODES.small,
+                            title: props.intl.formatMessage(
+                                messages.smallStageSizeMessage,
+                            ),
+                        },
+                        {
+                            handleClick: onSetStageLarge,
+                            icon: largeStageIcon,
+                            iconClassName: styles.stageButtonIcon,
+                            isSelected:
+                                stageSizeMode === STAGE_SIZE_MODES.large,
+                            title: props.intl.formatMessage(
+                                messages.largeStageSizeMessage,
+                            ),
+                        },
+                    ]}
+                />
+            </div>
+        );
         header = (
             <Box className={styles.stageHeaderWrapper}>
                 <Box className={styles.stageMenuWrapper}>
@@ -168,11 +176,15 @@ const StageHeaderComponent = function (props) {
                         <div className={styles.rightSection}>
                             {manuallySaveThumbnails && (
                                 <Button
-                                    aria-label={props.intl.formatMessage(messages.setThumbnail)}
+                                    aria-label={props.intl.formatMessage(
+                                        messages.setThumbnail,
+                                    )}
                                     className={styles.setThumbnailButton}
                                     onClick={onUpdateThumbnail}
                                 >
-                                    <FormattedMessage {...messages.setThumbnail} />
+                                    <FormattedMessage
+                                        {...messages.setThumbnail}
+                                    />
                                 </Button>
                             )}
                             <Button
@@ -180,11 +192,15 @@ const StageHeaderComponent = function (props) {
                                 onClick={onSetStageFull}
                             >
                                 <img
-                                    alt={props.intl.formatMessage(messages.fullStageSizeMessage)}
+                                    alt={props.intl.formatMessage(
+                                        messages.fullStageSizeMessage,
+                                    )}
                                     className={styles.stageButtonIcon}
                                     draggable={false}
                                     src={fullScreenIcon}
-                                    title={props.intl.formatMessage(messages.fullscreenControl)}
+                                    title={props.intl.formatMessage(
+                                        messages.fullscreenControl,
+                                    )}
                                 />
                             </Button>
                         </div>
@@ -197,10 +213,10 @@ const StageHeaderComponent = function (props) {
     return header;
 };
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state) => ({
     projectId: state.scratchGui.projectState.projectId,
     // This is the button's mode, as opposed to the actual current state
-    stageSizeMode: state.scratchGui.stageSize.stageSize
+    stageSizeMode: state.scratchGui.stageSize.stageSize,
 });
 
 StageHeaderComponent.propTypes = {
@@ -217,13 +233,11 @@ StageHeaderComponent.propTypes = {
     projectId: PropTypes.number.isRequired,
     showBranding: PropTypes.bool.isRequired,
     stageSizeMode: PropTypes.oneOf(Object.keys(STAGE_SIZE_MODES)),
-    vm: PropTypes.instanceOf(VM).isRequired
+    vm: PropTypes.instanceOf(VM).isRequired,
 };
 
 StageHeaderComponent.defaultProps = {
-    stageSizeMode: STAGE_SIZE_MODES.large
+    stageSizeMode: STAGE_SIZE_MODES.large,
 };
 
-export default injectIntl(connect(
-    mapStateToProps
-)(StageHeaderComponent));
+export default injectIntl(connect(mapStateToProps)(StageHeaderComponent));

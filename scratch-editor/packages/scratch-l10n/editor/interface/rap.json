@@ -282,7 +282,7 @@
     "gui.stageSelector.stage": "Ahu",
     "gui.stageSelector.backdrops": "tuʾa nui",
     "gui.telemetryOptIn.label": "e haka ite te estadistica ki te Cublocks ",
-    "gui.telemetryOptIn.body1": "te nunaʾa o te Cublocks e kimi a pehe ana aŋa te Scratcha a te Ao taʾatoʾa. mo haʾuʾu nei aŋa , e riva ro mo hatiʾa ki te Cublocks mo haka oho te información automatico ki te nunaʾa aŋa o te Cublocks.",
+    "gui.telemetryOptIn.body1": "te nunaʾa o te Cublocks e kimi a pehe ana aŋa te Cublocksa a te Ao taʾatoʾa. mo haʾuʾu nei aŋa , e riva ro mo hatiʾa ki te Cublocks mo haka oho te información automatico ki te nunaʾa aŋa o te Cublocks.",
     "gui.telemetryOptIn.body2": "te información e haʾaputu nei, he reʾo, aŋa o te bloques e he aŋa vara vara pahe hapaʾo, haī e he eke te aŋa. E ko toʾo te información o te unʾu. e riva ro mo ʾui {privacyPolicyLink} mo te tahi información.",
     "gui.telemetryOptIn.privacyPolicyLink": "poritika o te privacidad",
     "gui.telemetryOptIn.optInText": "Share my usage data with the Cublocks Team",

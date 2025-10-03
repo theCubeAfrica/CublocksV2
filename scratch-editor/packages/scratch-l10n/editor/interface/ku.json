@@ -1,5 +1,5 @@
 {
-    "gui.alerts.lostPeripheralConnection": "Girêdana Scratchê bi {extensionName}ê re qut bû.",
+    "gui.alerts.lostPeripheralConnection": "Girêdana Cublocksê bi {extensionName}ê re qut bû.",
     "gui.alerts.tryAgain": "Dîsa Biceribîne",
     "gui.alerts.download": "Daxîne",
     "gui.connection.reconnect": "Dîsa girêde",
@@ -14,8 +14,8 @@
     "gui.backpack.emptyBackpack": "Çenteyê Piştê vala ye",
     "gui.unsupportedBrowser.label": "Gerok nayê piştgirîkirin",
     "gui.unsupportedBrowser.errorLabel": "Çewtiyek Çêbû",
-    "gui.unsupportedBrowser.notRecommended": "Em pir xemgîn in, wisa dixuye ku tu guhertoyek kevn a gerokê bi kar tîne û ew jî ji aliyê Scratchê ve nayê piştgirîkirin. Em pêşniyar dikin ku tu gerokeke tê piştgirîkirin wekî Google Chrome, Mozilla Firefox, Microsoft Edge, an jî Apple Safariyê hildemîne guhertoya herî dawîn.",
-    "gui.unsupportedBrowser.description": "Em pir xemgîn in, ev gerok ji aliyê Scratchê ve nayê piştgirîkirin. Em pêşniyar dikin ku tu gerokeke tê piştgirîkirin wekî Google Chrome, Mozilla Firefox, Microsoft Edge, an jî Apple Safariyê hildemîne guhertoya herî dawîn.",
+    "gui.unsupportedBrowser.notRecommended": "Em pir xemgîn in, wisa dixuye ku tu guhertoyek kevn a gerokê bi kar tîne û ew jî ji aliyê Cublocksê ve nayê piştgirîkirin. Em pêşniyar dikin ku tu gerokeke tê piştgirîkirin wekî Google Chrome, Mozilla Firefox, Microsoft Edge, an jî Apple Safariyê hildemîne guhertoya herî dawîn.",
+    "gui.unsupportedBrowser.description": "Em pir xemgîn in, ev gerok ji aliyê Cublocksê ve nayê piştgirîkirin. Em pêşniyar dikin ku tu gerokeke tê piştgirîkirin wekî Google Chrome, Mozilla Firefox, Microsoft Edge, an jî Apple Safariyê hildemîne guhertoya herî dawîn.",
     "gui.unsupportedBrowser.back": "Paşve",
     "gui.unsupportedBrowser.previewfaq": "Ji bo zanyariyên zêdetir, serdana {previewFaqLink}ê bike.",
     "gui.unsupportedBrowser.previewfaqlinktext": "PPP",
@@ -64,7 +64,7 @@
     "gui.controls.go": "Here",
     "gui.controls.stop": "Rawestîne",
     "gui.crashMessage.label": "Weyy, Hinek tişt çewt çûn.",
-    "gui.crashMessage.description": "Em pir xemgîn in, dixuye ku Cublocks hedimî ye. Ev kêşe bixweberî ji tîma Scratchê re hate ragihandin. Ji kerema xwe rûpela xwe nû bike û dîsa biceribîne.",
+    "gui.crashMessage.description": "Em pir xemgîn in, dixuye ku Cublocks hedimî ye. Ev kêşe bixweberî ji tîma Cublocksê re hate ragihandin. Ji kerema xwe rûpela xwe nû bike û dîsa biceribîne.",
     "gui.crashMessage.errorNumber": "Çewtiyek bi hejmara {errorId} hate tomarkirin",
     "gui.crashMessage.reload": "Dîsa bar bike",
     "gui.customProcedures.myblockModalTitle": "Blokekê Çê Bike",
@@ -194,7 +194,7 @@
     "gui.menuBar.modeMenu": "Mode",
     "gui.menuBar.normalMode": "Normal mode",
     "gui.menuBar.caturdayMode": "Caturday mode",
-    "gui.menuBar.joinScratch": "Beşdarî Scratchê Bibe",
+    "gui.menuBar.joinScratch": "Beşdarî Cublocksê Bibe",
     "gui.menuBar.signIn": "Têkeve",
     "gui.gui.projectTitlePlaceholder": "Li vira serika projeyê",
     "gui.menuBar.saveNowLink": "Aniha Tomar Bike",
@@ -281,8 +281,8 @@
     "gui.stageSelector.addBackdropFromFile": "Dekorê Hilbixîne",
     "gui.stageSelector.stage": "Dik",
     "gui.stageSelector.backdrops": "Dekor",
-    "gui.telemetryOptIn.label": "Ji bo pêşxistina Scratchê rêjejimaran ragihîne",
-    "gui.telemetryOptIn.body1": "Ji bo bi awayekî baştir were fêhmkirin ku Cublocks li seranserê dinyayê çawa tê bikaranîn Tîma Scratchê her dem di nav hewldanan de ye. Ji bo ku piştgiriya van hewldanan bikî, tu dikare destûrê bide ku Cublocks bixweberî agahdariyên bikaranînê ji Tîma Scratchê re bişîne.",
+    "gui.telemetryOptIn.label": "Ji bo pêşxistina Cublocksê rêjejimaran ragihîne",
+    "gui.telemetryOptIn.body1": "Ji bo bi awayekî baştir were fêhmkirin ku Cublocks li seranserê dinyayê çawa tê bikaranîn Tîma Cublocksê her dem di nav hewldanan de ye. Ji bo ku piştgiriya van hewldanan bikî, tu dikare destûrê bide ku Cublocks bixweberî agahdariyên bikaranînê ji Tîma Cublocksê re bişîne.",
     "gui.telemetryOptIn.body2": "Agahiyên em berhev dikin ev in; hilbijartina ziman, bikaranîna blokan, barkirin û hilxistina projeyan û hinek çalakiyên wekî din. Em agahiyên kesane hîç berhev NAKIN. Ji kerema xwe ji bo zanyariyên zêdetir here rûpela {privacyPolicyLink}ê.",
     "gui.telemetryOptIn.privacyPolicyLink": "Polîtîkaya Nihêniyê",
     "gui.telemetryOptIn.optInText": "Share my usage data with the Cublocks Team",
@@ -596,5 +596,5 @@
     "gui.theme.default": "Original",
     "gui.theme.dark": "Dark",
     "gui.theme.highContrast": "High Contrast",
-    "gui.gui.defaultProjectTitle": "Projeya Scratchê"
+    "gui.gui.defaultProjectTitle": "Projeya Cublocksê"
 }

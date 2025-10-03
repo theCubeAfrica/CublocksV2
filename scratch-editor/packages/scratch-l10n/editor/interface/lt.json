@@ -282,7 +282,7 @@
     "gui.stageSelector.stage": "Scena",
     "gui.stageSelector.backdrops": "Fonai",
     "gui.telemetryOptIn.label": "Dalinkis naudojimo statistika ir padėk mums tobulinti Cublocks.",
-    "gui.telemetryOptIn.body1": "„Scratch“ komanda visada siekia geriau suprasti, kaip „Scratch“ naudojama visame pasaulyje. Norėdami padėti palaikyti šias pastangas, galite leisti „Scratch“ automatiškai siųsti naudojimo informaciją „Scratch“ komandai.",
+    "gui.telemetryOptIn.body1": "„Cublocks“ komanda visada siekia geriau suprasti, kaip „Cublocks“ naudojama visame pasaulyje. Norėdami padėti palaikyti šias pastangas, galite leisti „Cublocks“ automatiškai siųsti naudojimo informaciją „Cublocks“ komandai.",
     "gui.telemetryOptIn.body2": "Mūsų renkama informacija apima kalbos pasirinkimą, blokų (komandų) naudojimą ir kai kuriuos įvykius, tokius kaip projekto išsaugojimas, įkėlimas ir pasidalijimas su kitais vartotojais. Mes nerenkame jokios asmeninės informacijos. Norėdami gauti daugiau informacijos, skaitykite mūsų {privacyPolicyLink}.",
     "gui.telemetryOptIn.privacyPolicyLink": "Privatumo politika",
     "gui.telemetryOptIn.optInText": "Share my usage data with the Cublocks Team",

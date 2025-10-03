@@ -64,7 +64,7 @@
     "gui.controls.go": "Hamba",
     "gui.controls.stop": "Yima",
     "gui.crashMessage.label": "Yhoo! Ikhona into engahambanga kakuhle.",
-    "gui.crashMessage.description": "Siyaxolisa, kodwa kubonakala ngathi uScratch umoshakele. ingxaki seyixelwe ngokuzenzekelayo kwiqela le- Cublocks. Nceda wenze litsha iphepha lakho ukuzama kwakhona.",
+    "gui.crashMessage.description": "Siyaxolisa, kodwa kubonakala ngathi uCublocks umoshakele. ingxaki seyixelwe ngokuzenzekelayo kwiqela le- Cublocks. Nceda wenze litsha iphepha lakho ukuzama kwakhona.",
     "gui.crashMessage.errorNumber": "Ingxaki yakho ingeniswe ngala ngale id {errorId}",
     "gui.crashMessage.reload": "Phinda uyilayshe",
     "gui.customProcedures.myblockModalTitle": "Yenza ibhloko kwakhona",
