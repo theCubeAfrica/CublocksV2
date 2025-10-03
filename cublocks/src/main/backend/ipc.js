@@ -12,7 +12,8 @@ const board = new Board();
 //...................
 //....................
 module.exports = function registerIPCHandlers(
-    frankWindow,
+    splashWindow,
+    roboticsWindow,
     ipcMain,
     app,
     dialog
@@ -185,8 +186,11 @@ module.exports = function registerIPCHandlers(
 
     //.................................................................................
     ipcMain.handle("set-window-size", (_event, minWidth, minHeight) => {
-        if (frankWindow) {
-            frankWindow.setMinimumSize(minWidth, minHeight);
+        if (splashWindow) {
+            splashWindow.setMinimumSize(minWidth, minHeight);
+        }
+        if (roboticsWindow) {
+            roboticsWindow.setMinimumSize(minWidth, minHeight);
         }
     });
 
@@ -198,7 +202,7 @@ module.exports = function registerIPCHandlers(
     ipcMain.handle("get-app-path", () => app.getAppPath());
 
     ipcMain.handle("open-dialog", (_event, opt) => {
-        const response = dialog.showMessageBoxSync(frankWindow, opt);
+        const response = dialog.showMessageBoxSync(splashWindow, opt);
         return response !== opt.cancelId;
     });
 
@@ -224,9 +228,13 @@ module.exports = function registerIPCHandlers(
     });
 
     //...............................................................................................
-    frankWindow.on("close", (event) => {
+    splashWindow.on("close", (event) => {
         event.preventDefault();
-        frankWindow.webContents.send("check-before-close");
+        splashWindow.webContents.send("check-before-close");
+    });
+    roboticsWindow.on("close", (event) => {
+        event.preventDefault();
+        roboticsWindow.webContents.send("check-before-close");
     });
 
     ipcMain.on("remember-port", (_event, port) => {

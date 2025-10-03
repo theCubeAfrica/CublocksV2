@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
 import TerminalPanel from "./components/TerminalPanel";
@@ -6,6 +6,7 @@ import TerminalPanel from "./components/TerminalPanel";
 import Controls from "./components/Controls";
 import Tabs from "./components/Tabs";
 import Toast from "./components/Toast";
+import styles from "./robotics.css";
 
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
@@ -21,7 +22,7 @@ import {
 Blockly.common.defineBlocks(blocks);
 Object.assign(pythonGenerator.forBlock, forBlock);
 
-const Frank = () => {
+const Robotics = () => {
     const blocklyDiv = useRef(null);
     const terminalDiv = useRef(null);
     const workspaceRef = useRef(null);
@@ -35,10 +36,10 @@ const Frank = () => {
     const [toastMessage, setToastMessage] = useState("");
     const [code, setCode] = useState("");
     const [editorTheme, setEditorTheme] = useState(
-        () => localStorage.getItem("frank.editorTheme") || "monokai"
+        () => localStorage.getItem("robotics.editorTheme") || "monokai"
     );
     const [fontSize, setFontSize] = useState(
-        () => Number(localStorage.getItem("frank.fontSize")) || 14
+        () => Number(localStorage.getItem("robotics.fontSize")) || 14
     );
 
     const showToast = (msg) => {
@@ -122,12 +123,12 @@ const Frank = () => {
 
     const handleThemeChange = (theme) => {
         setEditorTheme(theme);
-        localStorage.setItem("frank.editorTheme", theme);
+        localStorage.setItem("robotics.editorTheme", theme);
     };
 
     const handleFontSizeChange = (size) => {
         setFontSize(size);
-        localStorage.setItem("frank.fontSize", size);
+        localStorage.setItem("robotics.fontSize", size);
     };
 
     useEffect(() => {
@@ -196,6 +197,7 @@ const Frank = () => {
                 code={code}
                 showToast={showToast}
             />
+
             <Tabs view={view} setView={setView} />
             <div
                 style={{
@@ -227,4 +229,4 @@ const Frank = () => {
     );
 };
 
-export default <Frank />;
+export default <Robotics />;

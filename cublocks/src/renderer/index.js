@@ -28,8 +28,11 @@ switch (route) {
     case "usb":
         routeModulePromise = import("./usb.jsx");
         break;
-    case "frank":
-        routeModulePromise = import("./frank.jsx");
+    case "splash":
+        routeModulePromise = import("./splash.jsx");
+        break;
+    case "robotics":
+        routeModulePromise = import("./robotics.jsx");
         break;
 }
 

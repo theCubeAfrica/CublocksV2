@@ -105,7 +105,8 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
  * @returns {string} - an absolute URL as a string
  */
 
-let frankfullUrl;
+let splashfullUrl;
+let roboticsfullUrl;
 
 const makeFullUrl = (url, search = null) => {
     const baseUrl = isDevelopment
@@ -194,7 +195,7 @@ const handlePermissionRequest = async (
 };
 
 const createWindow = ({
-    search = null,
+    search = "route=splash",
     url = "index.html",
     ...browserWindowOptions
 }) => {
@@ -467,7 +468,8 @@ if (process.platform === "win32") {
         // don't complain if the file doesn't exist
     }
 }
-let frankWindow;
+let splashWindow;
+let roboticsWindow;
 // create main BrowserWindow when electron is ready
 app.on("ready", () => {
     if (isDevelopment) {
@@ -494,8 +496,9 @@ app.on("ready", () => {
     }
 
     _windows.main = createMainWindow();
-    frankWindow = _windows.main;
-    registerIPCHandlers(frankWindow, ipcMain, app, dialog);
+    splashWindow = _windows.main;
+    roboticsWindow = _windows.main;
+    registerIPCHandlers(splashWindow, roboticsWindow, ipcMain, app, dialog);
     _windows.main.on("closed", () => {
         delete _windows.main;
     });
@@ -514,16 +517,46 @@ ipcMain.on("open-about-window", () => {
     });
 });
 
-ipcMain.on("open-robotics-window", () => {
+ipcMain.on("open-splash-window", () => {
     // const search = null;
-    const search = "route=frank";
+    const search = "route=splash";
     // const url = 'index.html';
 
     const url = "index.html";
     const fullUrl = makeFullUrl(url, search);
-    frankfullUrl = fullUrl;
-    console.log(frankfullUrl);
-    frankWindow.loadURL(frankfullUrl);
+    splashfullUrl = fullUrl;
+    console.log(splashfullUrl);
+    splashWindow.loadURL(splashfullUrl);
+});
+
+ipcMain.on("go-to", (_event, mode) => {
+    // const search = null;
+    let search;
+    // const url = 'index.html';
+    if (mode == "G") {
+        search = "route=app";
+        const url = "index.html";
+        const fullUrl = makeFullUrl(url, search);
+        splashfullUrl = fullUrl;
+        console.log(splashfullUrl);
+        splashWindow.loadURL(splashfullUrl);
+    }
+    if (mode == "P") {
+        search = "route=robotics";
+        const url = "index.html";
+        const fullUrl = makeFullUrl(url, search);
+        roboticsfullUrl = fullUrl;
+        console.log(roboticsfullUrl);
+        roboticsWindow.loadURL(roboticsfullUrl);
+    }
+    if (mode == "splash") {
+        search = "route=splash";
+        const url = "index.html";
+        const fullUrl = makeFullUrl(url, search);
+        splashfullUrl = fullUrl;
+        console.log(splashfullUrl);
+        splashWindow.loadURL(splashfullUrl);
+    }
 });
 
 ipcMain.on("open-privacy-policy-window", () => {

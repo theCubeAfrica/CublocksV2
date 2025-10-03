@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import useTextPrompt from "../hooks/useTextPrompt";
 import useSelectPrompt from "../hooks/useSelectPrompt";
 import { useSerialQueue } from "../hooks/SerialJobQueue";
@@ -146,6 +146,16 @@ const Controls = ({
             showToast(`status: ${status}`);
         }
     };
+    const handleChangeMode = useCallback(() => {
+        // mode: "G" for Games & Animations, "P" for Robotics Playground
+        const mode = "splash";
+        if (ipcRenderer) {
+            ipcRenderer.send("go-to", mode);
+        } else {
+            // Browser/dev fallback
+            console.log("go-to", mode);
+        }
+    }, []);
 
     const handleListFiles = async () => {
         const ports = await ipcRenderer.invoke("serial_loadPorts");
@@ -314,6 +324,7 @@ const Controls = ({
 
                 <button onClick={handleStop}>⏹ Stop</button>
                 <button onClick={handleReset}>♻ Reset</button>
+                <button onClick={handleChangeMode}> Change mode</button>
 
                 <span style={{ fontStyle: "italic" }}>
                     {isDirty
