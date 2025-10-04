@@ -1,16 +1,18 @@
-// Ensures that even if the RUN button is clicked multiple times
-// there's a 100ms delay between each execution to prevent double runs
-// and entering an unstable state
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
 const { shell } = require("electron");
-const Board = require("micropython.js");
 const { SerialPort } = require("serialport");
+const MicroPythonBoard = require("./micropython.js");
 
-const board = new Board();
-//...................
-//....................
+const board = new MicroPythonBoard();
+let serialQueue = Promise.resolve();
+let isOperationRunning = false;
+let lastOperation = null;
+
+const OPERATION_TIMEOUT = 20000; // 20s timeout for operations
+const CONNECT_TIMEOUT = 5000; // 5s timeout for connect/close
+
 module.exports = function registerIPCHandlers(
     splashWindow,
     roboticsWindow,
@@ -18,6 +20,18 @@ module.exports = function registerIPCHandlers(
     app,
     dialog
 ) {
+    // Reset REPL to normal prompt
+    async function resetRepl() {
+        try {
+            await board.stop();
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            await board.get_prompt();
+        } catch (err) {
+            console.error("REPL reset failed:", err.message);
+        }
+    }
+
+    // Non-serial IPC handlers (unchanged)
     ipcMain.handle("load-file", (_event, filePath) =>
         fs.readFileSync(filePath)
     );
@@ -68,123 +82,461 @@ module.exports = function registerIPCHandlers(
         }
     });
 
-    //..............................serial............................................
-    //.........................error check............................................
+    // Serial IPC handlers
     function ensurePort(port) {
         if (!port) throw new Error("You must specify a port.");
     }
 
-    // Ensures that even if the RUN button is clicked multiple times
-    // there's a 100ms delay between each execution to prevent double runs
-    // and entering an unstable state because of getPrompt() calls
-    let preventDoubleRun = false;
-    function timedReset() {
-        preventDoubleRun = true;
-        setTimeout(() => {
-            preventDoubleRun = false;
-        }, 500);
+    async function cancelOperation() {
+        if (!isOperationRunning) return;
+        try {
+            await board.stop();
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            await resetRepl();
+            console.log("Previous operation canceled");
+        } catch (err) {
+            console.error("Error canceling operation:", err.message);
+        }
     }
 
-    //...........................error check..........................................
-    ipcMain.handle("serial_loadPorts", async (_event) => {
-        const ports = await board.list_ports();
-        const filteredports = ports.filter((p) => p.vendorId && p.productId);
-        console.log("available filteredports", filteredports);
-        return ports;
-    });
-    ipcMain.handle("serial_stop", async (_event) => {
-        const ports = await board.stop();
-        console.log("stop the running code");
-        return "stop the running code";
-    });
-    ipcMain.handle("serial_reset", async (_event) => {
-        const ports = await board.reset();
-        console.log("soft reset the board");
-        return "soft reset the board";
-    });
-    ipcMain.handle("serial_connect", async (_event, lastPort) => {
-        ensurePort(lastPort);
-        await board.open(lastPort);
-    });
-    ipcMain.handle("serial_disconnect", async (_event, lastPort) => {
-        ensurePort(lastPort);
-        await board.close();
+    ipcMain.handle("serial_loadPorts", async () => {
+        try {
+            const ports = await board.list_ports();
+            const filteredPorts = ports.filter(
+                (p) => p.vendorId && p.productId
+            );
+            console.log("Available filtered ports:", filteredPorts);
+            return ports;
+        } catch (err) {
+            console.error("Load ports failed:", err.message);
+            return { success: false, error: err.message };
+        }
     });
 
-    ipcMain.handle("serial_run", async (_event, lastPort, code) => {
-        if (preventDoubleRun) return;
-        await board.close();
-        await board.open(lastPort);
-        await board.enter_raw_repl();
-        console.log("exec raw:");
-        console.log(code);
-        const output = await board.exec_raw(code, (e) => {
-            console.log(e);
-        });
-        console.log("output:");
-        console.log(output);
-        await board.exit_raw_repl();
-        await board.close();
-        timedReset();
+    ipcMain.handle("serial_connect", async (_event, port) => {
+        ensurePort(port);
+        if (isOperationRunning) {
+            await cancelOperation();
+            await serialQueue;
+        }
+        try {
+            if (board.serial && board.serial.isOpen) {
+                await board.close();
+            }
+            await Promise.race([
+                board.open(port),
+                new Promise((_, reject) =>
+                    setTimeout(
+                        () => reject(new Error("Connect timed out")),
+                        CONNECT_TIMEOUT
+                    )
+                ),
+            ]);
+            await resetRepl();
+            console.log(`Connected to ${port}`);
+            return { success: true };
+        } catch (err) {
+            console.error("Connection failed:", err.message);
+            return { success: false, error: err.message };
+        }
     });
 
-    ipcMain.handle("serial_listFiles", async (_event, lastPort, folder) => {
-        await board.open(lastPort);
-        await board.exit_raw_repl();
-        const mpyFiles = await board.fs_ils(folder);
-        console.log(`files at ${folder}`);
-        console.log(mpyFiles);
-        await board.close();
-        return mpyFiles;
+    ipcMain.handle("serial_disconnect", async (_event) => {
+        if (isOperationRunning) {
+            await cancelOperation();
+            await serialQueue;
+        }
+        try {
+            if (board.serial && board.serial.isOpen) {
+                await Promise.race([
+                    board.close(),
+                    new Promise((_, reject) =>
+                        setTimeout(
+                            () => reject(new Error("Disconnect timed out")),
+                            CONNECT_TIMEOUT
+                        )
+                    ),
+                ]);
+            }
+            console.log("Disconnected from board");
+            return { success: true };
+        } catch (err) {
+            console.error("Disconnect failed:", err.message);
+            return { success: false, error: err.message };
+        }
+    });
+
+    ipcMain.handle("serial_isConnected", async () => {
+        try {
+            const isConnected = board.serial && board.serial.isOpen;
+            return { success: true, isConnected };
+        } catch (err) {
+            console.error("Is connected check failed:", err.message);
+            return { success: false, error: err.message };
+        }
+    });
+
+    ipcMain.handle("serial_isOperationRunning", async () => {
+        return { success: true, isOperationRunning };
+    });
+
+    ipcMain.handle("serial_run", async (_event, port, code) => {
+        try {
+            const executeRun = async () => {
+                try {
+                    console.log(`Starting run operation on ${port}`);
+                    isOperationRunning = true;
+                    lastOperation = "run";
+                    if (!(board.serial && board.serial.isOpen)) {
+                        await board.open(port);
+                    }
+                    await resetRepl();
+                    await board.enter_raw_repl();
+                    console.log("Executing raw:", code);
+                    const output = await Promise.race([
+                        board.exec_raw(code, (e) => console.log(e)),
+                        new Promise((_, reject) =>
+                            setTimeout(
+                                () => reject(new Error("Run timed out")),
+                                OPERATION_TIMEOUT
+                            )
+                        ),
+                    ]);
+                    console.log("Output:", output);
+                    await board.exit_raw_repl();
+                    return { success: true, output };
+                } catch (err) {
+                    console.error("Run error:", err.message);
+                    await board
+                        .exit_raw_repl()
+                        .catch((e) =>
+                            console.error("Exit REPL failed:", e.message)
+                        );
+                    throw new Error(`Run failed: ${err.message}`);
+                } finally {
+                    isOperationRunning = false;
+                    lastOperation = null;
+                    serialQueue = Promise.resolve(); // Reset queue
+                    console.log("Run operation completed");
+                }
+            };
+
+            if (isOperationRunning && lastOperation !== "run") {
+                console.log(`Canceling ${lastOperation} for run`);
+                await cancelOperation();
+                serialQueue = Promise.resolve(); // Reset queue on cancel
+            } else if (isOperationRunning) {
+                console.log(`Queuing run after ${lastOperation}`);
+            }
+
+            serialQueue = serialQueue.then(executeRun, (err) => {
+                console.error("Queue error in run:", err.message);
+                serialQueue = Promise.resolve(); // Reset queue on error
+                throw err;
+            });
+            return await serialQueue;
+        } catch (err) {
+            console.error("Run failed:", err.message);
+            return { success: false, error: err.message };
+        }
+    });
+
+    ipcMain.handle("serial_stop", async () => {
+        try {
+            await board.stop();
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            await resetRepl();
+            console.log("Stopped the running code");
+            return { success: true, message: "Stopped the running code" };
+        } catch (err) {
+            console.error("Stop failed:", err.message);
+            return { success: false, error: err.message };
+        }
+    });
+
+    ipcMain.handle("serial_reset", async () => {
+        try {
+            await board.reset();
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            await resetRepl();
+            console.log("Soft reset the board");
+            return { success: true, message: "Soft reset the board" };
+        } catch (err) {
+            console.error("Reset failed:", err.message);
+            return { success: false, error: err.message };
+        }
+    });
+
+    ipcMain.handle("serial_listFiles", async (_event, port, folder) => {
+        try {
+            const executeListFiles = async () => {
+                try {
+                    console.log(`Starting listFiles operation on ${port}`);
+                    isOperationRunning = true;
+                    lastOperation = "listFiles";
+                    if (!(board.serial && board.serial.isOpen)) {
+                        await board.open(port);
+                    }
+                    await resetRepl();
+                    const files = await Promise.race([
+                        board.fs_ils(folder),
+                        new Promise((_, reject) =>
+                            setTimeout(
+                                () => reject(new Error("List files timed out")),
+                                OPERATION_TIMEOUT
+                            )
+                        ),
+                    ]);
+                    console.log(`Files at ${folder}:`, files);
+                    return { success: true, files };
+                } catch (err) {
+                    console.error("List files error:", err.message);
+                    await board
+                        .exit_raw_repl()
+                        .catch((e) =>
+                            console.error("Exit REPL failed:", e.message)
+                        );
+                    throw new Error(`List files failed: ${err.message}`);
+                } finally {
+                    isOperationRunning = false;
+                    lastOperation = null;
+                    serialQueue = Promise.resolve(); // Reset queue
+                    console.log("List files operation completed");
+                }
+            };
+
+            if (isOperationRunning && lastOperation !== "listFiles") {
+                console.log(`Canceling ${lastOperation} for listFiles`);
+                await cancelOperation();
+                serialQueue = Promise.resolve(); // Reset queue on cancel
+            } else if (isOperationRunning) {
+                console.log(`Queuing listFiles after ${lastOperation}`);
+            }
+
+            serialQueue = serialQueue.then(executeListFiles, (err) => {
+                console.error("Queue error in listFiles:", err.message);
+                serialQueue = Promise.resolve(); // Reset queue on error
+                throw err;
+            });
+            return await serialQueue;
+        } catch (err) {
+            console.error("List files failed:", err.message);
+            return { success: false, error: err.message };
+        }
     });
 
     ipcMain.handle(
         "serial_saveFileContent",
-        async (_event, lastPort, code, filename) => {
-            await board.open(lastPort);
-            await board.exit_raw_repl();
-            console.log("saving content to file");
-            await board.fs_save(code, filename, (e) => {
-                console.log(e);
-            });
-            console.log("done");
-            await board.close();
+        async (_event, port, code, filename) => {
+            try {
+                const executeSaveFile = async () => {
+                    try {
+                        console.log(`Starting saveFile operation on ${port}`);
+                        isOperationRunning = true;
+                        lastOperation = "saveFile";
+                        if (!(board.serial && board.serial.isOpen)) {
+                            await board.open(port);
+                        }
+                        await resetRepl();
+                        console.log(`Saving content to ${filename}`);
+                        await Promise.race([
+                            board.fs_save(code, filename, (progress) => {
+                                console.log(`Upload progress: ${progress}`);
+                                roboticsWindow.webContents.send(
+                                    "serial_progress",
+                                    { operation: "saveFile", progress }
+                                );
+                            }),
+                            new Promise((_, reject) =>
+                                setTimeout(
+                                    () =>
+                                        reject(
+                                            new Error("Save file timed out")
+                                        ),
+                                    OPERATION_TIMEOUT
+                                )
+                            ),
+                        ]);
+                        console.log("Done saving");
+                        return { success: true };
+                    } catch (err) {
+                        console.error("Save file error:", err.message);
+                        await board
+                            .exit_raw_repl()
+                            .catch((e) =>
+                                console.error("Exit REPL failed:", e.message)
+                            );
+                        throw new Error(`Save file failed: ${err.message}`);
+                    } finally {
+                        isOperationRunning = false;
+                        lastOperation = null;
+                        serialQueue = Promise.resolve(); // Reset queue
+                        console.log("Save file operation completed");
+                    }
+                };
+
+                if (isOperationRunning && lastOperation !== "saveFile") {
+                    console.log(`Canceling ${lastOperation} for saveFile`);
+                    await cancelOperation();
+                    serialQueue = Promise.resolve(); // Reset queue on cancel
+                } else if (isOperationRunning) {
+                    console.log(`Queuing saveFile after ${lastOperation}`);
+                }
+
+                serialQueue = serialQueue.then(executeSaveFile, (err) => {
+                    console.error("Queue error in saveFile:", err.message);
+                    serialQueue = Promise.resolve(); // Reset queue on error
+                    throw err;
+                });
+                return await serialQueue;
+            } catch (err) {
+                console.error("Save file failed:", err.message);
+                return { success: false, error: err.message };
+            }
         }
     );
 
-    ipcMain.handle("serial_removeFile", async (_event, lastPort, filename) => {
-        await board.open(lastPort);
-        await board.exit_raw_repl();
-        console.log("removing file from board");
-        await board.fs_rm(filename);
-        console.log("done");
-
-        await board.close();
-    });
-
-    ipcMain.handle("add-module", async (_event, lastPort, moduleName) => {
-        const { canceled, filePaths } = await dialog.showOpenDialog({
-            title: "Select MicroPython module (.py)",
-            filters: [{ name: "Module", extensions: ["py"] }],
-            properties: ["openFile"],
-        });
-
-        if (canceled || !filePaths.length) return null;
+    ipcMain.handle("serial_removeFile", async (_event, port, filename) => {
         try {
-            await board.open(lastPort);
-            await board.exit_raw_repl();
-            console.log("sending file to board");
-            await board.fs_put(filePaths[0], moduleName, console.log);
-            console.log("done");
-            await board.close();
-            return "done successiful";
+            const executeRemoveFile = async () => {
+                try {
+                    console.log(`Starting removeFile operation on ${port}`);
+                    isOperationRunning = true;
+                    lastOperation = "removeFile";
+                    if (!(board.serial && board.serial.isOpen)) {
+                        await board.open(port);
+                    }
+                    await resetRepl();
+                    console.log(`Removing file ${filename}`);
+                    await Promise.race([
+                        board.fs_rm(filename),
+                        new Promise((_, reject) =>
+                            setTimeout(
+                                () =>
+                                    reject(new Error("Remove file timed out")),
+                                OPERATION_TIMEOUT
+                            )
+                        ),
+                    ]);
+                    console.log("Done removing");
+                    return { success: true };
+                } catch (err) {
+                    console.error("Remove file error:", err.message);
+                    await board
+                        .exit_raw_repl()
+                        .catch((e) =>
+                            console.error("Exit REPL failed:", e.message)
+                        );
+                    throw new Error(`Remove file failed: ${err.message}`);
+                } finally {
+                    isOperationRunning = false;
+                    lastOperation = null;
+                    serialQueue = Promise.resolve(); // Reset queue
+                    console.log("Remove file operation completed");
+                }
+            };
+
+            if (isOperationRunning && lastOperation !== "removeFile") {
+                console.log(`Canceling ${lastOperation} for removeFile`);
+                await cancelOperation();
+                serialQueue = Promise.resolve(); // Reset queue on cancel
+            } else if (isOperationRunning) {
+                console.log(`Queuing removeFile after ${lastOperation}`);
+            }
+
+            serialQueue = serialQueue.then(executeRemoveFile, (err) => {
+                console.error("Queue error in removeFile:", err.message);
+                serialQueue = Promise.resolve(); // Reset queue on error
+                throw err;
+            });
+            return await serialQueue;
         } catch (err) {
-            console.log(err);
-            return err;
+            console.error("Remove file failed:", err.message);
+            return { success: false, error: err.message };
         }
     });
 
-    //.................................................................................
+    ipcMain.handle("serial_addModule", async (_event, port, moduleName) => {
+        try {
+            const executeAddModule = async () => {
+                try {
+                    console.log(`Starting addModule operation on ${port}`);
+                    isOperationRunning = true;
+                    lastOperation = "addModule";
+                    const { canceled, filePaths } = await dialog.showOpenDialog(
+                        {
+                            title: "Select MicroPython module (.py)",
+                            filters: [{ name: "Module", extensions: ["py"] }],
+                            properties: ["openFile"],
+                        }
+                    );
+                    if (canceled || !filePaths.length) {
+                        return { success: false, error: "Cancelled by user" };
+                    }
+                    if (!(board.serial && board.serial.isOpen)) {
+                        await board.open(port);
+                    }
+                    await resetRepl();
+                    console.log(
+                        `Sending file ${filePaths[0]} to ${moduleName}`
+                    );
+                    await Promise.race([
+                        board.fs_put(filePaths[0], moduleName, (progress) => {
+                            console.log(`Upload progress: ${progress}`);
+                            roboticsWindow.webContents.send("serial_progress", {
+                                operation: "addModule",
+                                progress,
+                            });
+                        }),
+                        new Promise((_, reject) =>
+                            setTimeout(
+                                () => reject(new Error("Add module timed out")),
+                                OPERATION_TIMEOUT
+                            )
+                        ),
+                    ]);
+                    console.log("Done adding module");
+                    return {
+                        success: true,
+                        message: "Module added successfully",
+                    };
+                } catch (err) {
+                    console.error("Add module error:", err.message);
+                    await board
+                        .exit_raw_repl()
+                        .catch((e) =>
+                            console.error("Exit REPL failed:", e.message)
+                        );
+                    throw new Error(`Add module failed: ${err.message}`);
+                } finally {
+                    isOperationRunning = false;
+                    lastOperation = null;
+                    serialQueue = Promise.resolve(); // Reset queue
+                    console.log("Add module operation completed");
+                }
+            };
+
+            if (isOperationRunning && lastOperation !== "addModule") {
+                console.log(`Canceling ${lastOperation} for addModule`);
+                await cancelOperation();
+                serialQueue = Promise.resolve(); // Reset queue on cancel
+            } else if (isOperationRunning) {
+                console.log(`Queuing addModule after ${lastOperation}`);
+            }
+
+            serialQueue = serialQueue.then(executeAddModule, (err) => {
+                console.error("Queue error in addModule:", err.message);
+                serialQueue = Promise.resolve(); // Reset queue on error
+                throw err;
+            });
+            return await serialQueue;
+        } catch (err) {
+            console.error("Add module failed:", err.message);
+            return { success: false, error: err.message };
+        }
+    });
+
+    // Other IPC handlers (unchanged)
     ipcMain.handle("set-window-size", (_event, minWidth, minHeight) => {
         if (splashWindow) {
             splashWindow.setMinimumSize(minWidth, minHeight);
@@ -209,9 +561,8 @@ module.exports = function registerIPCHandlers(
     ipcMain.handle("launch-app", async (_event, urlScheme) => {
         return new Promise((resolve, reject) => {
             if (app.getApplicationNameForProtocol(urlScheme) === "") {
-                return resolve(false); // App not installed
+                return resolve(false);
             }
-
             try {
                 shell
                     .openExternal(urlScheme)
@@ -227,7 +578,6 @@ module.exports = function registerIPCHandlers(
         shell.openExternal(url);
     });
 
-    //...............................................................................................
     splashWindow.on("close", (event) => {
         event.preventDefault();
         splashWindow.webContents.send("check-before-close");
@@ -248,5 +598,18 @@ module.exports = function registerIPCHandlers(
         );
     });
 
-    //............................................flashing firmware...................................................
+    app.on("window-all-closed", async () => {
+        if (isOperationRunning) {
+            await cancelOperation();
+            await serialQueue;
+        }
+        try {
+            if (board.serial && board.serial.isOpen) {
+                await board.close();
+            }
+        } catch (err) {
+            console.error("Failed to close board on exit:", err.message);
+        }
+        if (process.platform !== "darwin") app.quit();
+    });
 };
