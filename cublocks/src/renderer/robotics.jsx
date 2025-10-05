@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
-import TerminalPanel from "./components/TerminalPanel";
+import ReplTerminal from "./components/ReplTerminal";
 //import ReplTerminal from "./components/ReplTerminal";
 import Controls from "./components/Controls";
 import Tabs from "./components/Tabs";
@@ -29,7 +29,7 @@ const Robotics = () => {
     const terminalInstance = useRef(null);
     const fileInputRef = useRef(null);
 
-    const [view, setView] = useState("blockly");
+    const [view, setView] = useState("terminal");
     const [projectName, setProjectName] = useState("");
     const [isDirty, setIsDirty] = useState(false);
     const [lastSavedFileName, setLastSavedFileName] = useState("");
@@ -197,7 +197,6 @@ const Robotics = () => {
                 code={code}
                 showToast={showToast}
             />
-
             <Tabs view={view} setView={setView} />
             <div
                 style={{
@@ -219,10 +218,7 @@ const Robotics = () => {
                         setIsDirty={setIsDirty}
                     />
                 )}
-                <TerminalPanel
-                    ref={terminalDiv}
-                    visible={view === "terminal"}
-                />
+                <ReplTerminal ref={terminalDiv} visible={view === "terminal"} />
             </div>
             <Toast message={toastMessage} />
         </div>

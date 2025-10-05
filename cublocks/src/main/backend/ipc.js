@@ -30,7 +30,25 @@ module.exports = function registerIPCHandlers(
             console.error("REPL reset failed:", err.message);
         }
     }
-
+    // Setup serial data listener
+    function setupSerialListener() {
+        if (board.serial && board.serial.isOpen) {
+            board.serial.on("data", (data) => {
+                const str = data.toString();
+                console.log("Serial data:", str);
+                roboticsWindow.webContents.send("serial_data", { data: str });
+                if (str.includes("MPY: soft reboot")) {
+                    console.log("Soft reboot detected, resetting REPL");
+                    resetRepl().catch((err) =>
+                        console.error(
+                            "REPL reset after reboot failed:",
+                            err.message
+                        )
+                    );
+                }
+            });
+        }
+    }
     // Non-serial IPC handlers (unchanged)
     ipcMain.handle("load-file", (_event, filePath) =>
         fs.readFileSync(filePath)
@@ -133,6 +151,7 @@ module.exports = function registerIPCHandlers(
                 ),
             ]);
             await resetRepl();
+            setupSerialListener(); // XTERM: Start serial data listener for terminal
             console.log(`Connected to ${port}`);
             return { success: true };
         } catch (err) {
@@ -148,6 +167,7 @@ module.exports = function registerIPCHandlers(
         }
         try {
             if (board.serial && board.serial.isOpen) {
+                board.serial.removeAllListeners("data"); // XTERM: Remove serial data listener
                 await Promise.race([
                     board.close(),
                     new Promise((_, reject) =>
@@ -533,6 +553,18 @@ module.exports = function registerIPCHandlers(
         } catch (err) {
             console.error("Add module failed:", err.message);
             return { success: false, error: err.message };
+        }
+    });
+
+    // Handle user input from terminal
+    ipcMain.on("serial_input", (_event, data) => {
+        if (board.serial && board.serial.isOpen) {
+            board.serial.write(Buffer.from(data));
+        } else {
+            console.warn("Serial input received but not connected");
+            roboticsWindow.webContents.send("serial_data", {
+                data: "\r\nNot connected to any port.\r\n",
+            });
         }
     });
 

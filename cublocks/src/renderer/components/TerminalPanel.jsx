@@ -3,12 +3,20 @@ import ReplTerminal from "./ReplTerminal";
 
 /**
  * Wrapper that preserves your previous API:
- * - props: { visible, style, defaultPortPath, defaultBaud, height }
+ * - props: { visible, style, defaultPortPath, defaultBaud, height, isConnected }
  * - forwardRef still points to the outer container (if you need it)
  */
 const TerminalPanel = forwardRef(
     (
-        { visible, style, defaultPortPath, defaultBaud, height = 420, ...rest },
+        {
+            visible,
+            style,
+            defaultPortPath,
+            defaultBaud,
+            height = 420,
+            isConnected,
+            ...rest
+        },
         ref
     ) => {
         return (
@@ -18,8 +26,9 @@ const TerminalPanel = forwardRef(
                     flex: 1,
                     backgroundColor: "#070606ff",
                     display: visible ? "block" : "none",
-                    height: "100%",
+                    height: `${height}px`, // UPDATE: Use height prop for fixed height
                     width: "100%",
+                    overflow: "hidden", // UPDATE: Prevent scrollbars outside terminal
                     ...style,
                 }}
             >
@@ -35,6 +44,7 @@ const TerminalPanel = forwardRef(
                         defaultPortPath={defaultPortPath}
                         defaultBaud={defaultBaud}
                         height={height}
+                        isConnected={isConnected} // UPDATE: Pass connection status to ReplTerminal
                         {...rest}
                     />
                 </div>

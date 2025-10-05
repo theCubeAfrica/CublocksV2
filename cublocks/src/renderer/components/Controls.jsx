@@ -3,7 +3,14 @@ import useTextPrompt from "../hooks/useTextPrompt";
 import useSelectPrompt from "../hooks/useSelectPrompt";
 const { ipcRenderer } = window.require("electron");
 
+/**
+ * Controls now supports controlled props:
+ *  - isConnected, onConnectionChange
+ *  - lastPort, onLastPortChange
+ * If not provided, it falls back to its own internal state (backwards compatible).
+ */
 const Controls = ({
+    // Existing props in your app:
     projectName,
     setProjectName,
     handleSave,
@@ -15,18 +22,57 @@ const Controls = ({
     lastSavedFileName,
     code,
     showToast,
+
+    // NEW controlled props (optional)
+    isConnected: isConnectedProp,
+    onConnectionChange,
+    lastPort: lastPortProp,
+    onLastPortChange,
 }) => {
     const [prompt, PromptModal] = useTextPrompt();
     const [selectPrompt, SelectPromptModal] = useSelectPrompt();
-    const [isConnected, setIsConnected] = useState(false);
-    const [isOperationRunning, setIsOperationRunning] = useState(false);
-    const [lastPort, setLastPort] = useState(
-        localStorage.getItem("lastPort") || ""
-    );
-    const [lastProgress, setLastProgress] = useState({}); // Throttle progress updates
 
-    // Custom hook for debounced serial actions
-    const useSerialAction = (action, debounceTime = 1000) => {
+    // Internal fallbacks when parent doesn't control them
+    const [internalConnected, setInternalConnected] = useState(
+        !!isConnectedProp
+    );
+    const [internalLastPort, setInternalLastPort] = useState(
+        lastPortProp ?? localStorage.getItem("lastPort") ?? ""
+    );
+
+    // Derive “effective” values
+    const isConnected =
+        typeof isConnectedProp === "boolean"
+            ? isConnectedProp
+            : internalConnected;
+    const lastPort =
+        typeof lastPortProp === "string" ? lastPortProp : internalLastPort;
+
+    // Sync internal mirrors if parent changes props
+    useEffect(() => {
+        if (typeof isConnectedProp === "boolean")
+            setInternalConnected(isConnectedProp);
+    }, [isConnectedProp]);
+    useEffect(() => {
+        if (typeof lastPortProp === "string") setInternalLastPort(lastPortProp);
+    }, [lastPortProp]);
+
+    const setConnected = (v) => {
+        if (onConnectionChange) onConnectionChange(v);
+        else setInternalConnected(v);
+    };
+    const setLastPortSafe = (p) => {
+        if (onLastPortChange) onLastPortChange(p);
+        else setInternalLastPort(p || "");
+        if (p) localStorage.setItem("lastPort", p);
+        else localStorage.removeItem("lastPort");
+    };
+
+    const [isOperationRunning, setIsOperationRunning] = useState(false);
+    const [lastProgress, setLastProgress] = useState({});
+
+    // Debounced IPC actions
+    const useSerialAction = (action, _debounceTime = 1000) => {
         const [isProcessing, setIsProcessing] = useState(false);
 
         const debouncedAction = useCallback(
@@ -38,7 +84,6 @@ const Controls = ({
                         ...args
                     );
                     if (result.success) {
-                        console.log(`${action} succeeded`, result);
                         if (action === "run") {
                             showToast(
                                 `Ran code: ${result.output || "Success"}`
@@ -54,14 +99,14 @@ const Controls = ({
                         } else if (action === "addModule") {
                             showToast(result.message || "Module added");
                         } else if (action === "connect") {
-                            showToast(`Connected to ${args[0]}`);
-                            setIsConnected(true);
-                            setLastPort(args[0]);
-                            localStorage.setItem("lastPort", args[0]);
-                            ipcRenderer.send("remember-port", args[0]);
+                            const portPath = args[0];
+                            showToast(`Connected to ${portPath}`);
+                            setConnected(true);
+                            setLastPortSafe(portPath);
+                            ipcRenderer.send("remember-port", portPath);
                         } else if (action === "disconnect") {
                             showToast("Disconnected");
-                            setIsConnected(false);
+                            setConnected(false);
                         } else if (action === "stop") {
                             showToast(result.message);
                         } else if (action === "reset") {
@@ -70,14 +115,14 @@ const Controls = ({
                     } else {
                         showToast(`Error: ${result.error || "Unknown error"}`);
                         if (
-                            result.error.includes("Access denied") ||
-                            result.error.includes("Port is busy")
+                            result.error?.includes("Access denied") ||
+                            result.error?.includes("Port is busy")
                         ) {
                             showToast(
                                 "Port is busy. Try unplugging/replugging ESP32 or restarting the app."
                             );
-                            setIsConnected(false);
-                        } else if (result.error.includes("timed out")) {
+                            setConnected(false);
+                        } else if (result.error?.includes("timed out")) {
                             showToast(
                                 "Operation timed out. Check the board connection and try again."
                             );
@@ -91,7 +136,7 @@ const Controls = ({
                     setIsProcessing(false);
                 }
             },
-            [action]
+            [action, onConnectionChange, onLastPortChange, showToast]
         );
 
         return { execute: debouncedAction, isProcessing };
@@ -120,7 +165,7 @@ const Controls = ({
     const { execute: addModule, isProcessing: isAddingModule } =
         useSerialAction("addModule");
 
-    // Listen for progress updates
+    // Progress updates
     useEffect(() => {
         const handleProgress = (_event, { operation, progress }) => {
             if (lastProgress[operation] !== progress) {
@@ -131,41 +176,37 @@ const Controls = ({
             }
         };
         ipcRenderer.on("serial_progress", handleProgress);
-        return () => {
+        return () =>
             ipcRenderer.removeListener("serial_progress", handleProgress);
-        };
     }, [showToast, lastProgress]);
 
-    // Check connection and operation status
+    // Status polling (connection / operation)
     useEffect(() => {
         const checkStatus = async () => {
             try {
                 const connResult = await ipcRenderer.invoke(
                     "serial_isConnected"
                 );
-                if (connResult.success) {
-                    setIsConnected(connResult.isConnected);
-                } else {
-                    setIsConnected(false);
-                    showToast(`Connection check failed: ${connResult.error}`);
-                }
+                if (connResult.success) setConnected(!!connResult.isConnected);
+                else setConnected(false);
+
                 const opResult = await ipcRenderer.invoke(
                     "serial_isOperationRunning"
                 );
-                if (opResult.success) {
-                    setIsOperationRunning(opResult.isOperationRunning);
-                }
+                if (opResult.success)
+                    setIsOperationRunning(!!opResult.isOperationRunning);
             } catch (err) {
-                setIsConnected(false);
+                setConnected(false);
                 showToast(`Connection check error: ${err.message}`);
             }
         };
         checkStatus();
         const interval = setInterval(checkStatus, 2000);
         return () => clearInterval(interval);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Auto-reconnect to last port
+    // Auto-reconnect to last port (if controlled, uses prop value)
     useEffect(() => {
         const tryReconnect = async () => {
             if (!lastPort || isConnected || isConnecting) return;
@@ -175,8 +216,7 @@ const Controls = ({
                     showToast(
                         `Last port ${lastPort} not found. Please select a new port.`
                     );
-                    setLastPort("");
-                    localStorage.removeItem("lastPort");
+                    setLastPortSafe("");
                     return;
                 }
                 await connect(lastPort);
@@ -185,82 +225,63 @@ const Controls = ({
                 showToast(
                     `Auto-reconnect to ${lastPort} failed: ${err.message}`
                 );
-                setLastPort("");
-                localStorage.removeItem("lastPort");
+                setLastPortSafe("");
             }
         };
         tryReconnect();
-    }, [lastPort, connect, isConnected, isConnecting]);
+    }, [lastPort, connect, isConnected, isConnecting, showToast]);
 
     const handleConnectToggle = async () => {
         if (isConnected) {
             await disconnect();
+            return;
+        }
+        const ports = await ipcRenderer.invoke("serial_loadPorts");
+        if (!ports.length) {
+            showToast("No serial ports found. Please connect the board.");
+            return;
+        }
+        const selected = await selectPrompt({
+            title: "Select a port to connect",
+            options: ports.map((p) => p.path),
+        });
+        if (selected && ports.some((p) => p.path === selected)) {
+            await connect(selected);
         } else {
-            const ports = await ipcRenderer.invoke("serial_loadPorts");
-            if (!ports.length) {
-                showToast("No serial ports found. Please connect the board.");
-                return;
-            }
-            const selected = await selectPrompt({
-                title: "Select a port to connect",
-                options: ports.map((p) => p.path),
-            });
-            if (selected && ports.some((p) => p.path === selected)) {
-                await connect(selected);
-            } else {
-                showToast("Port not found or cancelled.");
-            }
+            showToast("Port not found or cancelled.");
         }
     };
 
     const handleRun = async () => {
-        if (!lastPort) {
-            showToast("Please select a port.");
-            return;
-        }
+        if (!lastPort) return showToast("Please select a port.");
         await run(lastPort, code);
     };
 
     const handleStop = async () => {
-        if (!lastPort) {
-            showToast("Please select a port.");
-            return;
-        }
+        if (!lastPort) return showToast("Please select a port.");
         await stop();
     };
 
     const handleReset = async () => {
-        if (!lastPort) {
-            showToast("Please select a port.");
-            return;
-        }
+        if (!lastPort) return showToast("Please select a port.");
         await reset();
     };
 
     const handleListFiles = async () => {
-        if (!lastPort) {
-            showToast("Please select a port.");
-            return;
-        }
+        if (!lastPort) return showToast("Please select a port.");
         await listFiles(lastPort, "/");
     };
 
     const handleUpload = async () => {
-        if (!lastPort) {
-            showToast("Please select a port.");
-            return;
-        }
+        if (!lastPort) return showToast("Please select a port.");
         try {
             const filename = await prompt({
                 title: "Enter filename to upload",
                 defaultValue: "main.py",
                 placeholder: "main.py",
             });
-            if (!filename) {
-                showToast("Upload cancelled.");
-                return;
-            }
-            setLastProgress((prev) => ({ ...prev, saveFile: null })); // Reset progress
+            if (!filename) return showToast("Upload cancelled.");
+            setLastProgress((prev) => ({ ...prev, saveFile: null }));
             await saveFileContent(lastPort, code, filename);
         } catch (e) {
             showToast(`Upload error: ${e.message || "Unknown error"}`);
@@ -268,19 +289,13 @@ const Controls = ({
     };
 
     const handleDelete = async () => {
-        if (!lastPort) {
-            showToast("Please select a port.");
-            return;
-        }
+        if (!lastPort) return showToast("Please select a port.");
         try {
             const filename = await prompt({
                 title: "Enter filename to delete",
                 placeholder: "e.g., main.py",
             });
-            if (!filename) {
-                showToast("Delete cancelled.");
-                return;
-            }
+            if (!filename) return showToast("Delete cancelled.");
             await removeFile(lastPort, filename);
         } catch (e) {
             showToast(`Delete error: ${e.message || "Unknown error"}`);
@@ -288,20 +303,14 @@ const Controls = ({
     };
 
     const handleAddModule = async () => {
-        if (!lastPort) {
-            showToast("Please select a port.");
-            return;
-        }
+        if (!lastPort) return showToast("Please select a port.");
         try {
             const moduleName = await prompt({
                 title: "Enter the destination filename",
                 placeholder: "e.g., test.py",
             });
-            if (!moduleName) {
-                showToast("Add module cancelled.");
-                return;
-            }
-            setLastProgress((prev) => ({ ...prev, addModule: null })); // Reset progress
+            if (!moduleName) return showToast("Add module cancelled.");
+            setLastProgress((prev) => ({ ...prev, addModule: null }));
             await addModule(lastPort, moduleName);
         } catch (e) {
             showToast(`Add module error: ${e.message || "Unknown error"}`);
@@ -309,12 +318,7 @@ const Controls = ({
     };
 
     const handleChangeMode = useCallback(() => {
-        const mode = "splash";
-        if (ipcRenderer) {
-            ipcRenderer.send("go-to", mode);
-        } else {
-            console.log("go-to", mode);
-        }
+        ipcRenderer?.send("go-to", "splash");
     }, []);
 
     return (
@@ -326,6 +330,7 @@ const Controls = ({
                     display: "flex",
                     gap: 10,
                     flexWrap: "wrap",
+                    alignItems: "center",
                 }}
             >
                 <label>📁 Project:</label>
@@ -349,7 +354,7 @@ const Controls = ({
                     onChange={handleFileChange}
                 />
 
-                {/* Serial and Device Controls */}
+                {/* Serial Controls */}
                 <button
                     onClick={handleConnectToggle}
                     disabled={isConnecting || isDisconnecting}
@@ -382,6 +387,7 @@ const Controls = ({
                 >
                     {isRunning ? "Running..." : "▶ Run"}
                 </button>
+
                 <button
                     onClick={handleUpload}
                     disabled={isUploading || !isConnected || isOperationRunning}
@@ -394,6 +400,7 @@ const Controls = ({
                 >
                     {isUploading ? "Uploading..." : "⬆ Upload"}
                 </button>
+
                 <button
                     onClick={handleListFiles}
                     disabled={
@@ -408,6 +415,7 @@ const Controls = ({
                 >
                     {isListingFiles ? "Listing..." : "📁 List Files"}
                 </button>
+
                 <button
                     onClick={handleDelete}
                     disabled={isDeleting || !isConnected || isOperationRunning}
@@ -420,6 +428,7 @@ const Controls = ({
                 >
                     {isDeleting ? "Deleting..." : "❌ Delete File"}
                 </button>
+
                 <button
                     onClick={handleAddModule}
                     disabled={
@@ -434,6 +443,7 @@ const Controls = ({
                 >
                     {isAddingModule ? "Adding..." : "Add Module"}
                 </button>
+
                 <button
                     onClick={handleStop}
                     disabled={isStopping || !isConnected}
@@ -441,6 +451,7 @@ const Controls = ({
                 >
                     {isStopping ? "Stopping..." : "⏹ Stop"}
                 </button>
+
                 <button
                     onClick={handleReset}
                     disabled={isResetting || !isConnected || isOperationRunning}
@@ -453,6 +464,7 @@ const Controls = ({
                 >
                     {isResetting ? "Resetting..." : "♻ Reset"}
                 </button>
+
                 <button onClick={handleChangeMode}>Change Mode</button>
 
                 <span style={{ fontStyle: "italic" }}>
