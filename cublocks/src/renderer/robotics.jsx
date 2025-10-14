@@ -29,7 +29,7 @@ const Robotics = () => {
     const terminalInstance = useRef(null);
     const fileInputRef = useRef(null);
 
-    const [view, setView] = useState("blockly");
+    const [view, setView] = useState("terminal");
     const [projectName, setProjectName] = useState("");
     const [isDirty, setIsDirty] = useState(false);
     const [lastSavedFileName, setLastSavedFileName] = useState("");
