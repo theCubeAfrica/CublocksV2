@@ -6,7 +6,7 @@ import ReplTerminal from "./components/ReplTerminal";
 import Controls from "./components/Controls";
 import Tabs from "./components/Tabs";
 import Toast from "./components/Toast";
-import styles from "./robotics.css";
+import "./robotics.css";
 
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
