@@ -1,3 +1,9 @@
 .controls-container {
     display: flex;
 }
+
+.stagetitle {
+    color: rgb(216, 29, 29);
+
+    align-content: center;
+}
