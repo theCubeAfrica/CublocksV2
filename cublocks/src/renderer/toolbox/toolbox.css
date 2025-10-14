@@ -1,0 +1,100 @@
+/* Custom category icons */
+
+.my-custom-container {
+    align-items: center;
+
+    cursor: pointer;
+}
+
+/* Styling for the row containing the category label and icon */
+.my-custom-row {
+    align-items: center;
+    text-align: center;
+    padding-bottom: 4%;
+    padding-top: 4%;
+}
+
+/* Category icon styling */
+.esp32-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #066066; /* Green color */
+}
+
+/* Category label styling */
+.my-custom-label {
+    display: block;
+    color: #da2121;
+}
+
+/* Category icon styling */
+.control-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #ffab19; /* Green color */
+}
+.operator-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #1fef10; /* Green color */
+}
+.function-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #ef1065; /* Green color */
+}
+
+.sensors-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #b3ef10; /* Green color */
+}
+
+.actuators-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #b303a4; /* Green color */
+}
+
+.my-custom-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #cdcf3194; /* Green color */
+}
+.link-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #0d026e; /* Green color */
+}

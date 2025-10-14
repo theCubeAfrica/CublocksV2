@@ -6,7 +6,6 @@ import ReplTerminal from "./components/ReplTerminal";
 import Controls from "./components/Controls";
 import Tabs from "./components/Tabs";
 import Toast from "./components/Toast";
-import styles from "./robotics.css";
 
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
@@ -152,6 +151,7 @@ const Robotics = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
+                renderer: "zelos",
             });
             window.workspaceRef = workspaceRef.current;
             window.updateCodeFromBlockly = updateCodeFromBlockly;
