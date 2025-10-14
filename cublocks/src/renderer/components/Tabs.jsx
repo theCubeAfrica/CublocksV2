@@ -5,11 +5,16 @@ const Tabs = ({ view, setView }) => (
         <button
             onClick={() => setView("blockly")}
             style={{
-                padding: 10,
+                paddingTop: 10,
+                paddingBottom: 0,
+                paddingLeft: 100,
+                paddingRight: 100,
                 borderBottom: view === "blockly" ? "3px solid blue" : "none",
+                backgroundColor: "red",
+                borderRadius: "25% 25% 0% 0%",
             }}
         >
-            🔧 Blockly
+            Blockly
         </button>
         <button
             onClick={() => setView("editor")}

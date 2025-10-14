@@ -1,0 +1,47 @@
+body {
+    background-color: hsla(354.8, 76.89%, 55.88%, 0.35);
+}
+.splash {
+    color: white;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: xx-large;
+    font-weight: bolder;
+    margin: 0;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* Custom category icons */
+
+.my-custom-container {
+    align-items: center;
+
+    cursor: pointer;
+}
+
+/* Styling for the row containing the category label and icon */
+.my-custom-row {
+    align-items: center;
+    text-align: center;
+    padding-bottom: 4%;
+    padding-top: 4%;
+}
+
+/* Category icon styling */
+.esp32-icon {
+    /*background-image: url('path/to/your/icon.png');*/
+
+    margin-top: 0px;
+    width: 24px; /* Set the desired width */
+    height: 24px; /* Set the desired height */
+    border-radius: 50%; /* Create a circle */
+    background-color: #066066; /* Green color */
+}
+
+/* Category label styling */
+.my-custom-label {
+    display: block;
+    color: #da2121;
+}
