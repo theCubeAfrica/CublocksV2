@@ -328,17 +328,3 @@ $fade-out-distance: 15px;
     color: hsl(354.8, 76.89%, 55.88%);
     text-align: center;
 }
-
-.scriptingAreaTitle {
-    font-size: 18px;
-    font-weight: bold;
-    color: #4c97ff; /* Matches Scratch's blue theme */
-    padding: 10px;
-    text-align: left;
-    background-color: #f9f9f9;
-    border-bottom: 1px solid #ddd;
-    position: absolute;
-    top: -100%; /* Move above the blocksWrapper */
-    left: 0;
-    width: 100%;
-}
