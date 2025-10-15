@@ -167,11 +167,11 @@ const GUIComponent = (props) => {
         tabPanel: classNames(tabStyles.reactTabsTabPanel, styles.tabPanel),
         tabPanelSelected: classNames(
             tabStyles.reactTabsTabPanelSelected,
-            styles.isSelected
+            styles.isSelected,
         ),
         tabSelected: classNames(
             tabStyles.reactTabsTabSelected,
-            styles.isSelected
+            styles.isSelected,
         ),
     };
 
@@ -336,6 +336,7 @@ const GUIComponent = (props) => {
                                                     id="gui.gui.codeTab"
                                                 />
                                             </Tab>
+
                                             <Tab
                                                 className={tabClassNames.tab}
                                                 onClick={onActivateCostumesTab}
@@ -402,7 +403,7 @@ const GUIComponent = (props) => {
                                                         styles.extensionButton
                                                     }
                                                     title={intl.formatMessage(
-                                                        messages.addExtension
+                                                        messages.addExtension,
                                                     )}
                                                     onClick={
                                                         onExtensionButtonClick
@@ -417,6 +418,14 @@ const GUIComponent = (props) => {
                                                     />
                                                 </button>
                                             </Box>
+                                            <Box
+                                                className={
+                                                    styles.scriptingAreaTitleContainer
+                                                }
+                                            >
+                                                <h2>Scripting Area</h2>
+                                            </Box>
+
                                             <Box className={styles.watermark}>
                                                 <Watermark />
                                             </Box>
@@ -452,7 +461,7 @@ const GUIComponent = (props) => {
                                 <Box
                                     className={classNames(
                                         styles.stageAndTargetWrapper,
-                                        styles[stageSize]
+                                        styles[stageSize],
                                     )}
                                 >
                                     <StageWrapper
@@ -605,5 +614,5 @@ const mapDispatchToProps = (dispatch) => ({
 });
 
 export default injectIntl(
-    connect(mapStateToProps, mapDispatchToProps)(GUIComponent)
+    connect(mapStateToProps, mapDispatchToProps)(GUIComponent),
 );
