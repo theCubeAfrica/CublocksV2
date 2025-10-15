@@ -1,31 +1,45 @@
 import React from "react";
 
 const Tabs = ({ view, setView }) => (
-    <div style={{ display: "flex", borderBottom: "1px solid #ccc" }}>
+    <div style={{ display: "flex"}}>
         <button
             onClick={() => setView("blockly")}
             style={{
-                paddingTop: 10,
-                paddingBottom: 0,
-                paddingLeft: 100,
-                paddingRight: 100,
-                borderBottom: view === "blockly" ? "3px solid blue" : "none",
-                backgroundColor: "red",
-                borderRadius: "25% 25% 0% 0%",
+                padding: "10px",
+                paddingLeft: 30,
+                paddingRight: 30,
+                borderBottom: view === "blockly",
+                backgroundColor: "pink",
+                borderRadius: "25px 25px 0px 0px",
             }}
         >
-            Blockly
+            code
         </button>
         <button
             onClick={() => setView("editor")}
             style={{
-                padding: 10,
-                borderBottom: view === "editor" ? "3px solid blue" : "none",
+                padding: "10px",
+                paddingLeft: 30,
+                paddingRight: 30,
+                borderBottom: view === "editor",
+                backgroundColor: "pink",
+                borderRadius: "25px 25px 0px 0px",
             }}
         >
-            📝 Editor
+            Editor
         </button>
-        <button onClick={() => setView("terminal")}>🖥 Terminal</button>
+        <button onClick={() => setView("terminal")} 
+            style={{
+                padding: "10px",
+                paddingLeft: 30,
+                paddingRight: 30,
+                borderBottom: view === "terminal",
+                backgroundColor: "pink",
+                borderRadius: "25px 25px 0px 0px",
+            }}
+        >
+            Terminal
+        </button>
     </div>
 );
 
