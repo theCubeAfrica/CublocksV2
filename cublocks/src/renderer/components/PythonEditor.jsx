@@ -13,7 +13,7 @@ const PythonEditor = ({
     handleFontSizeChange,
     setIsDirty,
 }) => (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+    <div style={{ flex: 1, flexDirection: "column" }}>
         <div
             style={{
                 padding: 10,

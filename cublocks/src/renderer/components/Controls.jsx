@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import useTextPrompt from "../hooks/useTextPrompt";
 import useSelectPrompt from "../hooks/useSelectPrompt";
 const { ipcRenderer } = window.require("electron");
@@ -10,11 +10,7 @@ const { ipcRenderer } = window.require("electron");
  * If not provided, it falls back to its own internal state (backwards compatible).
  */
 const Controls = ({
-    // Existing props in your app:
-    projectName,
-    setProjectName,
     handleSave,
-    handleSaveAs,
     handleLoadClick,
     fileInputRef,
     handleFileChange,
@@ -28,9 +24,51 @@ const Controls = ({
     onConnectionChange,
     lastPort: lastPortProp,
     onLastPortChange,
+
+    //Function to be edited when Tab buttons are clicked [on the Main TAB Header]
+    view,
+    setView,    
+
 }) => {
     const [prompt, PromptModal] = useTextPrompt();
     const [selectPrompt, SelectPromptModal] = useSelectPrompt();
+    const [isFileDropDownOpen, setIsFileDropDownOpen] = useState(false); // handle file dropdown visibility
+    const fileDropdownRef = useRef(null);
+    const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+    const advancedRef = useRef(null);
+    const toggleAdvanced = () => setIsAdvancedOpen((prev) => !prev);
+
+    // This Block Handles the File Dropdown
+    const toggleFileDropDown = () =>{
+        setIsFileDropDownOpen(prev => !prev)
+    };
+
+    const handleSaveAndCloseDropdown = () =>{
+        handleSave();
+        setIsFileDropDownOpen(false);
+    };
+    const handleLoadAndCloseDropdown = () =>{
+        handleLoadClick();
+        setIsFileDropDownOpen(false);
+    };
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (fileDropdownRef.current && !fileDropdownRef.current.contains(event.target)) {
+                setIsFileDropDownOpen(false);
+            }
+        };
+        if (isFileDropDownOpen) {
+            document.addEventListener("mousedown", handleClickOutside);
+        } else {
+            document.removeEventListener("mousedown", handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [isFileDropDownOpen]);
+
+    //end ...of File Dropdown block
 
     // Internal fallbacks when parent doesn't control them
     const [internalConnected, setInternalConnected] = useState(
@@ -320,32 +358,128 @@ const Controls = ({
     const handleChangeMode = useCallback(() => {
         ipcRenderer?.send("go-to", "splash");
     }, []);
+    const buttonStyle = {
+      backgroundColor: "#1DAD4C",
+      color: "white",
+      padding: "10px 20px",
+      border: "1px solid white",
+      borderRadius: "10px",
+      fontWeight: "bold",
+      cursor: "pointer",
+    };
 
     return (
         <>
             <div
                 style={{
                     padding: 10,
-                    backgroundColor: "#eee",
+                    backgroundColor: "#e53847",
                     display: "flex",
                     gap: 10,
                     flexWrap: "wrap",
                     alignItems: "center",
-                }}
+                    color: "#fff"                }}
             >
-                <label>📁 Project:</label>
-                <input
-                    value={projectName}
-                    onChange={(e) => setProjectName(e.target.value)}
-                />
                 <button
-                    onClick={handleSave}
-                    disabled={!lastSavedFileName || !isDirty}
+                    onClick={()=>setView("settings")}
+                    style={{
+                        padding: 10,
+                        paddingLeft: 30,
+                        paddingRight: 30,
+                        margin: 5,
+                        color: "white",
+                        fontWeight: "bold",
+                        backgroundColor: view === "settings" ? "#C328D7" : "#C328D7",
+                        borderRadius: "15px 15px 15px 15px",
+                        border: "1px solid white",
+
+                    }}
+                >Settings</button>
+                <div
+                    ref={fileDropdownRef}
+                    style={{ position: "relative", display: "inline-block" }}
                 >
-                    💾 Save
-                </button>
-                <button onClick={handleSaveAs}>💾 Save As</button>
-                <button onClick={handleLoadClick}>📂 Load</button>
+                    <button
+                        onClick={toggleFileDropDown}
+                        style={{
+                            padding: 10,
+                            paddingLeft: 30,
+                            paddingRight: 30,
+                            margin: 5,
+                            color: "white",
+                            fontWeight: "bold",
+                            backgroundColor: "#07749C",
+                            borderRadius: "15px",
+                            border: "1px solid white",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 8,
+                        }}
+                    >
+                        File
+                        <span
+                            style={{
+                                display: "inline-block",
+                                transform: isFileDropDownOpen ? "rotate(180deg)" : "rotate(0deg)",
+                                transition: "transform 0.2s ease",
+                            }}
+                        >
+                            ⏷
+                        </span>
+                    </button>
+                        
+                    {isFileDropDownOpen && (
+                        <div
+                            style={{
+                                position: "absolute",
+                                top: "100%",
+                                left: 0,
+                                boxShadow: "0px 4px 8px rgba(0,0,0,0.2)",
+                                borderRadius: "10px",
+                                zIndex: 1000,
+                                minWidth: "150px",
+                                overflow: "hidden"
+                            }}
+                        >
+                            <button
+                                onClick={handleSaveAndCloseDropdown}
+                                disabled={!lastSavedFileName || !isDirty}
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    background: "none",
+                                    border: "1px solid white",
+                                    textAlign: "left",
+                                    cursor: "pointer",
+                                    fontWeight: "bold",
+                                    color: "#333",
+                                    backgroundColor: "#27F56C",
+                                    whiteSpace: "nowrap"
+                                }}
+                            >
+                                Save Project
+                            </button>
+                            <button
+                                onClick={handleLoadAndCloseDropdown}
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    background: "none",
+                                    border: "1px solid white",
+                                    textAlign: "left",
+                                    cursor: "pointer",
+                                    fontWeight: "bold",
+                                    color: "#333",
+                                    backgroundColor: "#F5A142",
+                                    whiteSpace: "nowrap"
+                                }}
+                            >
+                                Load Project
+                            </button>
+                        </div>
+                    )}
+                </div>
+                
                 <input
                     ref={fileInputRef}
                     type="file"
@@ -356,124 +490,177 @@ const Controls = ({
 
                 {/* Serial Controls */}
                 <button
-                    onClick={handleConnectToggle}
-                    disabled={isConnecting || isDisconnecting}
-                    style={{
-                        backgroundColor: isConnected ? "#f8d7da" : "#d4edda",
-                        color: isConnected ? "#721c24" : "#155724",
-                        border: "1px solid",
-                        borderColor: isConnected ? "#f5c6cb" : "#c3e6cb",
-                        opacity: isConnecting || isDisconnecting ? 0.5 : 1,
-                    }}
+                  onClick={handleConnectToggle}
+                  disabled={isConnecting || isDisconnecting}
+                  style={{
+                    backgroundColor: "#1DAD4C",
+                    color: "white",
+                    border: "1px solid white",
+                    borderRadius: "10px",
+                    padding: "10px 20px",
+                    fontWeight: "bold",
+                    cursor: isConnecting || isDisconnecting ? "not-allowed" : "pointer",
+                    opacity: isConnecting || isDisconnecting ? 0.6 : 1,
+                    transition: "background-color 0.2s ease, opacity 0.2s ease",
+                  }}
                 >
-                    {isConnecting
-                        ? "Connecting..."
-                        : isDisconnecting
-                        ? "Disconnecting..."
-                        : isConnected
-                        ? `Disconnect (${lastPort})`
-                        : "Connect"}
+                  {isConnecting
+                    ? "Connecting..."
+                    : isDisconnecting
+                    ? "Disconnecting..."
+                    : isConnected
+                    ? `Disconnect (${lastPort})`
+                    : "Connect"}
                 </button>
 
                 <button
-                    onClick={handleRun}
-                    disabled={isRunning || !isConnected || isOperationRunning}
-                    style={{
-                        opacity:
-                            isRunning || !isConnected || isOperationRunning
-                                ? 0.5
-                                : 1,
-                    }}
+                onClick={handleChangeMode}
+                  style={{
+                    marginLeft: "auto",
+                    backgroundColor: "transparent",
+                    border: "1px solid #fff",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    cursor: "pointer",
+                    justifyContent: "flex-end",
+                    fontWeight: "bold",
+                    color: "#333",
+                    transition: "background-color 0.2s ease",
+                  }}
                 >
-                    {isRunning ? "Running..." : "▶ Run"}
+                  Change Mode
                 </button>
 
-                <button
-                    onClick={handleUpload}
-                    disabled={isUploading || !isConnected || isOperationRunning}
-                    style={{
-                        opacity:
-                            isUploading || !isConnected || isOperationRunning
-                                ? 0.5
-                                : 1,
-                    }}
-                >
-                    {isUploading ? "Uploading..." : "⬆ Upload"}
-                </button>
-
-                <button
-                    onClick={handleListFiles}
-                    disabled={
-                        isListingFiles || !isConnected || isOperationRunning
-                    }
-                    style={{
-                        opacity:
-                            isListingFiles || !isConnected || isOperationRunning
-                                ? 0.5
-                                : 1,
-                    }}
-                >
-                    {isListingFiles ? "Listing..." : "📁 List Files"}
-                </button>
-
-                <button
-                    onClick={handleDelete}
-                    disabled={isDeleting || !isConnected || isOperationRunning}
-                    style={{
-                        opacity:
-                            isDeleting || !isConnected || isOperationRunning
-                                ? 0.5
-                                : 1,
-                    }}
-                >
-                    {isDeleting ? "Deleting..." : "❌ Delete File"}
-                </button>
-
-                <button
-                    onClick={handleAddModule}
-                    disabled={
-                        isAddingModule || !isConnected || isOperationRunning
-                    }
-                    style={{
-                        opacity:
-                            isAddingModule || !isConnected || isOperationRunning
-                                ? 0.5
-                                : 1,
-                    }}
-                >
-                    {isAddingModule ? "Adding..." : "Add Module"}
-                </button>
-
-                <button
-                    onClick={handleStop}
-                    disabled={isStopping || !isConnected}
-                    style={{ opacity: isStopping || !isConnected ? 0.5 : 1 }}
-                >
-                    {isStopping ? "Stopping..." : "⏹ Stop"}
-                </button>
-
-                <button
-                    onClick={handleReset}
-                    disabled={isResetting || !isConnected || isOperationRunning}
-                    style={{
-                        opacity:
-                            isResetting || !isConnected || isOperationRunning
-                                ? 0.5
-                                : 1,
-                    }}
-                >
-                    {isResetting ? "Resetting..." : "♻ Reset"}
-                </button>
-
-                <button onClick={handleChangeMode}>Change Mode</button>
-
+                {/* 
                 <span style={{ fontStyle: "italic" }}>
                     {isDirty
                         ? "Unsaved changes"
                         : lastSavedFileName
                         ? `Saved all changes: ${lastSavedFileName}`
                         : "No project saved"}
-                </span>
+                </span> */}
+            </div>            
+            <div style={{ 
+                display: "flex", 
+                gap: 10,
+                alignItems: "center", 
+                flexWrap: "wrap", 
+                justifyContent: "flex-end",
+                backgroundColor: "#098FC8",
+                padding: 10
+                }}
+            ><button
+                onClick={handleRun}
+                disabled={isRunning || !isConnected || isOperationRunning}
+                style={{
+                  ...buttonStyle,
+                  opacity: isRunning || !isConnected || isOperationRunning ? 0.5 : 1,
+                }}
+              >
+                {isRunning ? "Running..." : "▶ Run"}
+              </button>
+            
+              <button
+                onClick={handleUpload}
+                disabled={isUploading || !isConnected || isOperationRunning}
+                style={{
+                  ...buttonStyle,
+                  opacity: isUploading || !isConnected || isOperationRunning ? 0.5 : 1,
+                }}
+              >
+                {isUploading ? "Uploading..." : "⬆ Upload"}
+              </button>
+            
+              <button
+                onClick={handleStop}
+                disabled={isStopping || !isConnected}
+                style={{
+                  ...buttonStyle,
+                  opacity: isStopping || !isConnected ? 0.5 : 1,
+                }}
+              >
+                {isStopping ? "Stopping..." : "⏹ Stop"}
+              </button>
+            
+              <button
+                onClick={handleReset}
+                disabled={isResetting || !isConnected || isOperationRunning}
+                style={{
+                  ...buttonStyle,
+                  opacity:
+                    isResetting || !isConnected || isOperationRunning ? 0.5 : 1,
+                }}
+              >
+                {isResetting ? "Resetting..." : "♻ Reset"}
+              </button>
+            
+              <div ref={advancedRef} style={{ position: "relative" }}>
+                <button onClick={toggleAdvanced} style={buttonStyle}>
+                  Advanced ⏷
+                </button>
+            
+                {isAdvancedOpen && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "100%",
+                      left: 0,
+                      backgroundColor: "#fff",
+                      borderRadius: "10px",
+                      boxShadow: "0 4px 8px rgba(0,0,0,0.2)",
+                      overflow: "hidden",
+                      zIndex: 1000,
+                      minWidth: "160px",
+                    }}
+                  >
+                    <button
+                      onClick={handleListFiles}
+                      disabled={isListingFiles || !isConnected || isOperationRunning}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        border: "1px solid #ccc",
+                        backgroundColor: "#F4EC0B",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {isListingFiles ? "Listing..." : "List Files"}
+                    </button>
+                    <button
+                      onClick={handleDelete}
+                      disabled={isDeleting || !isConnected || isOperationRunning}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        border: "1px solid #ccc",
+                        backgroundColor: "#E80BF4",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {isDeleting ? "Deleting..." : "Delete File"}
+                    </button>
+                    <button
+                      onClick={handleAddModule}
+                      disabled={isAddingModule || !isConnected || isOperationRunning}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        border: "1px solid #ccc ",
+                        backgroundColor: "#0B8FF4",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {isAddingModule ? "Adding..." : "Add Module"}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             <PromptModal />

@@ -1,8 +1,13 @@
-body {
-    background-color: hsla(354.8, 76.89%, 55.88%, 0.35);
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+.robotics-root {
+    background-color: #F48FB1; /* Light grey background */
+    height: 100vh; /* Full viewport height */
+    width: 100vw; /* Full viewport width */
+    /* display: flex;
+    flex-direction: column; */
+    overflow: hidden;
 }
-.splash {
+
+.robotics-root .splash {
     color: white;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: xx-large;

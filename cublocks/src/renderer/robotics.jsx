@@ -2,12 +2,9 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
 import ReplTerminal from "./components/ReplTerminal";
-//import ReplTerminal from "./components/ReplTerminal";
 import Controls from "./components/Controls";
 import Tabs from "./components/Tabs";
 import Toast from "./components/Toast";
-import "./robotics.css";
-
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
 import { blocks } from "./blocks/text";
@@ -176,6 +173,7 @@ const Robotics = () => {
     }, []);
 
     return (
+        <div className="robotics-root">
         <div
             style={{
                 height: "100vh",
@@ -221,6 +219,7 @@ const Robotics = () => {
                 <ReplTerminal ref={terminalDiv} visible={view === "terminal"} />
             </div>
             <Toast message={toastMessage} />
+        </div>
         </div>
     );
 };
