@@ -3,7 +3,6 @@ import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
 import ReplTerminal from "./components/ReplTerminal";
 import Controls from "./components/Controls";
-import Tabs from "./components/Tabs";
 import Toast from "./components/Toast";
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
@@ -23,7 +22,6 @@ const Robotics = () => {
     const blocklyDiv = useRef(null);
     const terminalDiv = useRef(null);
     const workspaceRef = useRef(null);
-    const terminalInstance = useRef(null);
     const fileInputRef = useRef(null);
 
     const [view, setView] = useState("blockly");
@@ -36,7 +34,7 @@ const Robotics = () => {
         () => localStorage.getItem("robotics.editorTheme") || "monokai"
     );
     const [fontSize, setFontSize] = useState(
-        () => Number(localStorage.getItem("robotics.fontSize")) || 14
+        () => Number(localStorage.getItem("robotics.fontSize"))
     );
 
     const showToast = (msg) => {
@@ -174,52 +172,53 @@ const Robotics = () => {
 
     return (
         <div className="robotics-root">
-        <div
-            style={{
-                height: "100vh",
-                width: "100vw",
-                display: "flex",
-                flexDirection: "column",
-            }}
-        >
-            <Controls
-                projectName={projectName}
-                setProjectName={setProjectName}
-                handleSave={handleSave}
-                handleSaveAs={handleSaveAs}
-                handleLoadClick={handleLoadClick}
-                fileInputRef={fileInputRef}
-                handleFileChange={handleFileChange}
-                isDirty={isDirty}
-                lastSavedFileName={lastSavedFileName}
-                code={code}
-                showToast={showToast}
-            />
-            <Tabs view={view} setView={setView} />
             <div
                 style={{
-                    flex: 1,
-                    overflow: "hidden",
+                    height: "100vh",
+                    width: "100vw",
                     display: "flex",
                     flexDirection: "column",
+                    borderRadius: "20px"
                 }}
             >
-                <BlocklyEditor ref={blocklyDiv} visible={view === "blockly"} />
-                {view === "editor" && (
-                    <PythonEditor
-                        code={code}
-                        setCode={setCode}
-                        editorTheme={editorTheme}
-                        fontSize={fontSize}
-                        handleThemeChange={handleThemeChange}
-                        handleFontSizeChange={handleFontSizeChange}
-                        setIsDirty={setIsDirty}
-                    />
-                )}
-                <ReplTerminal ref={terminalDiv} visible={view === "terminal"} />
+                <Controls
+                    view={view} setView={setView}
+                    projectName={projectName}
+                    setProjectName={setProjectName}
+                    handleSave={handleSave}
+                    handleSaveAs={handleSaveAs}
+                    handleLoadClick={handleLoadClick}
+                    fileInputRef={fileInputRef}
+                    handleFileChange={handleFileChange}
+                    isDirty={isDirty}
+                    lastSavedFileName={lastSavedFileName}
+                    code={code}
+                    showToast={showToast}
+                />
+                <div
+                    style={{
+                        flex: 1,
+                        overflow: "hidden",
+                        display: "flex",
+                        flexDirection: "column",
+                    }}
+                >
+                    <BlocklyEditor ref={blocklyDiv} visible={view === "blockly"} />
+                    {view === "editor" && (
+                        <PythonEditor
+                            code={code}
+                            setCode={setCode}
+                            editorTheme={editorTheme}
+                            fontSize={fontSize}
+                            handleThemeChange={handleThemeChange}
+                            handleFontSizeChange={handleFontSizeChange}
+                            setIsDirty={setIsDirty}
+                        />
+                    )}
+                    <ReplTerminal ref={terminalDiv} visible={view === "terminal"} />
+                </div>
+                <Toast message={toastMessage} />
             </div>
-            <Toast message={toastMessage} />
-        </div>
         </div>
     );
 };
