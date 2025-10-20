@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
 import useTextPrompt from "../hooks/useTextPrompt";
 import useSelectPrompt from "../hooks/useSelectPrompt";
+import useSerialActions from "../hooks/useSerialActions";
+import useConnectionStatus from "../hooks/useConnectionStatus";
 import FileDropdown from "./FileDropdown";
 import SerialControls from "./SerialControls";
 import TabNavigation from "./TabNavigation";
-import useSerialActions from "../hooks/useSerialActions";
-import useConnectionStatus from "../hooks/useConnectionStatus";
+
 const { ipcRenderer } = window.require("electron");
 
 const Controls = ({

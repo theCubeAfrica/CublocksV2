@@ -1,0 +1,37 @@
+.tab-navigation-container {
+    display: flex;
+}
+
+.tab-button {
+    border-radius: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    color: #f0e6e6;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    outline: none;
+    margin: 5px;
+}
+
+.tab-button.active {
+    opacity: 0.8;
+}
+
+.code-button:not(.active) {
+    background-color: #0f3e09;
+}
+
+.editor-button:not(.active) {
+    background-color: #652fb5;
+}
+
+.terminal-button:not(.active) {
+    background-color: #1dad4c;
+}
