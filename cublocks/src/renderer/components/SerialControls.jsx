@@ -3,14 +3,11 @@ import React from "react";
 const SerialControls = ({
     isConnected,
     lastPort,
-    isConnecting,
-    isDisconnecting,
     isRunning,
     isUploading,
     isStopping,
     isResetting,
     isOperationRunning,
-    handleConnectToggle,
     handleRun,
     handleUpload,
     handleStop,
@@ -43,27 +40,6 @@ const SerialControls = ({
                 marginLeft: "auto",
             }}
         >
-            <button
-                onClick={handleConnectToggle}
-                disabled={isConnecting || isDisconnecting}
-                style={{
-                    ...selectStyle,
-                    cursor:
-                        isConnecting || isDisconnecting
-                            ? "not-allowed"
-                            : "pointer",
-                    opacity: isConnecting || isDisconnecting ? 0.6 : 1,
-                    transition: "background-color 0.2s ease, opacity 0.2s ease",
-                }}
-            >
-                {isConnecting
-                    ? "Connecting..."
-                    : isDisconnecting
-                    ? "Disconnecting..."
-                    : isConnected
-                    ? `Disconnect (${lastPort})`
-                    : "Connect"}
-            </button>
             <button
                 onClick={handleRun}
                 disabled={isRunning || !isConnected || isOperationRunning}
