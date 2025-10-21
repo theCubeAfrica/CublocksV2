@@ -1,7 +1,4 @@
-import React, { useEffect, useRef } from "react";
-import { Terminal } from "xterm";
-import { FitAddon } from "xterm-addon-fit";
-import "xterm/css/xterm.css";
+import React, { useEffect, useRef, useState } from "react";
 
 function getIPC() {
     if (typeof window !== "undefined") {
@@ -22,97 +19,173 @@ function getIPC() {
 }
 
 const ReplTerminal = ({
-    isConnected, // <-- from parent (do NOT use in init deps)
-    defaultPortPath, // just for info; do not re-init on change
+    isConnected, // from parent
+    defaultPortPath, // for serial_run
     defaultBaud = 115200,
     height = 420,
     visible = true,
 }) => {
-    const wrapRef = useRef(null);
-    const termRef = useRef(null);
-    const fitRef = useRef(null);
+    const terminalRef = useRef(null);
+    const [output, setOutput] = useState(">>> ");
+    const [inputValue, setInputValue] = useState("");
     const ipc = getIPC();
 
-    // keep latest values without re-initializing xterm
+    // Keep latest isConnected value for status display
     const connectedRef = useRef(isConnected);
     useEffect(() => {
         connectedRef.current = isConnected;
     }, [isConnected]);
 
-    const localEcho = (term, data) => {
-        if (data === "\x7f" || data === "\b") return term.write("\b \b"); // backspace
-        if (data === "\r") return term.write("\r\n$ "); // enter -> new prompt
-        term.write(data);
+    // Handle input changes (local echo)
+    const handleInputChange = (e) => {
+        const newValue = e.target.value;
+        // Extract input after the last prompt
+        const promptIndex = newValue.lastIndexOf(">>> ");
+        const currentInput =
+            promptIndex !== -1 ? newValue.slice(promptIndex + 4) : newValue;
+        setInputValue(currentInput);
+        setOutput(newValue);
     };
 
-    // INIT ONCE — do not include props in this dependency array
+    // Send command to serial_run
+    const sendCommand = async (command) => {
+        if (!command.trim()) return; // Ignore empty command
+        console.log("Sending command:", { command, port: defaultPortPath });
+
+        if (!ipc) {
+            setOutput((prev) => prev + `[Error: No IPC available]\n>>> `);
+        } else {
+            try {
+                const result = await ipc.invoke(
+                    "serial_run",
+                    defaultPortPath,
+                    command
+                );
+                console.log("serial_run result:", result);
+                if (!result.success) {
+                    setOutput(
+                        (prev) =>
+                            prev +
+                            `[Error: ${result.error}. Try reconnecting or checking the port.]\n>>> `
+                    );
+                }
+            } catch (err) {
+                console.error("serial_run failed:", err.message);
+                setOutput(
+                    (prev) =>
+                        prev +
+                        `[Error: ${err.message}. Try reconnecting or checking the port.]\n>>> `
+                );
+            }
+        }
+        setInputValue("");
+    };
+
+    // Handle key events
+    const handleKeyDown = async (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            const command = inputValue.trim();
+            setOutput((prev) => prev + "\n");
+            if (command) {
+                await sendCommand(command);
+            } else {
+                setOutput((prev) => prev + ">>> ");
+            }
+            setInputValue("");
+        } else if (e.ctrlKey && e.key === "c") {
+            e.preventDefault();
+            if (ipc) {
+                ipc.invoke("serial_stop").then((result) => {
+                    console.log("serial_stop result:", result);
+                    if (result.success) {
+                        setOutput((prev) => prev + "\n[Interrupted]\n>>> ");
+                    } else {
+                        setOutput(
+                            (prev) =>
+                                prev +
+                                `\n[Error: ${result.error}. Try reconnecting.]\n>>> `
+                        );
+                    }
+                });
+            } else {
+                setOutput(
+                    (prev) =>
+                        prev + "\n[Error: No IPC available for stop]\n>>> "
+                );
+            }
+            setInputValue("");
+        } else if (e.ctrlKey && e.key === "d") {
+            e.preventDefault();
+            if (ipc) {
+                ipc.invoke("serial_reset").then((result) => {
+                    console.log("serial_reset result:", result);
+                    if (result.success) {
+                        setOutput((prev) => prev + "\n[Soft Reset]\n>>> ");
+                    } else {
+                        setOutput(
+                            (prev) =>
+                                prev +
+                                `\n[Error: ${result.error}. Try reconnecting.]\n>>> `
+                        );
+                    }
+                });
+            } else {
+                setOutput(
+                    (prev) =>
+                        prev + "\n[Error: No IPC available for reset]\n>>> "
+                );
+            }
+            setInputValue("");
+        }
+    };
+
+    // Handle serial data from IPC
     useEffect(() => {
-        const term = new Terminal({
-            cols: 80,
-            rows: 24,
-            fontSize: 14,
-            cursorBlink: true,
-            convertEol: true,
-            scrollback: 4000,
-            theme: {
-                background: "#070606",
-                foreground: "#ffffff",
-                cursor: "#ffffff",
-            },
-        });
-        const fit = new FitAddon();
-        term.loadAddon(fit);
-        termRef.current = term;
-        fitRef.current = fit;
+        if (!ipc) return;
 
-        term.open(wrapRef.current);
-        fit.fit();
-        term.focus();
-        term.writeln("Terminal ready.");
-        term.write("$ ");
-
-        // Input -> local echo if disconnected, otherwise send via IPC
-        const onDataSub = term.onData((data) => {
-            const out = data === "\r" ? "\r\n" : data;
-            if (!ipc) return localEcho(term, data);
-            if (!connectedRef.current) return localEcho(term, data);
-            ipc.send("serial_input", out); // device usually echoes
-        });
-
-        // Serial data -> write to term (no artificial prompt here)
         const onSerial = (_e, payload) => {
             const chunk = payload?.data ?? "";
-            if (chunk) term.write(chunk);
+            if (chunk) {
+                setOutput((prev) => prev + chunk);
+                console.log("Received serial_data:", chunk);
+                if (terminalRef.current) {
+                    terminalRef.current.scrollTop =
+                        terminalRef.current.scrollHeight;
+                }
+            }
         };
-        if (ipc) ipc.on("serial_data", onSerial);
-
-        // Fit on resize (does NOT clear content)
-        const ro =
-            "ResizeObserver" in window
-                ? new ResizeObserver(() => fit.fit())
-                : null;
-        if (ro) ro.observe(wrapRef.current);
-        const onWinResize = () => fit.fit();
-        window.addEventListener("resize", onWinResize);
+        ipc.on("serial_data", onSerial);
 
         return () => {
-            if (ipc) ipc.off("serial_data", onSerial);
-            window.removeEventListener("resize", onWinResize);
-            ro?.disconnect();
-            onDataSub.dispose();
-            term.dispose();
+            ipc.off("serial_data", onSerial);
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []); // <-- IMPORTANT: empty deps => no re-init on prop/state changes
+    }, [ipc]);
 
-    // OPTIONAL: show a one-line status when connection toggles (does not re-init)
+    // Show connection status
     useEffect(() => {
-        if (!termRef.current) return;
-        termRef.current.writeln(
-            `\r\n[${isConnected ? "connected" : "disconnected"}]`
-        );
-        termRef.current.write("$ ");
-    }, [isConnected]);
+        if (isConnected) {
+            setOutput(
+                (prev) =>
+                    prev +
+                    `\n[connected to ${
+                        defaultPortPath || "unknown port"
+                    }]\n>>> `
+            );
+        } else {
+            setOutput((prev) => prev + `\n[disconnected]\n>>> `);
+        }
+        if (terminalRef.current) {
+            terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+        }
+    }, [isConnected, defaultPortPath]);
+
+    // Auto-scroll on output change
+    useEffect(() => {
+        if (terminalRef.current) {
+            terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+        }
+    }, [output]);
 
     return (
         <div
@@ -126,15 +199,28 @@ const ReplTerminal = ({
                 padding: 5,
                 borderRadius: 8,
             }}
-            onClick={() => termRef.current?.focus()}
+            onClick={() => terminalRef.current?.focus()}
         >
-            <div
-                ref={wrapRef}
+            <textarea
+                ref={terminalRef}
+                value={output}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
                 style={{
                     height: "100%",
                     width: "100%",
                     backgroundColor: "#070606",
+                    color: "#ffffff",
+                    fontFamily: "monospace",
+                    fontSize: 14,
+                    overflowY: "auto",
+                    whiteSpace: "pre",
+                    padding: 10,
+                    border: "none",
+                    outline: "none",
+                    resize: "none",
                 }}
+                autoFocus
             />
         </div>
     );
