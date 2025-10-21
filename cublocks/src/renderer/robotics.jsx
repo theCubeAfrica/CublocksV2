@@ -74,17 +74,26 @@ const Robotics = () => {
         if (!lastSavedFileName) return handleSaveAs();
         saveToFile(lastSavedFileName);
     };
+    
+    const handleSaveAs = async () => {
+        try {
+            let name = projectName.trim();
+            if (!name) {
+                name = await showPrompt("Enter project name to save as:", "untitled");
+            }
+            if (!name) {
+                showToast("Save cancelled");
+                return;
+            }
 
-    const handleSaveAs = () => {
-        let name = projectName.trim();
-        if (!name) name = prompt("Enter project name to save as:", "untitled");
-        if (!name) return showToast("Save cancelled");
-        const fileName = name.toLowerCase().endsWith(".json")
-            ? name
-            : `${name}.json`;
-        setProjectName(name);
-        setLastSavedFileName(fileName);
-        saveToFile(fileName);
+            const fileName = name.toLowerCase().endsWith(".json") ? name : `${name}.json`;
+            setProjectName(name);
+            setLastSavedFileName(fileName);
+            saveToFile(fileName);
+        } catch (error) {
+            console.error("Save As failed:", error);
+            showToast("An error occurred while saving.");
+        }
     };
 
     const handleLoadClick = () => {

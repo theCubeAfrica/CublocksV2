@@ -8,6 +8,7 @@ import SerialControls from "./SerialControls";
 import TabNavigation from "./TabNavigation";
 import Tutorials from "./buttons/Tutorial";
 import Debug from "./buttons/Debug";
+import About from "./buttons/About";
 
 const { ipcRenderer } = window.require("electron");
 
@@ -173,12 +174,14 @@ const Controls = ({
                 <button onClick={() => setView("settings")} style={selectStyle}>
                     Settings
                 </button>
+                
                 <FileDropdown
-                    handleSave={handleSave}
-                    handleLoadClick={handleLoadClick}
-                    lastSavedFileName={lastSavedFileName}
-                    isDirty={isDirty}
+                  onRequestSave={handleSave}
+                  handleLoadClick={handleLoadClick}
+                  lastSavedFileName={lastSavedFileName}
+                  isDirty={isDirty}
                 />
+
                 <button
                     onClick={handleConnectToggle}
                     disabled={isConnecting || isDisconnecting}
@@ -223,6 +226,7 @@ const Controls = ({
                 >
                     Change Mode
                 </button>
+                <About label="About" onClick={()=>setView("about")} />
             </div>
             <div
                 style={{
