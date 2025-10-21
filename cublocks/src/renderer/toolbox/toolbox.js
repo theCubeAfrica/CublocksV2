@@ -17,22 +17,27 @@ export const toolbox = {
         {
             kind: "category",
             name: "Esp32",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"esp32-icon",
-                "label":"Font-color",
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "esp32-icon",
+                label: "Font-color",
             },
-            contents: [],
+            contents: [
+                {
+                    kind: "block",
+                    type: "logic_compare",
+                },
+            ],
         },
         {
             kind: "category",
             name: "Controls",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"control-icon",
-                "label":"Font-color"
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "control-icon",
+                label: "Font-color",
             },
             contents: [
                 {
@@ -100,11 +105,11 @@ export const toolbox = {
         {
             kind: "category",
             name: "Operator",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"operator-icon",
-                "label":"Font-color"
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "operator-icon",
+                label: "Font-color",
             },
             contents: [
                 {
@@ -335,71 +340,71 @@ export const toolbox = {
         {
             kind: "category",
             name: "Variables",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"variable-icon",
-                "label":"Font-color"
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "variable-icon",
+                label: "Font-color",
             },
             custom: "VARIABLE",
         },
         {
             kind: "category",
             name: "Functions",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"function-icon",
-                "label":"Font-color"
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "function-icon",
+                label: "Font-color",
             },
             custom: "PROCEDURE",
         },
         {
-            kind:"category",
-            name:"Actuators",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"actuators-icon",
-                "label":"Font-color"
+            kind: "category",
+            name: "Actuators",
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "actuators-icon",
+                label: "Font-color",
             },
-            contents:[],
+            contents: [],
         },
         {
-            kind:"category",
-            name:"Sensors",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"sensors-icon",
-                "label":"Font-color"
+            kind: "category",
+            name: "Sensors",
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "sensors-icon",
+                label: "Font-color",
             },
-            contents:[],
+            contents: [],
         },
         {
-            kind:"category",
-            name:"Comms",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"comms-icon",
-                "label":"Font-color"
+            kind: "category",
+            name: "Comms",
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "comms-icon",
+                label: "Font-color",
             },
-            contents:[],
+            contents: [],
         },
         {
-            kind:"category",
-            name:"Link",
-            cssConfig:{
-                "container":"my-custom-container",
-                "row":"my-custom-row",
-                "icon":"link-icon",
-                "label":"Font-color"
+            kind: "category",
+            name: "Link",
+            cssConfig: {
+                container: "my-custom-container",
+                row: "my-custom-row",
+                icon: "link-icon",
+                label: "Font-color",
             },
-            contents:[],
+            contents: [],
         },
         {
             kind: "sep",
-        }
+        },
     ],
 };

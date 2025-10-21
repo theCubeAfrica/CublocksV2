@@ -7,6 +7,7 @@ import Toast from "./components/Toast";
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
 import { blocks } from "./blocks/text";
+//import "./blocks/robotics";
 import { forBlock } from "./generators/python";
 import { pythonGenerator } from "blockly/python";
 import { showPrompt } from "./components/PromptModal";

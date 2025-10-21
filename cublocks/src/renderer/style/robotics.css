@@ -45,14 +45,9 @@ html {
     padding-top: 4%;
 }
 /* Category label styling */
-.my-custom-label {
-    display: block;
-    color: #da2121;
-}
-/*label styling */
 .Font-color {
     display: block;
-    color: #0b1a2b;
+    color: #da2121;
     font-weight: 600;
     font-size: 14px;
 }
