@@ -33,8 +33,8 @@ const Robotics = () => {
     const [editorTheme, setEditorTheme] = useState(
         () => localStorage.getItem("robotics.editorTheme") || "monokai"
     );
-    const [fontSize, setFontSize] = useState(
-        () => Number(localStorage.getItem("robotics.fontSize"))
+    const [fontSize, setFontSize] = useState(() =>
+        Number(localStorage.getItem("robotics.fontSize"))
     );
 
     const showToast = (msg) => {
@@ -132,6 +132,7 @@ const Robotics = () => {
                 toolbox,
                 media: "./media",
                 comments: true,
+                css: true,
                 disable: false,
                 collapse: false,
                 scrollbars: true,
@@ -147,6 +148,7 @@ const Robotics = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
+                renderer: "thrasos",
             });
             window.workspaceRef = workspaceRef.current;
             window.updateCodeFromBlockly = updateCodeFromBlockly;
@@ -178,11 +180,12 @@ const Robotics = () => {
                     width: "100vw",
                     display: "flex",
                     flexDirection: "column",
-                    borderRadius: "20px"
+                    borderRadius: "20px",
                 }}
             >
                 <Controls
-                    view={view} setView={setView}
+                    view={view}
+                    setView={setView}
                     projectName={projectName}
                     setProjectName={setProjectName}
                     handleSave={handleSave}
@@ -203,7 +206,10 @@ const Robotics = () => {
                         flexDirection: "column",
                     }}
                 >
-                    <BlocklyEditor ref={blocklyDiv} visible={view === "blockly"} />
+                    <BlocklyEditor
+                        ref={blocklyDiv}
+                        visible={view === "blockly"}
+                    />
                     {view === "editor" && (
                         <PythonEditor
                             code={code}
@@ -215,7 +221,10 @@ const Robotics = () => {
                             setIsDirty={setIsDirty}
                         />
                     )}
-                    <ReplTerminal ref={terminalDiv} visible={view === "terminal"} />
+                    <ReplTerminal
+                        ref={terminalDiv}
+                        visible={view === "terminal"}
+                    />
                 </div>
                 <Toast message={toastMessage} />
             </div>
