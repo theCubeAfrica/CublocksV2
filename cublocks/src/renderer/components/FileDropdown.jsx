@@ -8,6 +8,7 @@ const FileDropdown = ({
 }) => {
     const [isFileDropDownOpen, setIsFileDropDownOpen] = useState(false);
     const fileDropdownRef = useRef(null);
+    
     const selectStyle = {
         borderRadius: "12px",
         padding: "8px 12px",
@@ -15,7 +16,7 @@ const FileDropdown = ({
         background: "rgba(255, 255, 255, 0.2)",
         backdropFilter: "blur(10px)",
         boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
-        color: "#F0E6E6",
+        color: "#7B3306",
         fontSize: "14px",
         cursor: "pointer",
         transition: "all 0.3s ease",
@@ -73,9 +74,7 @@ const FileDropdown = ({
                             : "rotate(0deg)",
                         transition: "transform 0.2s ease",
                     }}
-                >
-                    ⏷
-                </span>
+                >⏷</span>
             </button>
             {isFileDropDownOpen && (
                 <div
@@ -83,11 +82,16 @@ const FileDropdown = ({
                         position: "absolute",
                         top: "100%",
                         left: 0,
-                        boxShadow: "0px 4px 8px rgba(0,0,0,0.2)",
+                        background: "rgba(255, 255, 255, 0.2)",
+                        backdropFilter: "blur(10px)",
+                        border: "1px solid rgba(255, 255, 255, 0.3)",
                         borderRadius: "10px",
+                        boxShadow: "0px 4px 8px rgba(0,0,0,0.2)",
                         zIndex: 1000,
-                        minWidth: "150px",
-                        overflow: "hidden",
+                        padding: "2px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
                     }}
                 >
                     <button
@@ -95,13 +99,13 @@ const FileDropdown = ({
                         disabled={!lastSavedFileName || !isDirty}
                         style={selectStyle}
                     >
-                        Save Project
+                        Save
                     </button>
                     <button
                         onClick={handleLoadAndCloseDropdown}
                         style={selectStyle}
                     >
-                        Load Project
+                        Load
                     </button>
                 </div>
             )}

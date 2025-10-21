@@ -6,6 +6,8 @@ import useConnectionStatus from "../hooks/useConnectionStatus";
 import FileDropdown from "./FileDropdown";
 import SerialControls from "./SerialControls";
 import TabNavigation from "./TabNavigation";
+import Tutorials from "./buttons/Tutorial";
+import Debug from "./buttons/Debug";
 
 const { ipcRenderer } = window.require("electron");
 
@@ -199,6 +201,10 @@ const Controls = ({
                         ? `Disconnect (${lastPort})`
                         : "Connect"}
                 </button>
+                <Tutorials label="Tutorials" onClick={()=>setView("tutorial")}
+                    style={{...selectStyle}}
+                />
+                <Debug label="Debug" onClick={()=>setView("debug")} />
                 <input
                     ref={fileInputRef}
                     type="file"
