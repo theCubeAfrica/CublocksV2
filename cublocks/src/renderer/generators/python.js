@@ -11,28 +11,26 @@ import { Order } from "blockly/python";
 // This file has no side effects!
 export const forBlock = Object.create(null);
 
-forBlock["add_text"] = function (block, generator) {
+// Block generator for printing text (MicroPython-compatible)
+forBlock["print_text"] = function (block, generator) {
     const text = generator.valueToCode(block, "TEXT", Order.NONE) || "''";
-    const addText = generator.provideFunction_(
-        "addText",
-        `function ${generator.FUNCTION_NAME_PLACEHOLDER_}(text) {
-
-  // Add text to the output area.
-  const outputDiv = document.getElementById('output');
-  const textEl = document.createElement('p');
-  textEl.innerText = text;
-  outputDiv.appendChild(textEl);
-}`
-    );
-    // Generate the function call for this block.
-    const code = `${addText}(${text});\n`;
-    return code;
+    return `print(${text})\n`;
 };
+//.............................ESP32 start .....................................................
 
+// Block generator for digital_write (ESP32 GPIO control)
 forBlock["digital_write"] = function (block, generator) {
-    var dropdown_pin = block.getFieldValue("pin");
-    var dropdown_state = block.getFieldValue("state");
-    // TODO: Assemble python into code variable.
-    var code = "...\n";
-    return code;
+    const pin = block.getFieldValue("pin");
+    const state = block.getFieldValue("state");
+    // Import Pin from machine
+    generator.definitions_['Pin'] = 'from machine import Pin';
+//set up
+    generator.definitions_['pin_'+pin] = `pin${pin} = Pin(${pin}, Pin.OUT)`;
+    
+    // Generate MicroPython code
+    return `pin${pin}.value(${state})\n`;
 };
+
+
+
+//.............................ESP32 End .....................................................
