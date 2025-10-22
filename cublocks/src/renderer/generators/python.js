@@ -31,6 +31,29 @@ forBlock["digital_write"] = function (block, generator) {
     return `pin${pin}.value(${state})\n`;
 };
 
+forBlock['LED_blinking'] = function(block, generator) {
+  const pin = block.getFieldValue('pin');
+  const number_blinking_duration = block.getFieldValue('BLINKING_DURATION');
+  const number_blinking_interval = block.getFieldValue('BLINKING_INTERVAL');
 
+  // Add imports to definitions
+  generator.definitions_['Pin'] = "from machine import Pin\n";
+  generator.definitions_['import_time'] = "import time\n";
+
+  // Assemble MicroPython code with proper indentation
+  const code = `
+led = Pin(${pin}, Pin.OUT)
+start_time = time.ticks_ms()
+while time.ticks_diff(time.ticks_ms(), start_time) < ${number_blinking_duration}:
+    led.on()
+    time.sleep_ms(${number_blinking_interval})
+    led.off()
+    time.sleep_ms(${number_blinking_interval})
+led.off()
+while True:
+    pass
+`;
+  return code;
+};
 
 //.............................ESP32 End .....................................................
