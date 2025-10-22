@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import IconButton from "./IconButton";
 
 const Debug = ({ label = "Debug", style = {}, buttonClick }) => {
   const [open, setOpen] = useState(false);
@@ -23,18 +24,21 @@ const Debug = ({ label = "Debug", style = {}, buttonClick }) => {
 
   const dropdownStyle = {
     position: "absolute",
-    top: "100%",
-    left: 0,
+    top: "calc(100% + 6px)",
+    left: "50%",
+    transform: "translateX(-50%)",
     background: "rgba(255, 255, 255, 0.2)",
     backdropFilter: "blur(10px)",
     border: "1px solid rgba(255, 255, 255, 0.3)",
     borderRadius: "10px",
     boxShadow: "0px 4px 8px rgba(0,0,0,0.2)",
     zIndex: 1000,
-    padding: "2px",
+    padding: "4px 8px",
     display: "flex",
-    flexDirection: "column",
+    flexDirection: "row", // Horizontal icons
     gap: "8px",
+    alignItems: "center",
+    justifyContent: "center",
   };
 
   const toggleMenu = () => {
@@ -74,24 +78,33 @@ const Debug = ({ label = "Debug", style = {}, buttonClick }) => {
 
       {open && (
         <div style={dropdownStyle}>
-            <button
-              onClick={() => {
-                setOpen(false);
-                window.open("https://github.com/theCubeAfrica/CublocksV2/issues", "_blank");
-              }}
-              style={glassStyle}
-            >
-              GitHub
-            </button>
-            <button
-              onClick={() => {
-                setOpen(false);
-                window.open("https://t.me/CublocksSupport", "_blank");
-              }}
-              style={glassStyle}
-            >
-              Telegram
-            </button>
+          <IconButton 
+            iconSrc="/message.png" 
+            alt="Feedback" 
+            onClick={() => {
+              setOpen(false); 
+              window.open("mailto:contact@mitzkits.co.tz", "_blank")
+            }}
+            style={{
+              backgroundColor: "#007aff",
+              padding: "8px",
+              borderRadius: "8px",
+            }}
+          />
+          <IconButton 
+            iconSrc="/github-logo.png"
+            alt="GitHub"
+            onClick={() => {
+              setOpen(false);
+              window.open("https://github.com/theCubeAfrica/CublocksV2/issues", "_blank");
+            }}
+            style={{
+              backgroundColor: "#24292f",  // GitHub dark background
+              padding: "8px",
+              borderRadius: "8px",
+            }}
+          />
+
         </div>
       )}
     </div>
