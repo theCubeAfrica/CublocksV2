@@ -26,7 +26,7 @@ export const toolbox = {
             contents: [
                 {
                     kind: "block",
-                    type: "logic_compare",
+                    type: "digital_write",
                 },
             ],
         },

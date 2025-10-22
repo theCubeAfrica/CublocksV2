@@ -7,7 +7,7 @@ import Toast from "./components/Toast";
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
 import { blocks } from "./blocks/text";
-//import "./blocks/robotics";
+import "./blocks/esp32";
 import { forBlock } from "./generators/python";
 import { pythonGenerator } from "blockly/python";
 import { showPrompt } from "./components/PromptModal";
@@ -74,19 +74,24 @@ const Robotics = () => {
         if (!lastSavedFileName) return handleSaveAs();
         saveToFile(lastSavedFileName);
     };
-    
+
     const handleSaveAs = async () => {
         try {
             let name = projectName.trim();
             if (!name) {
-                name = await showPrompt("Enter project name to save as:", "untitled");
+                name = await showPrompt(
+                    "Enter project name to save as:",
+                    "untitled"
+                );
             }
             if (!name) {
                 showToast("Save cancelled");
                 return;
             }
 
-            const fileName = name.toLowerCase().endsWith(".json") ? name : `${name}.json`;
+            const fileName = name.toLowerCase().endsWith(".json")
+                ? name
+                : `${name}.json`;
             setProjectName(name);
             setLastSavedFileName(fileName);
             saveToFile(fileName);
