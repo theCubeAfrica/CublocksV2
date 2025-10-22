@@ -47,13 +47,14 @@ const SerialControls = ({
                     ...selectStyle,
                     margin: 5,
                     backgroundColor: "#26cf45",
-                    opacity:
-                        isRunning || !isConnected || isOperationRunning
-                            ? 0.5
-                            : 1,
+                    opacity: isRunning || !isConnected || isOperationRunning ? 0.5 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
                 }}
             >
-                {isRunning ? "Running..." : "▶ Run"}
+                <img src="/icons8-play-button-48.png" alt="Run" style={{width: 18, height:18}} />
+                {isRunning ? "Running..." : "Run"}
             </button>
             <button
                 onClick={handleUpload}
@@ -62,13 +63,14 @@ const SerialControls = ({
                     ...selectStyle,
                     margin: 5,
                     backgroundColor: "#652FB5",
-                    opacity:
-                        isUploading || !isConnected || isOperationRunning
-                            ? 0.5
-                            : 1,
+                    opacity: isUploading || !isConnected || isOperationRunning ? 0.5 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
                 }}
             >
-                {isUploading ? "Uploading..." : "⬆ Upload"}
+                <img src="/icons8-upload-to-cloud-48.png" alt="Upload" style={{width: 18, height:18}} />
+                {isUploading ? "Uploading..." : "Upload"}
             </button>
             <button
                 onClick={handleStop}
@@ -78,9 +80,13 @@ const SerialControls = ({
                     margin: 5,
                     backgroundColor: "#FF0000",
                     opacity: isStopping || !isConnected ? 0.5 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
                 }}
             >
-                {isStopping ? "Stopping..." : "⏹ Stop"}
+                <img src="/icons8-stop-button-48.png" alt="Stop" style={{width: 18, height:18}} />
+                {isStopping ? "Stopping..." : "Stop"}
             </button>
             <button
                 onClick={handleReset}
@@ -89,13 +95,14 @@ const SerialControls = ({
                     ...selectStyle,
                     margin: 5,
                     backgroundColor: "#C47C08",
-                    opacity:
-                        isResetting || !isConnected || isOperationRunning
-                            ? 0.5
-                            : 1,
+                    opacity: isResetting || !isConnected || isOperationRunning ? 0.5 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
                 }}
             >
-                {isResetting ? "Resetting..." : "♻ Reset"}
+                <img src="/icons8-reset-48.png" alt="Stop" style={{width: 18, height:18}} />
+                {isResetting ? "Resetting..." : "Reset"}
             </button>
         </div>
     );

@@ -62,7 +62,7 @@ const Debug = ({ label = "Debug", style = {}, buttonClick }) => {
 
   return (
     <div ref={dropdownRef} style={{ position: "relative", display: "inline-block", ...style }}>
-      <button onClick={toggleMenu} style={glassStyle}>
+      <IconButton onClick={toggleMenu} style={glassStyle} iconSrc="/icons8-bug-64.png" alt="Debug">
         {label}
         <span
           style={{
@@ -74,7 +74,7 @@ const Debug = ({ label = "Debug", style = {}, buttonClick }) => {
         >
           ⏷
         </span>
-      </button>
+      </IconButton>
 
       {open && (
         <div style={dropdownStyle}>

@@ -9,6 +9,7 @@ import TabNavigation from "./TabNavigation";
 import Tutorials from "./buttons/Tutorial";
 import Debug from "./buttons/Debug";
 import About from "./buttons/About";
+import Settings from "./buttons/Settings";
 
 const { ipcRenderer } = window.require("electron");
 
@@ -171,9 +172,10 @@ const Controls = ({
                     color: "#fff",
                 }}
             >
-                <button onClick={() => setView("settings")} style={selectStyle}>
-                    Settings
-                </button>
+                <Settings
+                  onClick={() => setView("settings")}
+                  style={{...selectStyle}}
+                />
                 
                 <FileDropdown
                   onRequestSave={handleSave}
@@ -187,15 +189,15 @@ const Controls = ({
                     disabled={isConnecting || isDisconnecting}
                     style={{
                         ...selectStyle,
-                        cursor:
-                            isConnecting || isDisconnecting
-                                ? "not-allowed"
-                                : "pointer",
+                        cursor: isConnecting || isDisconnecting ? "not-allowed" : "pointer",
                         opacity: isConnecting || isDisconnecting ? 0.6 : 1,
-                        transition:
-                            "background-color 0.2s ease, opacity 0.2s ease",
+                        transition: "background-color 0.2s ease, opacity 0.2s ease",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
                     }}
                 >
+                    <img src="/icons8-connect-64.png" alt="Connect" style={{width: 18, height:18}} />
                     {isConnecting
                         ? "Connecting..."
                         : isDisconnecting
@@ -204,7 +206,7 @@ const Controls = ({
                         ? `Disconnect (${lastPort})`
                         : "Connect"}
                 </button>
-                <Tutorials label="Tutorials" onClick={()=>setView("tutorial")}
+                <Tutorials label="Tutorials" onClick={()=>setView("tutorials")}
                     style={{...selectStyle}}
                 />
                 <Debug label="Debug" onClick={()=>setView("debug")} />

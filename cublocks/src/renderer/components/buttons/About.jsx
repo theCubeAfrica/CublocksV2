@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import IconButton from "./IconButton";
 
 const About = ({ label = "?", style = {} }) => {
   const [open, setOpen] = useState(false);
@@ -59,7 +60,12 @@ const About = ({ label = "?", style = {} }) => {
       ref={dropdownRef}
       style={{ position: "relative", display: "inline-block", ...style }}
     >
-      <button onClick={toggleMenu} style={glassStyle}>
+      <IconButton 
+        onClick={toggleMenu} 
+        style={{...glassStyle, backgroundColor: "#701705", padding: "8px", borderRadius: "8px", }} 
+        iconSrc="/question-mark.png" 
+        alt="About"
+      >
         {label}
         <span
           style={{
@@ -69,7 +75,7 @@ const About = ({ label = "?", style = {} }) => {
             transition: "transform 0.3s ease",
           }}
         ></span>
-      </button>
+      </IconButton>
 
       {open && (
         <div style={dropdownStyle}>
