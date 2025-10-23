@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useRef, useEffect } from "react";
 import PropTypes from "prop-types";
 import AceEditor from "react-ace";
+import ReplTerminal from "./ReplTerminal";
 
 // Import Ace editor dependencies
 import "ace-builds/src-noconflict/mode-python";
@@ -26,25 +27,37 @@ const THEMES = [
     { value: "tomorrow", label: "Tomorrow" },
 ];
 
-// CSS styles (you can move these to a separate .css file)
+// CSS styles
 const styles = {
     editorContainer: {
         display: "flex",
-        flexDirection: "column",
-        border: "10px solid #dfdbd6ff",
+        flexDirection: "row", // Changed to row for left column
+        border: "15px solid #dfdbd6ff",
         borderRadius: "20px",
-        margin: "10px",
+        margin: "12px",
         height: "100%",
         minWidth: "600px",
-        overflow: "hidden", // Prevent content overflow
+        overflow: "hidden",
+    },
+    leftColumn: {
+        width: "5%",
+        backgroundColor: "#dfdbd6ff", // Same as border color
+        flexShrink: 0, // Prevent shrinking
+    },
+    editorContent: {
+        display: "flex",
+        flexDirection: "column",
+        flex: 1, // Take remaining space
+        height: "100%",
     },
     editorToolbar: {
         display: "flex",
         alignItems: "center",
         gap: "10px",
         padding: "10px",
-        backgroundColor: "#f5f5f5", // Light background for toolbar
+        backgroundColor: "#f5f5f5",
         borderBottom: "1px solid #dfdbd6ff",
+        flexShrink: 0,
     },
     editorLabel: {
         fontSize: "14px",
@@ -59,8 +72,19 @@ const styles = {
         cursor: "pointer",
     },
     aceEditor: {
-        flex: 1, // Take up remaining space
         width: "100%",
+        minHeight: "100px",
+        flex: 1, // Take remaining space after toolbar and terminal
+    },
+    replTerminal: {
+        height: "10%", // Fixed 10% height for terminal
+        width: "100%",
+        minHeight: "50px", // Ensure usability
+        flexShrink: 0, // Prevent compression
+        borderTop: "1px solid #dfdbd6ff",
+        backgroundColor: "#1e1e1e",
+        color: "#ffffff",
+        overflow: "auto",
     },
 };
 
@@ -115,37 +139,57 @@ const PythonEditor = ({
     handleThemeChange,
     handleFontSizeChange,
     setIsDirty,
-}) => (
-    <div style={styles.editorContainer}>
-        <EditorToolbar
-            editorTheme={editorTheme}
-            fontSize={fontSize}
-            handleThemeChange={handleThemeChange}
-            handleFontSizeChange={handleFontSizeChange}
-        />
-        <AceEditor
-            mode="python"
-            theme={editorTheme}
-            name="code-editor"
-            fontSize={fontSize}
-            showGutter
-            highlightActiveLine
-            value={code}
-            onChange={(value) => {
-                setCode(value);
-                setIsDirty(true);
-            }}
-            setOptions={{
-                tabSize: 4,
-                useWorker: false,
-                showPrintMargin: false,
-                enableBasicAutocompletion: true,
-                enableLiveAutocompletion: true,
-            }}
-            style={styles.aceEditor}
-        />
-    </div>
-);
+}) => {
+    const terminalDiv = useRef(null);
+    const aceEditorRef = useRef(null);
+
+    // Force AceEditor to resize on mount
+    useEffect(() => {
+        if (aceEditorRef.current) {
+            aceEditorRef.current.editor.resize();
+            console.log("Ace editor resized on mount");
+        }
+    }, []);
+
+    return (
+        <div style={styles.editorContainer}>
+            <div style={styles.leftColumn} />
+            <div style={styles.editorContent}>
+                <EditorToolbar
+                    editorTheme={editorTheme}
+                    fontSize={fontSize}
+                    handleThemeChange={handleThemeChange}
+                    handleFontSizeChange={handleFontSizeChange}
+                />
+                <AceEditor
+                    mode="python"
+                    theme={editorTheme}
+                    name="code-editor"
+                    fontSize={fontSize}
+                    showGutter
+                    highlightActiveLine
+                    value={code}
+                    onChange={(value) => {
+                        setCode(value);
+                        setIsDirty(true);
+                    }}
+                    onLoad={(editor) => {
+                        aceEditorRef.current = { editor };
+                    }}
+                    setOptions={{
+                        tabSize: 4,
+                        useWorker: false,
+                        showPrintMargin: false,
+                        enableBasicAutocompletion: true,
+                        enableLiveAutocompletion: true,
+                    }}
+                    style={styles.aceEditor}
+                />
+                <ReplTerminal ref={terminalDiv} style={styles.replTerminal} />
+            </div>
+        </div>
+    );
+};
 
 // PropTypes for type checking
 PythonEditor.propTypes = {

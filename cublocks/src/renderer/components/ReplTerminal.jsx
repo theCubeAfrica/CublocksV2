@@ -191,13 +191,11 @@ const ReplTerminal = ({
         <div
             style={{
                 flex: 1,
-                backgroundColor: "#070606",
+
                 display: visible ? "block" : "none",
                 height,
                 width: "100%",
                 overflow: "hidden",
-                padding: 5,
-                borderRadius: 8,
             }}
             onClick={() => terminalRef.current?.focus()}
         >
@@ -209,7 +207,7 @@ const ReplTerminal = ({
                 style={{
                     height: "100%",
                     width: "100%",
-                    backgroundColor: "#070606",
+                    backgroundColor: "#2B2B2B",
                     color: "#ffffff",
                     fontFamily: "monospace",
                     fontSize: 14,

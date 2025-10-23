@@ -6,7 +6,7 @@ const BlocklyEditor = forwardRef(({ visible }, ref) => (
         style={{
             flex: 1,
             display: visible ? "block" : "none",
-            border: "10px solid #dfdbd6ff",
+            border: "15px solid #dfdbd6ff",
             margin: "12px",
             height: "100%",
             minWidth: "600px",

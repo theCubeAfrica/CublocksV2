@@ -25,13 +25,11 @@ const TabNavigation = ({ view, setView }) => {
     const activeColors = {
         blockly: "#1DAD4C",
         editor: "#652FB5",
-        terminal: "#0F3E09",
     };
 
     const icons = {
         blockly: "/icons8-blockly-96.png",
         editor: "/icons8-code-96.png",
-        terminal: "/icons8-console-96.png"
     };
 
     const renderTab = (key, label) => {
@@ -50,16 +48,24 @@ const TabNavigation = ({ view, setView }) => {
                 }}
                 style={{
                     ...baseStyle,
-                    backgroundColor: isActive ? activeColors[key] : "rgba(255,255,255,0.04)",
+                    backgroundColor: isActive
+                        ? activeColors[key]
+                        : "rgba(255,255,255,0.04)",
                     color: isActive ? "#ffffff" : "#F0E6E6",
-                    boxShadow: isActive ? "0 6px 14px rgba(0,0,0,0.18)" : baseStyle.boxShadow,
+                    boxShadow: isActive
+                        ? "0 6px 14px rgba(0,0,0,0.18)"
+                        : baseStyle.boxShadow,
                     transform: isActive ? "translateY(-1px)" : "none",
                 }}
             >
-                <img 
-                    src={icons[key]} 
-                    alt={label + " icon"} 
-                    style={{ width: 18, height: 18, filter: isActive ? "brightness(1)" : "brightness(0.85)" }}
+                <img
+                    src={icons[key]}
+                    alt={label + " icon"}
+                    style={{
+                        width: 18,
+                        height: 18,
+                        filter: isActive ? "brightness(1)" : "brightness(0.85)",
+                    }}
                 />
                 {label}
             </button>
@@ -67,10 +73,13 @@ const TabNavigation = ({ view, setView }) => {
     };
 
     return (
-        <div role="tablist" aria-label="View tabs" style={{ display: "flex", alignItems: "center" }}>
+        <div
+            role="tablist"
+            aria-label="View tabs"
+            style={{ display: "flex", alignItems: "center" }}
+        >
             {renderTab("blockly", "Code")}
             {renderTab("editor", "Editor")}
-            {renderTab("terminal", "Terminal")}
         </div>
     );
 };
