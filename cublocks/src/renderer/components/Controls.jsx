@@ -12,6 +12,8 @@ import About from "./buttons/About";
 import Settings from "./buttons/Settings";
 import { transform } from "async";
 
+import cublocks from "../../icon/cublocks.png"; // Adjust path based on file location
+
 const { ipcRenderer } = window.require("electron");
 
 const Controls = ({
@@ -172,12 +174,17 @@ const Controls = ({
                     alignItems: "center",
                     color: "#fff",
                 }}
-            >     
+            >
+                <img
+                    src={cublocks}
+                    alt="Cublocks Icon"
+                    style={{ width: 140, height: 30 }}
+                />
                 <FileDropdown
-                  onRequestSave={handleSave}
-                  handleLoadClick={handleLoadClick}
-                  lastSavedFileName={lastSavedFileName}
-                  isDirty={isDirty}
+                    onRequestSave={handleSave}
+                    handleLoadClick={handleLoadClick}
+                    lastSavedFileName={lastSavedFileName}
+                    isDirty={isDirty}
                 />
 
                 <button
@@ -185,23 +192,45 @@ const Controls = ({
                     disabled={isConnecting || isDisconnecting}
                     style={{
                         ...selectStyle,
-                        cursor: isConnecting || isDisconnecting ? "not-allowed" : "pointer",
+                        cursor:
+                            isConnecting || isDisconnecting
+                                ? "not-allowed"
+                                : "pointer",
                         opacity: isConnecting || isDisconnecting ? 0.6 : 1,
-                        transition: "background-color 0.2s ease, opacity 0.2s ease",
+                        transition:
+                            "background-color 0.2s ease, opacity 0.2s ease",
                         display: "flex",
                         alignItems: "center",
                         gap: "8px",
                     }}
                 >
-                    <img 
-                        src={ isConnecting ?"/icons8-loading-100.png" : isDisconnecting ? "/icons8-wi-fi-off-96.png"
-                            :isConnected ? "/icons8-connect-96.png" : "/icons8-disconnected-96.png"
+                    <img
+                        src={
+                            isConnecting
+                                ? "/icons8-loading-100.png"
+                                : isDisconnecting
+                                ? "/icons8-wi-fi-off-96.png"
+                                : isConnected
+                                ? "/icons8-connect-96.png"
+                                : "/icons8-disconnected-96.png"
                         }
-                        alt={isConnecting ? "Connecting" : isDisconnecting ? "Disconnecting" : isConnected ? "Disconnect" : "Connect"}
-                            style={{width: 18, height:18, transition: "transform 0.3s ease, filter 0.3s ease",
-                                filter: isConnected ? "hue-rotate(0deg)brightness(1.2)" : "hue-rotate(120deg)brightness(1.1)"
-                            }
-                        } 
+                        alt={
+                            isConnecting
+                                ? "Connecting"
+                                : isDisconnecting
+                                ? "Disconnecting"
+                                : isConnected
+                                ? "Disconnect"
+                                : "Connect"
+                        }
+                        style={{
+                            width: 18,
+                            height: 18,
+                            transition: "transform 0.3s ease, filter 0.3s ease",
+                            filter: isConnected
+                                ? "hue-rotate(0deg)brightness(1.2)"
+                                : "hue-rotate(120deg)brightness(1.1)",
+                        }}
                     />
                     {isConnecting
                         ? "Connecting..."
@@ -209,16 +238,15 @@ const Controls = ({
                         ? "Disconnecting..."
                         : isConnected
                         ? `Disconnect (${lastPort})`
-                        : "Connect"
-                    }
+                        : "Connect"}
                 </button>
-                <Tutorials label="Tutorials" onClick={()=>setView("tutorials")}
-                    style={{...selectStyle}}
+                <Tutorials
+                    label="Tutorials"
+                    onClick={() => setView("tutorials")}
+                    style={{ ...selectStyle }}
                 />
-                <Debug label="Debug" onClick={()=>setView("debug")} />
-                <Settings
-                  onClick={() => setView("settings")}
-                />
+                <Debug label="Debug" onClick={() => setView("debug")} />
+                <Settings onClick={() => setView("settings")} />
                 <input
                     ref={fileInputRef}
                     type="file"
@@ -237,7 +265,7 @@ const Controls = ({
                 >
                     Change Mode
                 </button>
-                <About label="About" onClick={()=>setView("about")} />
+                <About label="About" onClick={() => setView("about")} />
             </div>
             <div
                 style={{
