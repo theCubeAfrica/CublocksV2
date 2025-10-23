@@ -12,35 +12,34 @@ const About = ({ label = "?", style = {} }) => {
     background: "rgba(255, 255, 255, 0.2)",
     backdropFilter: "blur(10px)",
     boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
-    color: "#7B3306",
+    color: "#fff",
     fontSize: "14px",
     cursor: "pointer",
     transition: "all 0.3s ease",
-    WebkitAppearance: "none",
-    MozAppearance: "none",
-    appearance: "none",
-    outline: "white",
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
   };
 
   const dropdownStyle = {
     position: "absolute",
-    top: "100%",
-    left: 0,
+    top: "calc(100% + 6px)",
+    left: "50%",
+    transform: "translateX(-90%)",
     background: "rgba(255, 255, 255, 0.2)",
     backdropFilter: "blur(10px)",
     border: "1px solid rgba(255, 255, 255, 0.3)",
-    borderRadius: "10px",
+    padding: "8px",
+    borderRadius: "8px",
     boxShadow: "0px 4px 8px rgba(0,0,0,0.2)",
     zIndex: 1000,
-    padding: "2px",
     display: "flex",
     flexDirection: "column",
     gap: "8px",
+    alignItems: "center",
   };
 
-  const toggleMenu = () => {
-    setOpen((prev) => !prev);
-  };
+  const toggleMenu = () => setOpen((prev) => !prev);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -48,33 +47,36 @@ const About = ({ label = "?", style = {} }) => {
         setOpen(false);
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const icons = {
+    about: "/icons8-info-96.png",
+    privacy: "/icons8-privacy-policy-96.png",
+    data: "/icons8-database-96.png",
+  };
+
+  const buttonColors = {
+    about: "#0077b6", // blue
+    privacy: "#8338ec", // purple
+    data: "#fb5607", // orange
+  };
+
   return (
-    <div
-      ref={dropdownRef}
-      style={{ position: "relative", display: "inline-block", ...style }}
-    >
-      <IconButton 
-        onClick={toggleMenu} 
-        style={{...glassStyle, backgroundColor: "#701705", padding: "8px", borderRadius: "8px", }} 
-        iconSrc="/question-mark.png" 
+    <div ref={dropdownRef} style={{ position: "relative", display: "inline-block", ...style }}>
+      <IconButton
+        onClick={toggleMenu}
+        style={{
+          ...glassStyle,
+          backgroundColor: "#701705",
+          padding: "8px",
+          borderRadius: "8px",
+        }}
+        iconSrc="/question-mark.png"
         alt="About"
       >
         {label}
-        <span
-          style={{
-            display: "inline-block",
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            marginLeft: "8px",
-            transition: "transform 0.3s ease",
-          }}
-        ></span>
       </IconButton>
 
       {open && (
@@ -82,32 +84,75 @@ const About = ({ label = "?", style = {} }) => {
           <button
             onClick={() => {
               setOpen(false);
-              window.open("/about", ""); // internal route
+              window.open("/about", "");
             }}
-            style={glassStyle}
+            className="dropdown-button"
+            style={{
+              ...glassStyle,
+              backgroundColor: buttonColors.about,
+            }}
           >
+            <img src={icons.about} alt="About Icon" className="dropdown-icon" />
             About
           </button>
+
           <button
             onClick={() => {
               setOpen(false);
-              window.open("/privacy", ""); // internal route
+              window.open("/privacy", "");
             }}
-            style={glassStyle}
+            className="dropdown-button"
+            style={{
+              ...glassStyle,
+              backgroundColor: buttonColors.privacy,
+            }}
           >
-            Privacy Policy
+            <img src={icons.privacy} alt="Privacy Icon" className="dropdown-icon" />
+            Policy
           </button>
+
           <button
             onClick={() => {
               setOpen(false);
-              window.open("/data-settings", ""); // internal route
+              window.open("/data-settings", "");
             }}
-            style={glassStyle}
+            className="dropdown-button"
+            style={{
+              ...glassStyle,
+              backgroundColor: buttonColors.data,
+            }}
           >
-            Data Settings
+            <img src={icons.data} alt="Data Icon" className="dropdown-icon" />
+            Your Data
           </button>
         </div>
       )}
+
+      <style>
+        {`
+          .dropdown-icon {
+            width: 18px;
+            height: 18px;
+            opacity: 0.9;
+            transition: all 0.3s ease;
+            filter: brightness(1);
+          }
+
+          .dropdown-button {
+            transition: all 0.3s ease;
+            color: white;
+          }
+
+          .dropdown-button:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.15);
+          }
+
+          .dropdown-button:hover .dropdown-icon {
+            transform: scale(1.1);
+          }
+        `}
+      </style>
     </div>
   );
 };

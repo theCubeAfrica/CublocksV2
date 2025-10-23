@@ -17,12 +17,21 @@ const TabNavigation = ({ view, setView }) => {
         appearance: "none",
         outline: "none",
         margin: 5,
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
     };
 
     const activeColors = {
-        blockly: "#0F3E09",
+        blockly: "#1DAD4C",
         editor: "#652FB5",
-        terminal: "#1DAD4C",
+        terminal: "#0F3E09",
+    };
+
+    const icons = {
+        blockly: "/icons8-blockly-96.png",
+        editor: "/icons8-code-96.png",
+        terminal: "/icons8-console-96.png"
     };
 
     const renderTab = (key, label) => {
@@ -47,6 +56,11 @@ const TabNavigation = ({ view, setView }) => {
                     transform: isActive ? "translateY(-1px)" : "none",
                 }}
             >
+                <img 
+                    src={icons[key]} 
+                    alt={label + " icon"} 
+                    style={{ width: 18, height: 18, filter: isActive ? "brightness(1)" : "brightness(0.85)" }}
+                />
                 {label}
             </button>
         );

@@ -204,7 +204,8 @@ const Controls = ({
                         ? "Disconnecting..."
                         : isConnected
                         ? `Disconnect (${lastPort})`
-                        : "Connect"}
+                        : "Connect"
+                    }
                 </button>
                 <Tutorials label="Tutorials" onClick={()=>setView("tutorials")}
                     style={{...selectStyle}}
