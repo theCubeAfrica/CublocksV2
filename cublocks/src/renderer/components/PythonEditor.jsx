@@ -1,11 +1,9 @@
 import React from "react";
-import PropTypes from 'prop-types';
+import PropTypes from "prop-types";
 import AceEditor from "react-ace";
 
 // Import Ace editor dependencies
 import "ace-builds/src-noconflict/mode-python";
-
-// VS Code themes
 import "ace-builds/src-noconflict/theme-github_dark";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/theme-monokai";
@@ -18,27 +16,70 @@ import "ace-builds/src-noconflict/theme-tomorrow";
 // Constants
 const FONT_SIZES = [12, 14, 16, 18, 20, 24];
 const THEMES = [
-    { value: 'github_dark', label: 'GitHub Dark' },
-    { value: 'github', label: 'GitHub Light' },
-    { value: 'monokai', label: 'Monokai' },
-    { value: 'solarized_dark', label: 'Solarized Dark' },
-    { value: 'solarized_light', label: 'Solarized Light' },
-    { value: 'dracula', label: 'Dracula' },
-    { value: 'tomorrow_night', label: 'Tomorrow Night' },
-    { value: 'tomorrow', label: 'Tomorrow' }
+    { value: "github_dark", label: "GitHub Dark" },
+    { value: "github", label: "GitHub Light" },
+    { value: "monokai", label: "Monokai" },
+    { value: "solarized_dark", label: "Solarized Dark" },
+    { value: "solarized_light", label: "Solarized Light" },
+    { value: "dracula", label: "Dracula" },
+    { value: "tomorrow_night", label: "Tomorrow Night" },
+    { value: "tomorrow", label: "Tomorrow" },
 ];
 
+// CSS styles (you can move these to a separate .css file)
+const styles = {
+    editorContainer: {
+        display: "flex",
+        flexDirection: "column",
+        border: "10px solid #dfdbd6ff",
+        borderRadius: "20px",
+        margin: "10px",
+        height: "100%",
+        minWidth: "600px",
+        overflow: "hidden", // Prevent content overflow
+    },
+    editorToolbar: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "10px",
+        backgroundColor: "#f5f5f5", // Light background for toolbar
+        borderBottom: "1px solid #dfdbd6ff",
+    },
+    editorLabel: {
+        fontSize: "14px",
+        fontWeight: "500",
+    },
+    selectGlassmorphism: {
+        padding: "5px",
+        borderRadius: "5px",
+        border: "1px solid #ccc",
+        background: "rgba(255, 255, 255, 0.1)",
+        fontSize: "14px",
+        cursor: "pointer",
+    },
+    aceEditor: {
+        flex: 1, // Take up remaining space
+        width: "100%",
+    },
+};
+
 // Editor toolbar component
-const EditorToolbar = ({ editorTheme, fontSize, handleThemeChange, handleFontSizeChange }) => (
-    <div className="editor-toolbar">
-        <label htmlFor="theme-select" className="editor-label">
+const EditorToolbar = ({
+    editorTheme,
+    fontSize,
+    handleThemeChange,
+    handleFontSizeChange,
+}) => (
+    <div style={styles.editorToolbar}>
+        <label htmlFor="theme-select" style={styles.editorLabel}>
             Theme:
         </label>
         <select
             id="theme-select"
             value={editorTheme}
             onChange={(e) => handleThemeChange(e.target.value)}
-            className="select-glassmorphism"
+            style={styles.selectGlassmorphism}
         >
             {THEMES.map(({ value, label }) => (
                 <option key={value} value={value} className="editor-option">
@@ -47,14 +88,14 @@ const EditorToolbar = ({ editorTheme, fontSize, handleThemeChange, handleFontSiz
             ))}
         </select>
 
-        <label htmlFor="font-select" className="editor-label">
+        <label htmlFor="font-select" style={styles.editorLabel}>
             Font Size:
         </label>
         <select
             id="font-select"
             value={fontSize}
             onChange={(e) => handleFontSizeChange(Number(e.target.value))}
-            className="select-glassmorphism"
+            style={styles.selectGlassmorphism}
         >
             {FONT_SIZES.map((size) => (
                 <option key={size} value={size} className="editor-option">
@@ -75,7 +116,7 @@ const PythonEditor = ({
     handleFontSizeChange,
     setIsDirty,
 }) => (
-    <div className="editor-container">
+    <div style={styles.editorContainer}>
         <EditorToolbar
             editorTheme={editorTheme}
             fontSize={fontSize}
@@ -86,8 +127,6 @@ const PythonEditor = ({
             mode="python"
             theme={editorTheme}
             name="code-editor"
-            width="100%"
-            height="calc(100% - 40px)"
             fontSize={fontSize}
             showGutter
             highlightActiveLine
@@ -103,6 +142,7 @@ const PythonEditor = ({
                 enableBasicAutocompletion: true,
                 enableLiveAutocompletion: true,
             }}
+            style={styles.aceEditor}
         />
     </div>
 );
@@ -111,7 +151,7 @@ const PythonEditor = ({
 PythonEditor.propTypes = {
     code: PropTypes.string.isRequired,
     setCode: PropTypes.func.isRequired,
-    editorTheme: PropTypes.oneOf(THEMES.map(theme => theme.value)).isRequired,
+    editorTheme: PropTypes.oneOf(THEMES.map((theme) => theme.value)).isRequired,
     fontSize: PropTypes.number.isRequired,
     handleThemeChange: PropTypes.func.isRequired,
     handleFontSizeChange: PropTypes.func.isRequired,
@@ -119,7 +159,7 @@ PythonEditor.propTypes = {
 };
 
 EditorToolbar.propTypes = {
-    editorTheme: PropTypes.oneOf(THEMES.map(theme => theme.value)).isRequired,
+    editorTheme: PropTypes.oneOf(THEMES.map((theme) => theme.value)).isRequired,
     fontSize: PropTypes.number.isRequired,
     handleThemeChange: PropTypes.func.isRequired,
     handleFontSizeChange: PropTypes.func.isRequired,
