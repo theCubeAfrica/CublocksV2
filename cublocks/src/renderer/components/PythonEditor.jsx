@@ -31,7 +31,7 @@ const THEMES = [
 const styles = {
     editorContainer: {
         display: "flex",
-        flexDirection: "row", // Changed to row for left column
+        flexDirection: "row",
         border: "15px solid #dfdbd6ff",
         borderRadius: "20px",
         margin: "12px",
@@ -41,69 +41,76 @@ const styles = {
     },
     leftColumn: {
         width: "5%",
-        backgroundColor: "#dfdbd6ff", // Same as border color
-        flexShrink: 0, // Prevent shrinking
+        backgroundColor: "#dfdbd6ff",
+        flexShrink: 0,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: "10px",
+        padding: "10px 0",
     },
     editorContent: {
         display: "flex",
         flexDirection: "column",
-        flex: 1, // Take remaining space
+        flex: 1,
         height: "100%",
-    },
-    editorToolbar: {
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "10px",
-        backgroundColor: "#f5f5f5",
-        borderBottom: "1px solid #dfdbd6ff",
-        flexShrink: 0,
     },
     editorLabel: {
         fontSize: "14px",
         fontWeight: "500",
+        textAlign: "center",
+        color: "#da2121",
     },
-    selectGlassmorphism: {
-        padding: "5px",
-        borderRadius: "5px",
-        border: "1px solid #ccc",
-        background: "rgba(255, 255, 255, 0.1)",
+    selectTheme: {
+        width: "24px",
+        height: "24px",
+        borderRadius: "50%",
         fontSize: "14px",
+        padding: "0",
+        border: "1px solid #7a3ff0",
+        background: "#7a3ff0", // Red background
         cursor: "pointer",
+        textAlign: "center",
+        appearance: "none",
+        color: "#7a3ff0",
+        lineHeight: "30px",
+    },
+    selectFont: {
+        width: "24px",
+        height: "24px",
+        borderRadius: "50%",
+        fontSize: "14px",
+
+        padding: "0",
+        border: "1px solid #2ecc71",
+        background: "#2ecc71", // Red background
+        cursor: "pointer",
+        textAlign: "center",
+        appearance: "none",
+        color: "#2ecc71",
+        lineHeight: "30px",
     },
     aceEditor: {
         width: "100%",
+        height: "70%",
         minHeight: "100px",
-        flex: 1, // Take remaining space after toolbar and terminal
-    },
-    replTerminal: {
-        height: "10%", // Fixed 10% height for terminal
-        width: "100%",
-        minHeight: "50px", // Ensure usability
-        flexShrink: 0, // Prevent compression
-        borderTop: "1px solid #dfdbd6ff",
-        backgroundColor: "#1e1e1e",
-        color: "#ffffff",
-        overflow: "auto",
     },
 };
 
-// Editor toolbar component
+// Editor toolbar component (now for left column)
 const EditorToolbar = ({
     editorTheme,
     fontSize,
     handleThemeChange,
     handleFontSizeChange,
 }) => (
-    <div style={styles.editorToolbar}>
-        <label htmlFor="theme-select" style={styles.editorLabel}>
-            Theme:
-        </label>
+    <div style={styles.leftColumn}>
         <select
             id="theme-select"
             value={editorTheme}
             onChange={(e) => handleThemeChange(e.target.value)}
-            style={styles.selectGlassmorphism}
+            style={styles.selectTheme}
+            title="Select Theme"
         >
             {THEMES.map(({ value, label }) => (
                 <option key={value} value={value} className="editor-option">
@@ -111,22 +118,25 @@ const EditorToolbar = ({
                 </option>
             ))}
         </select>
-
-        <label htmlFor="font-select" style={styles.editorLabel}>
-            Font Size:
+        <label htmlFor="theme-select" style={styles.editorLabel}>
+            Theme
         </label>
         <select
             id="font-select"
             value={fontSize}
             onChange={(e) => handleFontSizeChange(Number(e.target.value))}
-            style={styles.selectGlassmorphism}
+            style={styles.selectFont}
+            title="Select Font Size"
         >
             {FONT_SIZES.map((size) => (
                 <option key={size} value={size} className="editor-option">
-                    {size}px
+                    {size}
                 </option>
             ))}
         </select>
+        <label htmlFor="font-select" style={styles.editorLabel}>
+            Font
+        </label>
     </div>
 );
 
@@ -153,14 +163,13 @@ const PythonEditor = ({
 
     return (
         <div style={styles.editorContainer}>
-            <div style={styles.leftColumn} />
+            <EditorToolbar
+                editorTheme={editorTheme}
+                fontSize={fontSize}
+                handleThemeChange={handleThemeChange}
+                handleFontSizeChange={handleFontSizeChange}
+            />
             <div style={styles.editorContent}>
-                <EditorToolbar
-                    editorTheme={editorTheme}
-                    fontSize={fontSize}
-                    handleThemeChange={handleThemeChange}
-                    handleFontSizeChange={handleFontSizeChange}
-                />
                 <AceEditor
                     mode="python"
                     theme={editorTheme}
@@ -185,10 +194,7 @@ const PythonEditor = ({
                     }}
                     style={styles.aceEditor}
                 />
-                <ReplTerminal
-                    ref={terminalDiv}
-                    style={styles.replTerminal}
-                />
+                <ReplTerminal ref={terminalDiv} />
             </div>
         </div>
     );
