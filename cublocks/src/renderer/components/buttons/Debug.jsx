@@ -71,9 +71,7 @@ const Debug = ({ label = "Debug", style = {}, buttonClick }) => {
             marginLeft: "8px",
             transition: "transform 0.3s ease",
           }}
-        >
-          ⏷
-        </span>
+        ></span>
       </IconButton>
 
       {open && (

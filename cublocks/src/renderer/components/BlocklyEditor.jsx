@@ -6,10 +6,11 @@ const BlocklyEditor = forwardRef(({ visible }, ref) => (
         style={{
             flex: 1,
             display: visible ? "block" : "none",
-            border: "5px solid #83807C",
-            margin: "10px",
+            border: "10px solid #dfdbd6ff",
+            margin: "12px",
             height: "100%",
             minWidth: "600px",
+            borderRadius: "20px",
         }}
     />
 ));

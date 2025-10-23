@@ -35,12 +35,13 @@ const Tutorial = ({ style = {}, onClick }) => {
     <div
       role="button"
       tabIndex={0}
-      onClick={onClick}
+      onClick={() => {
+        setOpen(false); 
+      }}
       onKeyDown={handleKeyDown}
       style={wrapperStyle}
       aria-label="Tutorial"
     >
-      {/* render icon then label so they share the same wrapper styling */}
       <IconButton
         iconSrc="/icons8-tuition-48.png"
         alt="Tutorial"

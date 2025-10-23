@@ -10,6 +10,7 @@ import Tutorials from "./buttons/Tutorial";
 import Debug from "./buttons/Debug";
 import About from "./buttons/About";
 import Settings from "./buttons/Settings";
+import { transform } from "async";
 
 const { ipcRenderer } = window.require("electron");
 
@@ -171,12 +172,7 @@ const Controls = ({
                     alignItems: "center",
                     color: "#fff",
                 }}
-            >
-                <Settings
-                  onClick={() => setView("settings")}
-                  style={{...selectStyle}}
-                />
-                
+            >     
                 <FileDropdown
                   onRequestSave={handleSave}
                   handleLoadClick={handleLoadClick}
@@ -197,7 +193,16 @@ const Controls = ({
                         gap: "8px",
                     }}
                 >
-                    <img src="/icons8-connect-64.png" alt="Connect" style={{width: 18, height:18}} />
+                    <img 
+                        src={ isConnecting ?"/icons8-loading-100.png" : isDisconnecting ? "/icons8-wi-fi-off-96.png"
+                            :isConnected ? "/icons8-connect-96.png" : "/icons8-disconnected-96.png"
+                        }
+                        alt={isConnecting ? "Connecting" : isDisconnecting ? "Disconnecting" : isConnected ? "Disconnect" : "Connect"}
+                            style={{width: 18, height:18, transition: "transform 0.3s ease, filter 0.3s ease",
+                                filter: isConnected ? "hue-rotate(0deg)brightness(1.2)" : "hue-rotate(120deg)brightness(1.1)"
+                            }
+                        } 
+                    />
                     {isConnecting
                         ? "Connecting..."
                         : isDisconnecting
@@ -211,6 +216,9 @@ const Controls = ({
                     style={{...selectStyle}}
                 />
                 <Debug label="Debug" onClick={()=>setView("debug")} />
+                <Settings
+                  onClick={() => setView("settings")}
+                />
                 <input
                     ref={fileInputRef}
                     type="file"

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import IconButton from "./IconButton";
+import { ipcRenderer } from "electron";
 
 const About = ({ label = "?", style = {} }) => {
   const [open, setOpen] = useState(false);
@@ -84,7 +85,7 @@ const About = ({ label = "?", style = {} }) => {
           <button
             onClick={() => {
               setOpen(false);
-              window.open("/about", "");
+              ipcRenderer.send("open-about-window")
             }}
             className="dropdown-button"
             style={{
@@ -99,7 +100,7 @@ const About = ({ label = "?", style = {} }) => {
           <button
             onClick={() => {
               setOpen(false);
-              window.open("/privacy", "");
+              ipcRenderer.send("open-privacy-policy-window")
             }}
             className="dropdown-button"
             style={{
@@ -110,11 +111,14 @@ const About = ({ label = "?", style = {} }) => {
             <img src={icons.privacy} alt="Privacy Icon" className="dropdown-icon" />
             Policy
           </button>
-
+            {/* //This button is not Functional at the moment but can be later activated
+            //and please make sure it has its ipcRenderer corrected because 
+            //the one that is there is Not Functionable, Just Written there 
+            //to mimick real ipcRenderer is to be created.
           <button
             onClick={() => {
               setOpen(false);
-              window.open("/data-settings", "");
+              ipcRenderer.send("open-data-settings-window")
             }}
             className="dropdown-button"
             style={{
@@ -124,7 +128,7 @@ const About = ({ label = "?", style = {} }) => {
           >
             <img src={icons.data} alt="Data Icon" className="dropdown-icon" />
             Your Data
-          </button>
+          </button> */}
         </div>
       )}
 
