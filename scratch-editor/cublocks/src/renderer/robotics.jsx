@@ -2,15 +2,12 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
 import ReplTerminal from "./components/ReplTerminal";
-//import ReplTerminal from "./components/ReplTerminal";
 import Controls from "./components/Controls";
-import Tabs from "./components/Tabs";
 import Toast from "./components/Toast";
-import styles from "./robotics.css";
-
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
 import { blocks } from "./blocks/text";
+import "./blocks/esp32";
 import { forBlock } from "./generators/python";
 import { pythonGenerator } from "blockly/python";
 import { showPrompt } from "./components/PromptModal";
@@ -26,7 +23,6 @@ const Robotics = () => {
     const blocklyDiv = useRef(null);
     const terminalDiv = useRef(null);
     const workspaceRef = useRef(null);
-    const terminalInstance = useRef(null);
     const fileInputRef = useRef(null);
 
     const [view, setView] = useState("blockly");
@@ -38,8 +34,8 @@ const Robotics = () => {
     const [editorTheme, setEditorTheme] = useState(
         () => localStorage.getItem("robotics.editorTheme") || "monokai"
     );
-    const [fontSize, setFontSize] = useState(
-        () => Number(localStorage.getItem("robotics.fontSize")) || 14
+    const [fontSize, setFontSize] = useState(() =>
+        Number(localStorage.getItem("robotics.fontSize"))
     );
 
     const showToast = (msg) => {
@@ -79,16 +75,30 @@ const Robotics = () => {
         saveToFile(lastSavedFileName);
     };
 
-    const handleSaveAs = () => {
-        let name = projectName.trim();
-        if (!name) name = prompt("Enter project name to save as:", "untitled");
-        if (!name) return showToast("Save cancelled");
-        const fileName = name.toLowerCase().endsWith(".json")
-            ? name
-            : `${name}.json`;
-        setProjectName(name);
-        setLastSavedFileName(fileName);
-        saveToFile(fileName);
+    const handleSaveAs = async () => {
+        try {
+            let name = projectName.trim();
+            if (!name) {
+                name = await showPrompt(
+                    "Enter project name to save as:",
+                    "untitled"
+                );
+            }
+            if (!name) {
+                showToast("Save cancelled");
+                return;
+            }
+
+            const fileName = name.toLowerCase().endsWith(".json")
+                ? name
+                : `${name}.json`;
+            setProjectName(name);
+            setLastSavedFileName(fileName);
+            saveToFile(fileName);
+        } catch (error) {
+            console.error("Save As failed:", error);
+            showToast("An error occurred while saving.");
+        }
     };
 
     const handleLoadClick = () => {
@@ -137,6 +147,7 @@ const Robotics = () => {
                 toolbox,
                 media: "./media",
                 comments: true,
+                css: true,
                 disable: false,
                 collapse: false,
                 scrollbars: true,
@@ -152,6 +163,7 @@ const Robotics = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
+                renderer: "thrasos",
             });
             window.workspaceRef = workspaceRef.current;
             window.updateCodeFromBlockly = updateCodeFromBlockly;
@@ -176,51 +188,61 @@ const Robotics = () => {
     }, []);
 
     return (
-        <div
-            style={{
-                height: "100vh",
-                width: "100vw",
-                display: "flex",
-                flexDirection: "column",
-            }}
-        >
-            <Controls
-                projectName={projectName}
-                setProjectName={setProjectName}
-                handleSave={handleSave}
-                handleSaveAs={handleSaveAs}
-                handleLoadClick={handleLoadClick}
-                fileInputRef={fileInputRef}
-                handleFileChange={handleFileChange}
-                isDirty={isDirty}
-                lastSavedFileName={lastSavedFileName}
-                code={code}
-                showToast={showToast}
-            />
-            <Tabs view={view} setView={setView} />
+        <div className="robotics-root">
             <div
                 style={{
-                    flex: 1,
-                    overflow: "hidden",
+                    height: "100vh",
+                    width: "100vw",
                     display: "flex",
                     flexDirection: "column",
+                    borderRadius: "20px",
                 }}
             >
-                <BlocklyEditor ref={blocklyDiv} visible={view === "blockly"} />
-                {view === "editor" && (
-                    <PythonEditor
-                        code={code}
-                        setCode={setCode}
-                        editorTheme={editorTheme}
-                        fontSize={fontSize}
-                        handleThemeChange={handleThemeChange}
-                        handleFontSizeChange={handleFontSizeChange}
-                        setIsDirty={setIsDirty}
+                <Controls
+                    view={view}
+                    setView={setView}
+                    projectName={projectName}
+                    setProjectName={setProjectName}
+                    handleSave={handleSave}
+                    handleSaveAs={handleSaveAs}
+                    handleLoadClick={handleLoadClick}
+                    fileInputRef={fileInputRef}
+                    handleFileChange={handleFileChange}
+                    isDirty={isDirty}
+                    lastSavedFileName={lastSavedFileName}
+                    code={code}
+                    showToast={showToast}
+                />
+                <div
+                    style={{
+                        flex: 1,
+                        overflow: "hidden",
+                        display: "flex",
+                        flexDirection: "column",
+                    }}
+                >
+                    <BlocklyEditor
+                        ref={blocklyDiv}
+                        visible={view === "blockly"}
                     />
-                )}
-                <ReplTerminal ref={terminalDiv} visible={view === "terminal"} />
+                    {view === "editor" && (
+                        <PythonEditor
+                            code={code}
+                            setCode={setCode}
+                            editorTheme={editorTheme}
+                            fontSize={fontSize}
+                            handleThemeChange={handleThemeChange}
+                            handleFontSizeChange={handleFontSizeChange}
+                            setIsDirty={setIsDirty}
+                        />
+                    )}
+                    <ReplTerminal
+                        ref={terminalDiv}
+                        visible={view === "terminal"}
+                    />
+                </div>
+                <Toast message={toastMessage} />
             </div>
-            <Toast message={toastMessage} />
         </div>
     );
 };

@@ -4,7 +4,7 @@ import ReplTerminal from "./ReplTerminal";
 
 /**
  * Parent that owns serial connection state and shares it with children.
- * Pass through any other props you already use in Controls (projectName, showToast, etc.)
+ * Pass through any other props you already use in Conxtrols (projectName, showToast, etc.)
  */
 export default function SerialWorkspace(props) {
     const [isConnected, setIsConnected] = useState(false);

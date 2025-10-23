@@ -21,9 +21,11 @@ const PromptModal = ({ message, defaultValue, onSubmit }) => {
         onChange={(e) => setInput(e.target.value)}
         style={{ width: '100%', padding: 8, fontSize: 16 }}
       />
-      <div style={{ marginTop: 10 }}>
+      <div style={{ marginTop: 10, display: 'flex', gap: 10 }}>
         <button onClick={handleSubmit} style={{ padding: '6px 12px', fontSize: 16 }}>OK</button>
+        <button onClick={() => onSubmit(null)} style={{ padding: '6px 12px', fontSize: 16 }}>Cancel</button>
       </div>
+
     </div>
   );
 };
