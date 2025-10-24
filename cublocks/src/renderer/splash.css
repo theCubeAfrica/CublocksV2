@@ -1,129 +1,311 @@
-/* Adapted from @scratch/scratch-gui/src/playground/index.css */
-html,
-body,
+
+
+/* splash.css */
 .splashWrap {
-    /* soft gradient background */
-    background: linear-gradient(135deg, #ff9cee, #a2d9ff);
-
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    min-width: 1024px;
-    min-height: 640px;
-    width: 100%;
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    text-align: center;
-    padding: 48px 24px;
-    box-sizing: border-box;
-    position: relative;
-    overflow: hidden;
+  background: linear-gradient(135deg, #ff9cee, #a2d9ff);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  text-align: center;
+  overflow: hidden;
+  transition: all 0.5s ease;
+  position: relative;
 }
 
-.header {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
+.splashWrap::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("../icon/cubeicon.png");
+  background-size: cover;
+  opacity: 0.1;
+  z-index: -1;
 }
 
-.logo {
-    width: 72px;
-    height: 72px;
-    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
-    user-select: none;
-}
-
-.meta {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.title {
-    margin: 0;
-    font-size: 28px;
-    line-height: 1.2;
-    text-shadow: 2px 2px 0 #ff6b6b, 4px 4px 0 #ffd166;
-}
-
-.version {
-    margin-top: 4px;
-    font-size: 14px;
-    opacity: 0.95;
-}
-
-.link {
-    margin-top: 2px;
-    font-size: 14px;
-    color: #fff;
-    text-decoration: underline;
-    opacity: 0.95;
+.splashWrap.fade-out {
+  opacity: 0;
+  transform: scale(0.9);
 }
 
 .tagline {
-    margin: 24px 0 28px;
-    font-size: 22px;
-    color: #144b52;
-    text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.7);
+  margin-bottom: 2rem;
+  font-size: 3.5rem;
+  text-shadow: 3px 3px 0 #ff6b6b, 6px 6px 0 #ffd166;
+  color: #4ecdc4;
+  font-family: "Baloo 2", cursive;
+  letter-spacing: 2px;
+  animation: bounce 2s infinite;
+  position: relative;
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
 }
 
 .buttons {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    margin-top: 8px;
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  perspective: 1000px;
 }
 
 .modeButton {
-    appearance: none;
-    border: 0;
-    cursor: pointer;
-    border-radius: 16px;
-    padding: 20px 28px;
-    min-width: 260px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    font-weight: 700;
-    font-size: 18px;
-    color: #fff;
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    user-select: none;
+  position: relative;
+  padding: 2rem 4rem;
+  border: none;
+  border-radius: 20px;
+  font-size: 1.5rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: white;
+  overflow: hidden;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 1;
+  transform-style: preserve-3d;
+  border: 5px dashed rgba(255, 255, 255, 0.3);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+  margin-bottom: 150px;
 }
 
-.modeButton:hover {
-    transform: translateY(-4px) rotate(1deg);
-    box-shadow: 0 16px 28px rgba(0, 0, 0, 0.3);
+.modeButton::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s;
+  z-index: -1;
 }
 
-.modeButton:active {
-    transform: translateY(0) scale(0.98);
+.modeButton:hover::before {
+  transform: translateX(100%);
 }
 
 .gamesBtn {
-    background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+  background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+  animation: rainbow 8s infinite alternate;
 }
 
 .roboticsBtn {
-    background: linear-gradient(45deg, #4ecdc4, #88d8b0);
+  background: linear-gradient(45deg, #4ecdc4, #88d8b0);
+  animation: rainbow 8s infinite alternate-reverse;
+}
+
+@keyframes rainbow {
+  0% {
+    filter: hue-rotate(0deg);
+  }
+  100% {
+    filter: hue-rotate(360deg);
+  }
+}
+
+.modeButton:hover {
+  transform: translateY(-10px) rotate(5deg) scale(1.1);
+  box-shadow: 0 20px 30px rgba(0, 0, 0, 0.3);
+  z-index: 2;
+}
+
+.modeButton:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .emoji {
-    font-size: 28px;
-    line-height: 1;
-    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.15));
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  transition: all 0.3s;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.2));
 }
 
-.btnText {
-    white-space: nowrap;
+.modeButton:hover .emoji {
+  transform: scale(1.3) rotate(15deg);
+  animation: bounce 0.5s infinite alternate;
+}
+
+.floatingShapes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.shape {
+  position: absolute;
+  opacity: 0.6;
+  animation: float linear infinite;
+}
+
+.shape:nth-child(1) {
+  background-color: #ff9ff3;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  top: 10%;
+  left: 10%;
+  animation-duration: 15s;
+}
+
+.shape:nth-child(2) {
+  background-color: #feca57;
+  width: 80px;
+  height: 80px;
+  border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+  top: 70%;
+  left: 80%;
+  animation-duration: 20s;
+}
+
+.shape:nth-child(3) {
+  background-color: #ff6b6b;
+  width: 120px;
+  height: 120px;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  top: 30%;
+  left: 60%;
+  animation-duration: 25s;
+}
+
+.shape:nth-child(4) {
+  background-color: #48dbfb;
+  width: 60px;
+  height: 60px;
+  border-radius: 20% 80% 20% 80% / 80% 20% 80% 20%;
+  top: 80%;
+  left: 20%;
+  animation-duration: 18s;
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0) translateX(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-100px) translateX(100px) rotate(180deg);
+  }
+  100% {
+    transform: translateY(0) translateX(200px) rotate(360deg);
+  }
+}
+
+.confetti {
+  position: fixed;
+  width: 15px;
+  height: 15px;
+  top: -10px;
+  opacity: 1;
+  animation: confetti-fall linear forwards;
+  z-index: 1000;
+  border-radius: 50%;
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(100vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+.character {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: -1;
+  animation: wiggle 3s infinite;
+}
+
+@keyframes wiggle {
+  0%, 100% {
+    transform: translateX(-50%) rotate(-5deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(5deg);
+  }
+}
+
+.speechBubble {
+  position: absolute;
+  background: white;
+  color: #333;
+  padding: 15px;
+  border-radius: 20px;
+  font-size: 1.2rem;
+  bottom: 130px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 250px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+  animation: bubblePulse 2s infinite;
+}
+
+.speechBubble::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 10px 10px 0;
+  border-style: solid;
+  border-color: white transparent transparent;
+}
+
+@keyframes bubblePulse {
+  0%, 100% {
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) scale(1.05);
+  }
+}
+
+.stars {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  z-index: -2;
+}
+
+.star {
+  position: absolute;
+  background-color: white;
+  border-radius: 50%;
+  animation: twinkle 2s infinite alternate;
+}
+
+@keyframes twinkle {
+  0% {
+    opacity: 0.2;
+  }
+  100% {
+    opacity: 1;
+  }
 }
