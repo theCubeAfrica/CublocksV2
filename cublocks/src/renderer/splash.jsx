@@ -95,24 +95,23 @@ const SplashElement = () => {
 
     // Initialize floating emojis
     useEffect(() => {
-        const emojis = ["🌟", "🎮", "🤖", "🎨", "👾", "🚀", "🌈", "🎲"];
+        const emojis = ["🌟", "🎮", "🤖", "🎨", "👾", "🚀", "🎲"];
         const floatingContainer = document.createElement("div");
         floatingContainer.className = styles.floatingShapes;
         document.body.appendChild(floatingContainer);
 
         for (let i = 0; i < 10; i++) {
-            setTimeout(() => {
-                const emoji = document.createElement("div");
-                emoji.className = styles.shape;
-                emoji.style.fontSize = `${Math.random() * 30 + 20}px`;
-                emoji.style.left = `${Math.random() * 100}%`;
-                emoji.style.top = `${Math.random() * 100}%`;
-                emoji.style.animationDuration = `${Math.random() * 15 + 10}s`;
-                emoji.style.animationDelay = `${Math.random() * 5}s`;
-                emoji.textContent =
-                    emojis[Math.floor(Math.random() * emojis.length)];
-                floatingContainer.appendChild(emoji);
-            }, i * 500);
+            const emoji = document.createElement("div");
+            emoji.className = styles.shape;
+            emoji.style.fontSize = `${Math.random() * 30 + 20}px`;
+            emoji.style.left = `${Math.random() * 100}%`;
+            emoji.style.top = `${Math.random() * 100}%`;
+            emoji.style.animationDuration = `${Math.random() * 15 + 10}s`;
+            emoji.style.animationDelay = `${Math.random() * 5}s`;
+            emoji.textContent =
+                emojis[Math.floor(Math.random() * emojis.length)];
+            floatingContainer.appendChild(emoji);
+            console.log('Emoji added:', emoji.textContent); // Debug log
         }
 
         return () => floatingContainer.remove();

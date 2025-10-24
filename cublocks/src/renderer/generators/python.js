@@ -24,23 +24,23 @@ forBlock["digital_write"] = function (block, generator) {
     const pin = block.getFieldValue("pin");
     const state = block.getFieldValue("state");
     // Import Pin from machine
-    generator.definitions_['Pin'] = 'from machine import Pin';
-//set up
-    generator.definitions_['pin_'+pin] = `pin${pin} = Pin(${pin}, Pin.OUT)`;
-    
+    generator.definitions_["Pin"] = "from machine import Pin";
+    //set up
+    generator.definitions_["pin_" + pin] = `pin${pin} = Pin(${pin}, Pin.OUT)`;
+
     // Generate MicroPython code
     return `pin${pin}.value(${state})\n`;
 };
 
-forBlock['analog_write'] = function(block, generator) {
-  const pin = block.getFieldValue('PIN');
-  const pwmValue = block.getFieldValue('PWM');
+forBlock["analog_write"] = function (block, generator) {
+    const pin = block.getFieldValue("PIN");
+    const pwmValue = block.getFieldValue("PWM");
 
-  generator.definitions_['Pin'] = 'from machine import Pin, PWM';
-  generator.definitions_['pwm_' + pin] = `pwm${pin} = PWM(Pin(${pin}))`;
+    generator.definitions_["Pin"] = "from machine import Pin, PWM";
+    generator.definitions_["pwm_" + pin] = `pwm${pin} = PWM(Pin(${pin}))`;
 
-  const code = `pwm${pin}.duty(${pwmValue})\n`;
-  return code;
+    const code = `pwm${pin}.duty(${pwmValue})\n`;
+    return code;
 };
 
 // forBlock['LED_blinking'] = function(block, generator) {
@@ -69,28 +69,30 @@ forBlock['analog_write'] = function(block, generator) {
 // };
 
 forBlock["digital_read"] = function (block, generator) {
-  const pin = block.getFieldValue("pin");
-  generator.definitions_["Pin"] = "from machine import Pin";
-  generator.definitions_["pin_" + pin] = `pin${pin} = Pin(${pin}, Pin.IN)`;
-  const code = `pin${pin}.value()`;
-  return [code, generator.ORDER_ATOMIC];
+    const pin = block.getFieldValue("pin");
+    generator.definitions_["Pin"] = "from machine import Pin";
+    generator.definitions_["pin_" + pin] = `pin${pin} = Pin(${pin}, Pin.IN)`;
+    const code = `pin${pin}.value()`;
+    return [code, generator.ORDER_ATOMIC];
 };
 
-forBlock['analog_read'] = function(block, generator) {
-  const pin = block.getFieldValue('PIN');
+forBlock["analog_read"] = function (block, generator) {
+    const pin = block.getFieldValue("PIN");
 
-  // Import ADC and Pin modules once
-  generator.definitions_['Pin'] = 'from machine import Pin, ADC';
+    // Import ADC and Pin modules once
+    generator.definitions_["Pin"] = "from machine import Pin, ADC";
 
-  // Initialize ADC for this pin only once
-  if (!generator.definitions_['adc_' + pin]) {
-    generator.definitions_['adc_' + pin] = `adc${pin} = ADC(Pin(${pin}))\nadc${pin}.width(ADC.WIDTH_12BIT)\nadc${pin}.atten(ADC.ATTN_11DB)`; 
-    // 12-bit width, full-range voltage (0-3.6V on ESP32)
-  }
+    // Initialize ADC for this pin only once
+    if (!generator.definitions_["adc_" + pin]) {
+        generator.definitions_[
+            "adc_" + pin
+        ] = `adc${pin} = ADC(Pin(${pin}))\nadc${pin}.width(ADC.WIDTH_12BIT)\nadc${pin}.atten(ADC.ATTN_11DB)`;
+        // 12-bit width, full-range voltage (0-3.6V on ESP32)
+    }
 
-  // Generate code that reads the analog value
-  const code = `adc${pin}.read()`;
-  return [code, generator.ORDER_ATOMIC];  // Return as an output value
+    // Generate code that reads the analog value
+    const code = `adc${pin}.read()`;
+    return [code, generator.ORDER_ATOMIC]; // Return as an output value
 };
 
 //.............................ESP32 End .....................................................
