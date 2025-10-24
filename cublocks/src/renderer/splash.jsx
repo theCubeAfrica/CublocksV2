@@ -103,7 +103,7 @@ const SplashElement = () => {
         for (let i = 0; i < 10; i++) {
             setTimeout(() => {
                 const emoji = document.createElement("div");
-                emoji.className = styles.shape; // Use shape class for styling
+                emoji.className = styles.shape;
                 emoji.style.fontSize = `${Math.random() * 30 + 20}px`;
                 emoji.style.left = `${Math.random() * 100}%`;
                 emoji.style.top = `${Math.random() * 100}%`;
@@ -131,12 +131,7 @@ const SplashElement = () => {
     return (
         <div className={styles.splashWrap}>
             <div className={styles.stars}></div>
-            <div className={styles.floatingShapes}>
-                <div className={styles.shape}></div>
-                <div className={styles.shape}></div>
-                <div className={styles.shape}></div>
-                <div className={styles.shape}></div>
-            </div>
+            <div className={styles.floatingShapes}></div>
             <h2 className={styles.tagline}>Choose Your Adventure!</h2>
             <div className={styles.speechBubble}>{speechText}</div>
             <img
