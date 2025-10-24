@@ -28,9 +28,21 @@ export const toolbox = {
                     kind: "block",
                     type: "digital_write",
                 },
+                // {
+                //     kind: "block",
+                //     type: "LED_blinking",
+                // },
                 {
                     kind: "block",
-                    type: "LED_blinking",
+                    type: "analog_write"
+                },
+                {
+                    kind: "block",
+                    type: "digital_read"
+                },
+                {
+                    kind: "block",
+                    type: "analog_read"
                 }
             ],
         },
