@@ -95,7 +95,30 @@ const SplashElement = () => {
 
     // Initialize floating emojis
     useEffect(() => {
-        const emojis = ["🌟", "🎮", "🤖", "🎨", "👾", "🚀", "🎲"];
+        //const emojis = ["🌟", "🎮", "🤖", "🎨", "👾", "🚀", "🎲"];
+        const emojis = [
+            "🌟",
+            "🎮",
+            "🤖",
+            "🎨",
+            "👾",
+            "🚀",
+            "🌈",
+            "🎲",
+            "🖥️",
+            "💾",
+            "⚙️",
+            "🔌",
+            "💻",
+            "🔬",
+            "🧮",
+            "🤯",
+            "📟",
+            "🔧",
+            "🧬",
+            "🖨️",
+            "⚡️",
+        ];
         const floatingContainer = document.createElement("div");
         floatingContainer.className = styles.floatingShapes;
         document.body.appendChild(floatingContainer);
@@ -111,7 +134,7 @@ const SplashElement = () => {
             emoji.textContent =
                 emojis[Math.floor(Math.random() * emojis.length)];
             floatingContainer.appendChild(emoji);
-            console.log('Emoji added:', emoji.textContent); // Debug log
+            console.log("Emoji added:", emoji.textContent); // Debug log
         }
 
         return () => floatingContainer.remove();
