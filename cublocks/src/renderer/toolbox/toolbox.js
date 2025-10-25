@@ -74,6 +74,11 @@ export const toolbox = {
                         },
                     },
                 },
+
+                {
+                    kind: "block",
+                    type: "forever_block",
+                },
                 {
                     kind: "block",
                     type: "controls_whileUntil",

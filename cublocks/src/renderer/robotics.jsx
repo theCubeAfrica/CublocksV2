@@ -7,6 +7,7 @@ import Toast from "./components/Toast";
 import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
 import { blocks } from "./blocks/text";
+import { foreverblock } from "./blocks/controls";
 import "./blocks/esp32";
 import "./blocks/controls";
 import "./blocks/link";
@@ -24,6 +25,7 @@ import {
 } from "./serialization/serialization";
 
 Blockly.common.defineBlocks(blocks);
+Blockly.common.defineBlocks(foreverblock);
 Object.assign(pythonGenerator.forBlock, forBlock);
 
 const Robotics = () => {
