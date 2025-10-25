@@ -34,16 +34,16 @@ export const toolbox = {
                 // },
                 {
                     kind: "block",
-                    type: "analog_write"
+                    type: "analog_write",
                 },
                 {
                     kind: "block",
-                    type: "digital_read"
+                    type: "digital_read",
                 },
                 {
                     kind: "block",
-                    type: "analog_read"
-                }
+                    type: "analog_read",
+                },
             ],
         },
         {
@@ -56,6 +56,10 @@ export const toolbox = {
                 label: "Font-color",
             },
             contents: [
+                {
+                    kind: "block",
+                    type: "delay",
+                },
                 {
                     kind: "block",
                     type: "controls_repeat_ext",
@@ -384,7 +388,20 @@ export const toolbox = {
                 icon: "actuators-icon",
                 label: "Font-color",
             },
-            contents: [],
+            contents: [
+                {
+                    kind: "block",
+                    type: "run_motor",
+                },
+                {
+                    kind: "block",
+                    type: "stop_motor",
+                },
+                {
+                    kind: "block",
+                    type: "setting_our_servo",
+                },
+            ],
         },
         {
             kind: "category",
@@ -395,7 +412,20 @@ export const toolbox = {
                 icon: "sensors-icon",
                 label: "Font-color",
             },
-            contents: [],
+            contents: [
+                {
+                    kind: "block",
+                    type: "digital_sensor",
+                },
+                {
+                    kind: "block",
+                    type: "analog_sensor",
+                },
+                {
+                    kind: "block",
+                    type: "touch_sensor",
+                },
+            ],
         },
         {
             kind: "category",
@@ -406,7 +436,32 @@ export const toolbox = {
                 icon: "comms-icon",
                 label: "Font-color",
             },
-            contents: [],
+            contents: [
+                {
+                    kind: "block",
+                    type: "init_serial",
+                },
+                {
+                    kind: "block",
+                    type: "serial_write",
+                },
+                {
+                    kind: "block",
+                    type: "serial_check",
+                },
+                {
+                    kind: "block",
+                    type: "serial_read",
+                },
+                {
+                    kind: "block",
+                    type: "serial_input_equals",
+                },
+                {
+                    kind: "block",
+                    type: "serial_input_text",
+                },
+            ],
         },
         {
             kind: "category",
@@ -417,7 +472,32 @@ export const toolbox = {
                 icon: "link-icon",
                 label: "Font-color",
             },
-            contents: [],
+            contents: [
+                {
+                    kind: "block",
+                    type: "ble_name",
+                },
+                {
+                    kind: "block",
+                    type: "brightness_control",
+                },
+                {
+                    kind: "block",
+                    type: "gamepad_control",
+                },
+                {
+                    kind: "block",
+                    type: "send_to_terminal",
+                },
+                {
+                    kind: "block",
+                    type: "terminal_input_equals",
+                },
+                {
+                    kind: "block",
+                    type: "get_data_from_terminal",
+                },
+            ],
         },
         {
             kind: "sep",

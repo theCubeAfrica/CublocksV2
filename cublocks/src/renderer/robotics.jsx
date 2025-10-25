@@ -8,6 +8,13 @@ import * as Blockly from "blockly";
 import { toolbox } from "./toolbox/toolbox";
 import { blocks } from "./blocks/text";
 import "./blocks/esp32";
+import "./blocks/controls";
+import "./blocks/link";
+import "./blocks/modules";
+import "./blocks/sensors";
+import "./blocks/actuators";
+import "./blocks/communication";
+
 import { forBlock } from "./generators/python";
 import { pythonGenerator } from "blockly/python";
 import { showPrompt } from "./components/PromptModal";
