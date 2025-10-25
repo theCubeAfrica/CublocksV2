@@ -20,39 +20,6 @@ Blockly.Blocks["delay"] = {
     },
 };
 
-// Block for 'do while/until' loop.
-// const forever = {
-//     type: "forever_block",
-//     message0: "%1 %2",
-//     args0: [
-//         {
-//             type: "field_dropdown",
-//             name: "MODE",
-//             options: [
-//                 ["%{BKY_CONTROLS_WHILEUNTIL_OPERATOR_WHILE}", "WHILE"],
-//                 ["%{BKY_CONTROLS_WHILEUNTIL_OPERATOR_UNTIL}", "UNTIL"],
-//             ],
-//         },
-//         {
-//             type: "input_value",
-//             name: "BOOL",
-//             check: "Boolean",
-//         },
-//     ],
-//     message1: "forever %1",
-//     args1: [
-//         {
-//             type: "input_statement",
-//             name: "DO",
-//         },
-//     ],
-//     previousStatement: null,
-
-//     style: "loop_blocks",
-//     helpUrl: "%{BKY_CONTROLS_WHILEUNTIL_HELPURL}",
-//     extensions: ["controls_whileUntil_tooltip"],
-// };
-
 const forever = {
     type: "forever_block",
     message0: "Repeat \n forever %1",
