@@ -95,6 +95,18 @@ module.exports = makeConfig(
                         to: "LinkWebdist",
                     },
                     {
+                        from: path.join("src/renderer/BLE", "devices.css"),
+                        to: "LinkWebdist",
+                    },
+                    {
+                        from: path.join("src/renderer/BLE", "devices.html"),
+                        to: "LinkWebdist",
+                    },
+                    {
+                        from: path.join("src/renderer/BLE", "devices.js"),
+                        to: "LinkWebdist",
+                    },
+                    {
                         from: "extension-worker.{js,js.map}",
                         context: getModulePath("@scratch/scratch-gui"),
                     },

@@ -18,22 +18,35 @@ import telemetry from "./ScratchDesktopTelemetry";
 import MacOSMenu from "./MacOSMenu";
 import log from "../common/log.js";
 import packageJson from "../../package.json";
-
 import registerIPCHandlers from "./backend/ipc.js"; // Adjust the path if needed
 
-// suppress deprecation warning; this will be the default in Electron 9
+// Suppress deprecation warning; this will be the default in Electron 9
 app.allowRendererProcessReuse = true;
 
 telemetry.appWasOpened();
 
-// const defaultSize = {width: 1096, height: 715}; // minimum
-const defaultSize = { width: 1280, height: 800 }; // good for MAS screenshots
+// Global window references to prevent garbage collection
+const _windows = {};
+const PORT = process.env.PORT || 8601;
+
+// Bluetooth-specific globals
+let bluetoothPinCallback;
+let selectBluetoothCallback;
+let deviceWindow;
+let isDeviceSelected = false; // Track if a device selection is in progress
+
+// Enable connecting to Scratch Link even if DNS/Internet access is unavailable
+app.commandLine.appendSwitch(
+    "host-resolver-rules",
+    "MAP device-manager.scratch.mit.edu 127.0.0.1"
+);
+
+const defaultSize = { width: 1280, height: 800 }; // Good for MAS screenshots
 
 const isDevelopment = process.env.NODE_ENV !== "production";
 const devToolKey =
     process.platform === "darwin"
         ? {
-              // macOS: command+option+i
               alt: true, // option
               control: false,
               meta: true, // command
@@ -41,7 +54,6 @@ const devToolKey =
               code: "KeyI",
           }
         : {
-              // Windows / linux: control+shift+i
               alt: false,
               control: true,
               meta: false, // Windows key
@@ -49,16 +61,8 @@ const devToolKey =
               code: "KeyI",
           };
 
-// global window references prevent them from being garbage-collected
-const _windows = {};
-const PORT = process.env.PORT || 8601;
-
-// enable connecting to Scratch Link even if we DNS / Internet access is not available
-// this must happen BEFORE the app ready event!
-app.commandLine.appendSwitch(
-    "host-resolver-rules",
-    "MAP device-manager.scratch.mit.edu 127.0.0.1"
-);
+let splashfullUrl;
+let roboticsfullUrl;
 
 const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
     let title;
@@ -76,7 +80,7 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
                 "Permission to use the microphone has been denied. " +
                 "Scratch will not be able to record sounds or detect loudness.";
             break;
-        default: // shouldn't ever happen...
+        default:
             title = "Permission Denied";
             message = "A permission has been denied.";
     }
@@ -97,44 +101,21 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
     dialog.showMessageBox(browserWindow, { type: "warning", title, message });
 };
 
-/**
- * Build an absolute URL from a relative one, optionally adding search query parameters.
- * The base of the URL will depend on whether or not the application is running in development mode.
- * @param {string} url - the relative URL, like 'index.html'
- * @param {*} search - the optional "search" parameters (the part of the URL after '?'), like "route=about"
- * @returns {string} - an absolute URL as a string
- */
-
-let splashfullUrl;
-let roboticsfullUrl;
-
 const makeFullUrl = (url, search = null) => {
     const baseUrl = isDevelopment
         ? `http://localhost:${PORT}/`
         : `file://${path.join(__dirname, "../renderer")}/`;
     const fullUrl = new URL(url, baseUrl);
     if (search) {
-        fullUrl.search = search; // automatically percent-encodes anything that needs it
+        fullUrl.search = search;
     }
     return fullUrl.toString();
 };
 
-/**
- * Prompt in a platform-specific way for permission to access the microphone or camera, if Electron supports doing so.
- * Any application-level checks, such as whether or not a particular frame or document should be allowed to ask,
- * should be done before calling this function.
- * This function may return a Promise!
- *
- * @param {string} mediaType - one of Electron's media types, like 'microphone' or 'camera'
- * @returns {boolean|Promise.<boolean>} - true if permission granted, false otherwise.
- */
 const askForMediaAccess = (mediaType) => {
     if (systemPreferences.askForMediaAccess) {
-        // Electron currently only implements this on macOS
-        // This returns a Promise
         return systemPreferences.askForMediaAccess(mediaType);
     }
-    // For other platforms we can't reasonably do anything other than assume we have access.
     return true;
 };
 
@@ -145,20 +126,16 @@ const handlePermissionRequest = async (
     details
 ) => {
     if (webContents !== _windows.main.webContents) {
-        // deny: request came from somewhere other than the main window's web contents
         return callback(false);
     }
     if (!details.isMainFrame) {
-        // deny: request came from a subframe of the main window, not the main frame
         return callback(false);
     }
     if (permission !== "media") {
-        // deny: request is for some other kind of access like notifications or pointerLock
         return callback(false);
     }
     const requiredBase = makeFullUrl("");
     if (details.requestingUrl.indexOf(requiredBase) !== 0) {
-        // deny: request came from a URL outside of our "sandbox"
         return callback(false);
     }
     let askForMicrophone = false;
@@ -172,11 +149,10 @@ const handlePermissionRequest = async (
                 askForCamera = true;
                 break;
             default:
-                // deny: unhandled media type
                 return callback(false);
         }
     }
-    const parentWindow = _windows.main; // if we ever allow media in non-main windows we'll also need to change this
+    const parentWindow = _windows.main;
     if (askForMicrophone) {
         const microphoneResult = await askForMediaAccess("microphone");
         if (!microphoneResult) {
@@ -205,13 +181,22 @@ const createWindow = ({
         webPreferences: {
             contextIsolation: false,
             nodeIntegration: true,
-            experimentalFeatures: true, // ✅ enables Web Serial API
+            experimentalFeatures: true, // Enables Web Serial API
         },
         ...browserWindowOptions,
     });
     const webContents = window.webContents;
 
-    webContents.session.setPermissionRequestHandler(handlePermissionRequest);
+    webContents.session.setPermissionRequestHandler(
+        (webContents, permission, callback) => {
+            if (permission === "bluetooth") {
+                log.info("Granting Bluetooth permission"); // Debug log
+                callback(true); // Grant Bluetooth permission
+            } else {
+                handlePermissionRequest(webContents, permission, callback, {}); // Fallback to existing handler
+            }
+        }
+    );
 
     webContents.on("before-input-event", (event, input) => {
         if (
@@ -256,8 +241,8 @@ const createAboutWindow = () => {
 
 const createPrivacyWindow = () => {
     const window = createWindow({
-        width: _windows.main.width * 0.8,
-        height: _windows.main.height * 0.8,
+        width: _windows.main ? _windows.main.width * 0.8 : defaultSize.width,
+        height: _windows.main ? _windows.main.height * 0.8 : defaultSize.height,
         parent: _windows.main,
         search: "route=privacy",
         title: `${packageJson.productName} Privacy Policy`,
@@ -266,14 +251,105 @@ const createPrivacyWindow = () => {
 };
 
 const createlinkAppWindow = () => {
+    log.info("Creating linkApp window"); // Debug log
     const window = createWindow({
-        width: _windows.main.width * 0.8,
-        height: _windows.main.height * 0.8,
+        width: _windows.main ? _windows.main.width * 0.8 : defaultSize.width,
+        height: _windows.main ? _windows.main.height * 0.8 : defaultSize.height,
         parent: _windows.main,
-        url : "LinkWebdist/index.html",
-        //search: "route=linkApp",
+        url: "LinkWebdist/index.html",
         title: `${packageJson.productName} linkApp`,
     });
+    const webContents = window.webContents;
+
+    // Bluetooth device selection handler
+    webContents.on("select-bluetooth-device", (event, deviceList, callback) => {
+        event.preventDefault();
+        log.info(
+            `select-bluetooth-device event triggered with ${deviceList.length} devices`
+        ); // Debug log
+        if (isDeviceSelected) {
+            log.warn("Device selection already in progress, ignoring"); // Debug log
+            return;
+        }
+
+        selectBluetoothCallback = callback;
+        log.info(
+            "Available Bluetooth devices:",
+            JSON.stringify(deviceList, null, 2)
+        );
+
+        if (!deviceWindow) {
+            deviceWindow = createBluetoothWindow();
+        } else {
+            log.info("Reusing existing deviceWindow"); // Debug log
+            deviceWindow.show(); // Ensure existing window is visible
+        }
+
+        // Send device list to the window
+        deviceWindow.webContents.send("bluetooth-device-list", deviceList);
+    });
+
+    // Bluetooth pairing handler
+    webContents.session.setBluetoothPairingHandler((details, callback) => {
+        log.info(
+            "Bluetooth pairing request:",
+            JSON.stringify(details, null, 2)
+        ); // Debug log
+        bluetoothPinCallback = callback;
+        webContents.send("bluetooth-pairing-request", details);
+    });
+
+    // Open DevTools for debugging (remove in production)
+    //webContents.openDevTools();
+
+    return window;
+};
+
+const createBluetoothWindow = () => {
+    log.info("Creating Bluetooth device selection window"); // Debug log
+    const window = createWindow({
+        width: 400,
+        height: 300,
+        parent: _windows.main,
+        modal: true,
+        //frame: false,
+        url: "LinkWebdist/devices.html", // Load devices.html for Bluetooth device selection
+    });
+
+    const fullUrl = makeFullUrl("LinkWebdist/devices.html");
+    log.info(`Loading Bluetooth window URL: ${fullUrl}`); // Debug URL
+
+    window.on("ready-to-show", () => {
+        log.info("Bluetooth window ready to show"); // Debug log
+        window.show(); // Explicitly show the window
+    });
+
+    window.on("closed", () => {
+        log.info("Bluetooth window closed"); // Debug log
+        if (!isDeviceSelected) {
+            selectBluetoothCallback?.("");
+            selectBluetoothCallback = null;
+            isDeviceSelected = false;
+        }
+        deviceWindow = null; // Clear reference
+    });
+
+    window.webContents.on(
+        "did-fail-load",
+        (event, errorCode, errorDescription) => {
+            log.error(
+                `Failed to load devices.html: ${errorCode} - ${errorDescription}`
+            ); // Debug load errors
+            dialog.showMessageBox(_windows.main, {
+                type: "error",
+                title: "Failed to Load Bluetooth Window",
+                message:
+                    "Could not load the Bluetooth device selection window.",
+                detail: errorDescription,
+            });
+        }
+    );
+
     return window;
 };
 
@@ -287,8 +363,6 @@ const createUsbWindow = () => {
         frame: false,
     });
 
-    // Filters from navigator.usb.requestDevice do not appear to be available here.
-    // Hard code to micro:bit since that is the only device that currently uses this api.
     const getIsMicroBit = (device) =>
         device.vendorId === 0x0d28 && device.productId === 0x0204;
     let deviceList = [];
@@ -347,7 +421,7 @@ const createMainWindow = () => {
     const window = createWindow({
         width: defaultSize.width,
         height: defaultSize.height,
-        title: `${packageJson.productName} ${packageJson.version}`, // something like "Scratch 3.14"
+        title: `${packageJson.productName} ${packageJson.version}`,
     });
     const webContents = window.webContents;
 
@@ -366,21 +440,16 @@ const createMainWindow = () => {
                 options.filters = [getFilterForExtension(extNameNoDot)];
             }
             const userChosenPath = dialog.showSaveDialogSync(window, options);
-            // this will be falsy if the user canceled the save
             if (userChosenPath) {
                 const userBaseName = path.basename(userChosenPath);
                 const tempPath = path.join(app.getPath("temp"), userBaseName);
 
-                // WARNING: `setSavePath` on this item is only valid during the `will-download` event. Calling the async
-                // version of `showSaveDialog` means the event will finish before we get here, so `setSavePath` will be
-                // ignored. For that reason we need to call `showSaveDialogSync` above.
                 downloadItem.setSavePath(tempPath);
 
                 downloadItem.on("done", async (doneEvent, doneState) => {
                     try {
                         if (doneState !== "completed") {
-                            // The download was canceled or interrupted. Cancel the telemetry event and delete the file.
-                            throw new Error(`save ${doneState}`); // "save cancelled" or "save interrupted"
+                            throw new Error(`save ${doneState}`);
                         }
                         await fs.move(tempPath, userChosenPath, {
                             overwrite: true,
@@ -393,17 +462,12 @@ const createMainWindow = () => {
                             webContents.send("setTitleFromSave", {
                                 title: newProjectTitle,
                             });
-
-                            // "setTitleFromSave" will set the project title but GUI has already reported the telemetry
-                            // event using the old title. This call lets the telemetry client know that the save was
-                            // actually completed and the event should be committed to the event queue with this new title.
                             telemetry.projectSaveCompleted(newProjectTitle);
                         }
                     } catch (e) {
                         if (isProjectSave) {
                             telemetry.projectSaveCanceled();
                         }
-                        // don't clean up until after the message box to allow troubleshooting / recovery
                         await dialog.showMessageBox(window, {
                             type: "error",
                             title: "Failed to save project",
@@ -433,8 +497,8 @@ const createMainWindow = () => {
             message: "Leave Scratch?",
             detail: "Any unsaved changes will be lost.",
             buttons: ["Stay", "Leave"],
-            cancelId: 0, // closing the dialog means "stay"
-            defaultId: 0, // pressing enter or space without explicitly selecting something means "stay"
+            cancelId: 0,
+            defaultId: 0,
         });
         const shouldQuit = choice === 1;
         if (shouldQuit) {
@@ -453,11 +517,9 @@ if (process.platform === "darwin") {
     const osxMenu = Menu.buildFromTemplate(MacOSMenu(app));
     Menu.setApplicationMenu(osxMenu);
 } else {
-    // disable menu for other platforms
     Menu.setApplicationMenu(null);
 }
 
-// quit application when all windows are closed
 app.on("window-all-closed", () => {
     app.quit();
 });
@@ -466,8 +528,6 @@ app.on("will-quit", () => {
     telemetry.appWillClose();
 });
 
-// work around https://github.com/MarshallOfSound/electron-devtools-installer/issues/122
-// which seems to be a result of https://github.com/electron/electron/issues/19468
 if (process.platform === "win32") {
     const appUserDataPath = app.getPath("userData");
     const devToolsExtensionsPath = path.join(
@@ -476,13 +536,12 @@ if (process.platform === "win32") {
     );
     try {
         fs.unlinkSync(devToolsExtensionsPath);
-    } catch (_) {
-        // don't complain if the file doesn't exist
-    }
+    } catch (_) {}
 }
+
 let splashWindow;
 let roboticsWindow;
-// create main BrowserWindow when electron is ready
+
 app.on("ready", () => {
     if (isDevelopment) {
         import("electron-devtools-installer").then((importedModule) => {
@@ -493,8 +552,6 @@ app.on("ready", () => {
                 devToolsExtensions.REDUX_DEVTOOLS,
             ];
             for (const extension of extensionsToInstall) {
-                // WARNING: depending on a lot of things including the version of Electron `installExtension` might
-                // return a promise that never resolves, especially if the extension is already installed.
                 installExtension(extension).then(
                     (extensionName) =>
                         log(`Installed dev extension: ${extensionName}`),
@@ -514,11 +571,8 @@ app.on("ready", () => {
     _windows.main.on("closed", () => {
         delete _windows.main;
     });
-    /*
-   
-_windows.usb = createUsbWindow();
 
-*/
+    _windows.usb = createUsbWindow();
 });
 
 ipcMain.on("open-about-window", () => {
@@ -530,10 +584,7 @@ ipcMain.on("open-about-window", () => {
 });
 
 ipcMain.on("open-splash-window", () => {
-    // const search = null;
     const search = "route=splash";
-    // const url = 'index.html';
-
     const url = "index.html";
     const fullUrl = makeFullUrl(url, search);
     splashfullUrl = fullUrl;
@@ -542,9 +593,7 @@ ipcMain.on("open-splash-window", () => {
 });
 
 ipcMain.on("go-to", (_event, mode) => {
-    // const search = null;
     let search;
-    // const url = 'index.html';
     if (mode == "G") {
         search = "route=app";
         const url = "index.html";
@@ -569,7 +618,6 @@ ipcMain.on("go-to", (_event, mode) => {
         console.log(splashfullUrl);
         splashWindow.loadURL(splashfullUrl);
     }
- 
 });
 
 ipcMain.on("open-privacy-policy-window", () => {
@@ -587,10 +635,61 @@ ipcMain.on("open-linkApp-window", () => {
         delete _windows.linkApp;
     });
 });
-// start loading initial project data before the GUI needs it so the load seems faster
+
+ipcMain.on("select-bluetooth-device", (event, deviceId) => {
+    log.info(`Received select-bluetooth-device: ${deviceId}`); // Debug log
+    if (selectBluetoothCallback && !isDeviceSelected) {
+        isDeviceSelected = true;
+        selectBluetoothCallback(deviceId);
+        selectBluetoothCallback = null;
+        if (deviceWindow) {
+            deviceWindow.close();
+            deviceWindow = null;
+        }
+        setTimeout(() => {
+            isDeviceSelected = false;
+            log.info("Reset isDeviceSelected for future scans"); // Debug log
+        }, 0);
+    } else {
+        log.warn(
+            "select-bluetooth-device ignored: no callback or selection in progress"
+        ); // Debug log
+    }
+});
+
+ipcMain.on("cancel-bluetooth-request", (event) => {
+    log.info("Received cancel-bluetooth-request"); // Debug log
+    if (selectBluetoothCallback && !isDeviceSelected) {
+        isDeviceSelected = true;
+        selectBluetoothCallback("");
+        selectBluetoothCallback = null;
+        if (deviceWindow) {
+            deviceWindow.close();
+            deviceWindow = null;
+        }
+        setTimeout(() => {
+            isDeviceSelected = false;
+            log.info("Reset isDeviceSelected after cancellation"); // Debug log
+        }, 0);
+    } else {
+        log.warn(
+            "cancel-bluetooth-request ignored: no callback or selection in progress"
+        ); // Debug log
+    }
+});
+
+ipcMain.on("bluetooth-pairing-response", (event, response) => {
+    log.info(
+        "Received bluetooth-pairing-response:",
+        JSON.stringify(response, null, 2)
+    ); // Debug log
+    if (bluetoothPinCallback) {
+        bluetoothPinCallback(response);
+    }
+});
+
 const initialProjectDataPromise = (async () => {
     if (argv._.length === 0) {
-        // no command line argument means no initial project data
         return;
     }
     if (argv._.length > 1) {
@@ -611,7 +710,6 @@ const initialProjectDataPromise = (async () => {
             detail: e.message,
         });
     }
-    // load failed: initial project data undefined
-})(); // IIFE
+})();
 
 ipcMain.handle("get-initial-project-data", () => initialProjectDataPromise);
