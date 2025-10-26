@@ -57,7 +57,7 @@ const SplashElement = () => {
                 confetti.style.height = confetti.style.width;
                 confetti.style.borderRadius = Math.random() > 0.5 ? "50%" : "0";
                 document.body.appendChild(confetti);
-                setTimeout(() => confetti.remove(), 5000);
+                setTimeout(() => confetti.remove(), 500);
             }, i * 30);
         }
 
@@ -68,7 +68,7 @@ const SplashElement = () => {
             } else {
                 console.log("go-to", mode);
             }
-        }, 1000);
+        }, 500);
     }, []);
 
     // Initialize stars
