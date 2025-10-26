@@ -265,6 +265,18 @@ const createPrivacyWindow = () => {
     return window;
 };
 
+const createlinkAppWindow = () => {
+    const window = createWindow({
+        width: _windows.main.width * 0.8,
+        height: _windows.main.height * 0.8,
+        parent: _windows.main,
+        url : "LinkWebdist/index.html",
+        //search: "route=linkApp",
+        title: `${packageJson.productName} linkApp`,
+    });
+    return window;
+};
+
 const createUsbWindow = () => {
     const window = createWindow({
         width: 400,
@@ -557,6 +569,7 @@ ipcMain.on("go-to", (_event, mode) => {
         console.log(splashfullUrl);
         splashWindow.loadURL(splashfullUrl);
     }
+ 
 });
 
 ipcMain.on("open-privacy-policy-window", () => {
@@ -567,6 +580,13 @@ ipcMain.on("open-privacy-policy-window", () => {
     });
 });
 
+ipcMain.on("open-linkApp-window", () => {
+    _windows.linkApp = createlinkAppWindow();
+    _windows.linkApp.show();
+    _windows.linkApp.on("closed", () => {
+        delete _windows.linkApp;
+    });
+});
 // start loading initial project data before the GUI needs it so the load seems faster
 const initialProjectDataPromise = (async () => {
     if (argv._.length === 0) {

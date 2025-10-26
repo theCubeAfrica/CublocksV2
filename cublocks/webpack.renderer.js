@@ -91,6 +91,10 @@ module.exports = makeConfig(
                         to: "static",
                     },
                     {
+                        from: path.join("src/renderer", "LinkWebdist"),
+                        to: "LinkWebdist",
+                    },
+                    {
                         from: "extension-worker.{js,js.map}",
                         context: getModulePath("@scratch/scratch-gui"),
                     },

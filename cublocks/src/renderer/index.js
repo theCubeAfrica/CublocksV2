@@ -34,6 +34,9 @@ switch (route) {
     case "robotics":
         routeModulePromise = import("./robotics.jsx");
         break;
+    case "linkApp":
+        routeModulePromise = import("./linkApp.jsx");
+        break;
 }
 
 routeModulePromise

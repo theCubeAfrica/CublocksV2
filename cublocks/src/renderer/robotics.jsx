@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
 
+
 import Controls from "./components/Controls";
 import Toast from "./components/Toast";
 import * as Blockly from "blockly";
@@ -31,6 +32,7 @@ Object.assign(pythonGenerator.forBlock, forBlock);
 const Robotics = () => {
     const blocklyDiv = useRef(null);
     const terminalDiv = useRef(null);
+
     const workspaceRef = useRef(null);
     const fileInputRef = useRef(null);
 

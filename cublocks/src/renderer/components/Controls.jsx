@@ -144,6 +144,9 @@ const Controls = ({
     const handleChangeMode = useCallback(() => {
         ipcRenderer?.send("go-to", "splash");
     }, []);
+    const handleLINKApp = useCallback(() => {
+        ipcRenderer?.send("open-linkApp-window");
+    }, []);
 
     const selectStyle = {
         borderRadius: "12px",
@@ -254,6 +257,17 @@ const Controls = ({
                     style={{ display: "none" }}
                     onChange={handleFileChange}
                 />
+                <button
+                    onClick={handleLINKApp}
+                    style={{
+                        marginLeft: "auto",
+                        ...selectStyle,
+                       // justifyContent: "flex-end",
+                        transition: "background-color 0.2s ease",
+                    }}
+                >
+                    LINK App
+                </button>
                 <button
                     onClick={handleChangeMode}
                     style={{
