@@ -65,6 +65,10 @@ let splashfullUrl;
 let roboticsfullUrl;
 
 const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
+    if (!browserWindow || browserWindow.isDestroyed()) {
+        log.warn("Cannot show permission denied warning: window destroyed");
+        return;
+    }
     let title;
     let message;
     switch (permissionType) {
@@ -98,7 +102,9 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
     }
     message = `${message}\n\n${instructions}`;
 
-    dialog.showMessageBox(browserWindow, { type: "warning", title, message });
+    dialog.showMessageBox(browserWindow, { type: "warning", title, message }).catch((err) => {
+        log.error(`Error showing permission denied dialog: ${err}`);
+    });
 };
 
 const makeFullUrl = (url, search = null) => {
@@ -109,7 +115,9 @@ const makeFullUrl = (url, search = null) => {
     if (search) {
         fullUrl.search = search;
     }
-    return fullUrl.toString();
+    const result = fullUrl.toString();
+    log.info(`makeFullUrl: ${result}`);
+    return result;
 };
 
 const askForMediaAccess = (mediaType) => {
@@ -125,17 +133,21 @@ const handlePermissionRequest = async (
     callback,
     details
 ) => {
-    if (webContents !== _windows.main.webContents) {
+    if (webContents !== _windows.main?.webContents || _windows.main?.isDestroyed()) {
+        log.warn("Permission request from non-main or destroyed window, denying");
         return callback(false);
     }
     if (!details.isMainFrame) {
+        log.warn("Permission request not from main frame, denying");
         return callback(false);
     }
     if (permission !== "media") {
+        log.warn(`Unsupported permission: ${permission}`);
         return callback(false);
     }
     const requiredBase = makeFullUrl("");
     if (details.requestingUrl.indexOf(requiredBase) !== 0) {
+        log.warn(`Invalid requesting URL: ${details.requestingUrl}`);
         return callback(false);
     }
     let askForMicrophone = false;
@@ -149,24 +161,32 @@ const handlePermissionRequest = async (
                 askForCamera = true;
                 break;
             default:
+                log.warn(`Unsupported media type: ${mediaType}`);
                 return callback(false);
         }
     }
     const parentWindow = _windows.main;
     if (askForMicrophone) {
-        const microphoneResult = await askForMediaAccess("microphone");
+        const microphoneResult = await askForMediaAccess("microphone").catch((err) => {
+            log.error(`Error requesting microphone access: ${err}`);
+            return false;
+        });
         if (!microphoneResult) {
             displayPermissionDeniedWarning(parentWindow, "microphone");
             return callback(false);
         }
     }
     if (askForCamera) {
-        const cameraResult = await askForMediaAccess("camera");
+        const cameraResult = await askForMediaAccess("camera").catch((err) => {
+            log.error(`Error requesting camera access: ${err}`);
+            return false;
+        });
         if (!cameraResult) {
             displayPermissionDeniedWarning(parentWindow, "camera");
             return callback(false);
         }
     }
+    log.info("Granting media permission");
     return callback(true);
 };
 
@@ -175,6 +195,7 @@ const createWindow = ({
     url = "index.html",
     ...browserWindowOptions
 }) => {
+    log.info(`Creating window with URL: ${url}, search: ${search}`);
     const window = new BrowserWindow({
         useContentSize: true,
         show: false,
@@ -190,10 +211,10 @@ const createWindow = ({
     webContents.session.setPermissionRequestHandler(
         (webContents, permission, callback) => {
             if (permission === "bluetooth") {
-                log.info("Granting Bluetooth permission"); // Debug log
-                callback(true); // Grant Bluetooth permission
+                log.info("Granting Bluetooth permission");
+                callback(true);
             } else {
-                handlePermissionRequest(webContents, permission, callback, {}); // Fallback to existing handler
+                handlePermissionRequest(webContents, permission, callback, {});
             }
         }
     );
@@ -210,19 +231,34 @@ const createWindow = ({
             !input.isComposing
         ) {
             event.preventDefault();
-            webContents.openDevTools({ mode: "detach", activate: true });
+            if (!window.isDestroyed()) {
+                webContents.openDevTools({ mode: "detach", activate: true });
+            }
         }
     });
 
     webContents.on("new-window", (event, newWindowUrl) => {
-        shell.openExternal(newWindowUrl);
+        log.info(`Opening external URL: ${newWindowUrl}`);
+        shell.openExternal(newWindowUrl).catch((err) => {
+            log.error(`Error opening external URL: ${err}`);
+        });
         event.preventDefault();
     });
 
     const fullUrl = makeFullUrl(url, search);
-    window.loadURL(fullUrl);
+    log.info(`Loading URL: ${fullUrl}`);
+    window.loadURL(fullUrl).catch((err) => {
+        log.error(`Failed to load URL ${fullUrl}: ${err}`);
+    });
     window.once("ready-to-show", () => {
-        webContents.send("ready-to-show");
+        log.info("Window ready to show");
+        if (!window.isDestroyed()) {
+            webContents.send("ready-to-show");
+        }
+    });
+
+    window.on("closed", () => {
+        log.info(`Window closed: ${url}`);
     });
 
     return window;
@@ -251,7 +287,7 @@ const createPrivacyWindow = () => {
 };
 
 const createlinkAppWindow = () => {
-    log.info("Creating linkApp window"); // Debug log
+    log.info("Creating linkApp window");
     const window = createWindow({
         width: _windows.main ? _windows.main.width * 0.8 : defaultSize.width,
         height: _windows.main ? _windows.main.height * 0.8 : defaultSize.height,
@@ -261,14 +297,13 @@ const createlinkAppWindow = () => {
     });
     const webContents = window.webContents;
 
-    // Bluetooth device selection handler
     webContents.on("select-bluetooth-device", (event, deviceList, callback) => {
         event.preventDefault();
         log.info(
             `select-bluetooth-device event triggered with ${deviceList.length} devices`
-        ); // Debug log
+        );
         if (isDeviceSelected) {
-            log.warn("Device selection already in progress, ignoring"); // Debug log
+            log.warn("Device selection already in progress, ignoring");
             return;
         }
 
@@ -281,57 +316,59 @@ const createlinkAppWindow = () => {
         if (!deviceWindow) {
             deviceWindow = createBluetoothWindow();
         } else {
-            log.info("Reusing existing deviceWindow"); // Debug log
-            deviceWindow.show(); // Ensure existing window is visible
+            log.info("Reusing existing deviceWindow");
+            if (!deviceWindow.isDestroyed()) {
+                deviceWindow.show();
+            }
         }
 
-        // Send device list to the window
-        deviceWindow.webContents.send("bluetooth-device-list", deviceList);
+        if (deviceWindow && !deviceWindow.isDestroyed()) {
+            deviceWindow.webContents.send("bluetooth-device-list", deviceList);
+        }
     });
 
-    // Bluetooth pairing handler
     webContents.session.setBluetoothPairingHandler((details, callback) => {
         log.info(
             "Bluetooth pairing request:",
             JSON.stringify(details, null, 2)
-        ); // Debug log
+        );
         bluetoothPinCallback = callback;
-        webContents.send("bluetooth-pairing-request", details);
+        if (!window.isDestroyed()) {
+            webContents.send("bluetooth-pairing-request", details);
+        }
     });
-
-    // Open DevTools for debugging (remove in production)
-    //webContents.openDevTools();
 
     return window;
 };
 
 const createBluetoothWindow = () => {
-    log.info("Creating Bluetooth device selection window"); // Debug log
+    log.info("Creating Bluetooth device selection window");
     const window = createWindow({
         width: 400,
         height: 300,
         parent: _windows.main,
         modal: true,
-        //frame: false,
-        url: "LinkWebdist/devices.html", // Load devices.html for Bluetooth device selection
+        url: "LinkWebdist/devices.html",
     });
 
     const fullUrl = makeFullUrl("LinkWebdist/devices.html");
-    log.info(`Loading Bluetooth window URL: ${fullUrl}`); // Debug URL
+    log.info(`Loading Bluetooth window URL: ${fullUrl}`);
 
     window.on("ready-to-show", () => {
-        log.info("Bluetooth window ready to show"); // Debug log
-        window.show(); // Explicitly show the window
+        log.info("Bluetooth window ready to show");
+        if (!window.isDestroyed()) {
+            window.show();
+        }
     });
 
     window.on("closed", () => {
-        log.info("Bluetooth window closed"); // Debug log
+        log.info("Bluetooth window closed");
         if (!isDeviceSelected) {
             selectBluetoothCallback?.("");
             selectBluetoothCallback = null;
             isDeviceSelected = false;
         }
-        deviceWindow = null; // Clear reference
+        deviceWindow = null;
     });
 
     window.webContents.on(
@@ -339,14 +376,17 @@ const createBluetoothWindow = () => {
         (event, errorCode, errorDescription) => {
             log.error(
                 `Failed to load devices.html: ${errorCode} - ${errorDescription}`
-            ); // Debug load errors
-            dialog.showMessageBox(_windows.main, {
-                type: "error",
-                title: "Failed to Load Bluetooth Window",
-                message:
-                    "Could not load the Bluetooth device selection window.",
-                detail: errorDescription,
-            });
+            );
+            if (_windows.main && !_windows.main.isDestroyed()) {
+                dialog.showMessageBox(_windows.main, {
+                    type: "error",
+                    title: "Failed to Load Bluetooth Window",
+                    message: "Could not load the Bluetooth device selection window.",
+                    detail: errorDescription,
+                }).catch((err) => {
+                    log.error(`Error showing Bluetooth error dialog: ${err}`);
+                });
+            }
         }
     );
 
@@ -354,6 +394,7 @@ const createBluetoothWindow = () => {
 };
 
 const createUsbWindow = () => {
+    log.info("Creating USB window");
     const window = createWindow({
         width: 400,
         height: 300,
@@ -362,50 +403,6 @@ const createUsbWindow = () => {
         modal: true,
         frame: false,
     });
-
-    const getIsMicroBit = (device) =>
-        device.vendorId === 0x0d28 && device.productId === 0x0204;
-    let deviceList = [];
-    let selectedDeviceCallback;
-
-    _windows.main.webContents.session.on(
-        "select-usb-device",
-        (event, details, callback) => {
-            deviceList = details.deviceList.filter(getIsMicroBit);
-            selectedDeviceCallback = callback;
-
-            window.webContents.send("usb-device-list", deviceList);
-            window.show();
-
-            event.preventDefault();
-        }
-    );
-
-    _windows.main.webContents.session.on(
-        "usb-device-added",
-        (_event, device) => {
-            if (!getIsMicroBit(device)) return;
-            deviceList.push(device);
-            window.webContents.send("usb-device-list", deviceList);
-        }
-    );
-
-    _windows.main.webContents.session.on(
-        "usb-device-removed",
-        (_event, device) => {
-            if (!getIsMicroBit(device)) return;
-            deviceList = deviceList.filter(
-                (existing) => existing.deviceId !== device.deviceId
-            );
-            window.webContents.send("usb-device-list", deviceList);
-        }
-    );
-
-    ipcMain.on("usb-device-selected", (_event, message) => {
-        selectedDeviceCallback(message);
-        window.hide();
-    });
-
     return window;
 };
 
@@ -454,7 +451,7 @@ const createMainWindow = () => {
                         await fs.move(tempPath, userChosenPath, {
                             overwrite: true,
                         });
-                        if (isProjectSave) {
+                        if (isProjectSave && !window.isDestroyed()) {
                             const newProjectTitle = path.basename(
                                 userChosenPath,
                                 extName
@@ -468,15 +465,21 @@ const createMainWindow = () => {
                         if (isProjectSave) {
                             telemetry.projectSaveCanceled();
                         }
-                        await dialog.showMessageBox(window, {
-                            type: "error",
-                            title: "Failed to save project",
-                            message: `Save failed:\n${userChosenPath}`,
-                            detail: e.message,
-                        });
+                        if (!window.isDestroyed()) {
+                            await dialog.showMessageBox(window, {
+                                type: "error",
+                                title: "Failed to save project",
+                                message: `Save failed:\n${userChosenPath}`,
+                                detail: e.message,
+                            }).catch((err) => {
+                                log.error(`Error showing save error dialog: ${err}`);
+                            });
+                        }
                         fs.exists(tempPath).then((exists) => {
                             if (exists) {
-                                fs.unlink(tempPath);
+                                fs.unlink(tempPath).catch((err) => {
+                                    log.error(`Error unlinking temp file: ${err}`);
+                                });
                             }
                         });
                     }
@@ -490,7 +493,15 @@ const createMainWindow = () => {
         }
     );
 
-    webContents.on("will-prevent-unload", (ev) => {
+    // Add flag to prevent multiple close attempts
+    let isClosing = false;
+    window.on("close", (event) => {
+        if (isClosing || window.isDestroyed()) {
+            log.info("Close already in progress or window destroyed, ignoring");
+            return;
+        }
+        isClosing = true;
+        log.info("Main window close requested");
         const choice = dialog.showMessageBoxSync(window, {
             title: packageJson.productName,
             type: "question",
@@ -500,14 +511,36 @@ const createMainWindow = () => {
             cancelId: 0,
             defaultId: 0,
         });
-        const shouldQuit = choice === 1;
-        if (shouldQuit) {
-            ev.preventDefault();
+        if (choice === 0) {
+            log.info("User chose to stay, preventing close");
+            event.preventDefault();
+            isClosing = false;
+        } else {
+            log.info("User chose to leave, allowing close");
+            window.destroy();
+            isClosing = false;
         }
     });
 
     window.once("ready-to-show", () => {
-        window.show();
+        log.info("Main window ready to show");
+        if (!window.isDestroyed()) {
+            window.show();
+        }
+    });
+
+    window.on("closed", () => {
+        log.info("Main window closed");
+        // Clear IPC listeners to prevent late calls
+        ipcMain.removeAllListeners("open-splash-window");
+        ipcMain.removeAllListeners("go-to");
+        ipcMain.removeAllListeners("open-about-window");
+        ipcMain.removeAllListeners("open-privacy-policy-window");
+        ipcMain.removeAllListeners("open-linkApp-window");
+        ipcMain.removeAllListeners("select-bluetooth-device");
+        ipcMain.removeAllListeners("cancel-bluetooth-request");
+        ipcMain.removeAllListeners("bluetooth-pairing-response");
+        ipcMain.removeAllListeners("usb-device-selected");
     });
 
     return window;
@@ -521,10 +554,35 @@ if (process.platform === "darwin") {
 }
 
 app.on("window-all-closed", () => {
+    log.info(`All windows closed, quitting app. Open windows: ${BrowserWindow.getAllWindows().length}`);
+    // Log remaining windows
+    BrowserWindow.getAllWindows().forEach((win) => {
+        log.info(`Remaining window: ${win.webContents.getURL()}`);
+    });
+    // Destroy all windows explicitly
+    Object.keys(_windows).forEach((key) => {
+        if (_windows[key] && !_windows[key].isDestroyed()) {
+            log.info(`Destroying window: ${key}`);
+            _windows[key].destroy();
+            delete _windows[key];
+        }
+    });
+    if (deviceWindow && !deviceWindow.isDestroyed()) {
+        log.info("Destroying Bluetooth device window");
+        deviceWindow.destroy();
+        deviceWindow = null;
+    }
+    if (usbWindow && !usbWindow.isDestroyed()) {
+        log.info("Destroying USB window");
+        usbWindow.destroy();
+        usbWindow = null;
+    }
+    log.info(`Final open windows count: ${BrowserWindow.getAllWindows().length}`);
     app.quit();
 });
 
 app.on("will-quit", () => {
+    log.info("App will quit");
     telemetry.appWillClose();
 });
 
@@ -539,10 +597,15 @@ if (process.platform === "win32") {
     } catch (_) {}
 }
 
-let splashWindow;
-let roboticsWindow;
+// USB-related globals for lazy loading
+let usbWindow = null;
+const getIsMicroBit = (device) =>
+    device.vendorId === 0x0d28 && device.productId === 0x0204;
+let deviceList = [];
+let selectedDeviceCallback;
 
 app.on("ready", () => {
+    log.info("App ready, creating main window");
     if (isDevelopment) {
         import("electron-devtools-installer").then((importedModule) => {
             const { default: installExtension, ...devToolsExtensions } =
@@ -561,120 +624,214 @@ app.on("ready", () => {
                         )
                 );
             }
+        }).catch((err) => {
+            log.error(`Failed to load electron-devtools-installer: ${err}`);
         });
     }
 
     _windows.main = createMainWindow();
-    splashWindow = _windows.main;
-    roboticsWindow = _windows.main;
-    registerIPCHandlers(splashWindow, roboticsWindow, ipcMain, app, dialog);
+    try {
+        registerIPCHandlers(_windows.main, _windows.main, ipcMain, app, dialog);
+    } catch (err) {
+        log.error(`Error in registerIPCHandlers: ${err}`);
+    }
     _windows.main.on("closed", () => {
+        log.info("Main window closed");
         delete _windows.main;
     });
 
-    _windows.usb = createUsbWindow();
+    // USB event listeners (lazy creation)
+    _windows.main.webContents.session.on(
+        "select-usb-device",
+        (event, details, callback) => {
+            event.preventDefault();
+            log.info(`select-usb-device event triggered with ${details.deviceList.length} devices`);
+            deviceList = details.deviceList.filter(getIsMicroBit);
+            selectedDeviceCallback = callback;
+
+            if (!usbWindow) {
+                usbWindow = createUsbWindow();
+
+                usbWindow.on("closed", () => {
+                    log.info("USB window closed");
+                    if (selectedDeviceCallback) {
+                        selectedDeviceCallback(null);
+                        selectedDeviceCallback = null;
+                    }
+                    usbWindow = null;
+                });
+            }
+
+            if (!usbWindow.isDestroyed()) {
+                usbWindow.webContents.send("usb-device-list", deviceList);
+                usbWindow.show();
+            }
+        }
+    );
+
+    _windows.main.webContents.session.on(
+        "usb-device-added",
+        (_event, device) => {
+            if (!getIsMicroBit(device)) return;
+            log.info(`USB device added: ${device.deviceName}`);
+            deviceList.push(device);
+            if (usbWindow && !usbWindow.isDestroyed()) {
+                usbWindow.webContents.send("usb-device-list", deviceList);
+            }
+        }
+    );
+
+    _windows.main.webContents.session.on(
+        "usb-device-removed",
+        (_event, device) => {
+            if (!getIsMicroBit(device)) return;
+            log.info(`USB device removed: ${device.deviceName}`);
+            deviceList = deviceList.filter(
+                (existing) => existing.deviceId !== device.deviceId
+            );
+            if (usbWindow && !usbWindow.isDestroyed()) {
+                usbWindow.webContents.send("usb-device-list", deviceList);
+            }
+        }
+    );
 });
 
 ipcMain.on("open-about-window", () => {
+    if (!_windows.main || _windows.main.isDestroyed()) {
+        log.warn("Main window destroyed, cannot open about window");
+        return;
+    }
+    log.info("Opening about window");
     _windows.about = createAboutWindow();
     _windows.about.show();
     _windows.about.on("closed", () => {
+        log.info("About window closed");
         delete _windows.about;
     });
 });
 
 ipcMain.on("open-splash-window", () => {
+    if (!_windows.main || _windows.main.isDestroyed()) {
+        log.warn("Main window not defined or destroyed, cannot open splash");
+        return;
+    }
+    log.info("Opening splash window");
     const search = "route=splash";
     const url = "index.html";
     const fullUrl = makeFullUrl(url, search);
     splashfullUrl = fullUrl;
-    console.log(splashfullUrl);
-    splashWindow.loadURL(splashfullUrl);
+    log.info(`Navigating to splash URL: ${splashfullUrl}`);
+    _windows.main.loadURL(splashfullUrl).catch((err) => {
+        log.error(`Failed to load splash URL: ${err}`);
+    });
 });
 
 ipcMain.on("go-to", (_event, mode) => {
+    if (!_windows.main || _windows.main.isDestroyed()) {
+        log.warn("Main window not defined or destroyed, cannot navigate");
+        return;
+    }
+    log.info(`Navigating to mode: ${mode}`);
     let search;
-    if (mode == "G") {
+    if (mode === "G") {
         search = "route=app";
         const url = "index.html";
         const fullUrl = makeFullUrl(url, search);
         splashfullUrl = fullUrl;
-        console.log(splashfullUrl);
-        splashWindow.loadURL(splashfullUrl);
+        log.info(`Navigating to app URL: ${splashfullUrl}`);
+        _windows.main.loadURL(splashfullUrl).catch((err) => {
+            log.error(`Failed to load app URL: ${err}`);
+        });
     }
-    if (mode == "P") {
+    if (mode === "P") {
         search = "route=robotics";
         const url = "index.html";
         const fullUrl = makeFullUrl(url, search);
         roboticsfullUrl = fullUrl;
-        console.log(roboticsfullUrl);
-        roboticsWindow.loadURL(roboticsfullUrl);
+        log.info(`Navigating to robotics URL: ${roboticsfullUrl}`);
+        _windows.main.loadURL(roboticsfullUrl).catch((err) => {
+            log.error(`Failed to load robotics URL: ${err}`);
+        });
     }
-    if (mode == "splash") {
+    if (mode === "splash") {
         search = "route=splash";
         const url = "index.html";
         const fullUrl = makeFullUrl(url, search);
         splashfullUrl = fullUrl;
-        console.log(splashfullUrl);
-        splashWindow.loadURL(splashfullUrl);
+        log.info(`Navigating to splash URL: ${splashfullUrl}`);
+        _windows.main.loadURL(splashfullUrl).catch((err) => {
+            log.error(`Failed to load splash URL: ${err}`);
+        });
     }
 });
 
 ipcMain.on("open-privacy-policy-window", () => {
+    if (!_windows.main || _windows.main.isDestroyed()) {
+        log.warn("Main window destroyed, cannot open privacy policy window");
+        return;
+    }
+    log.info("Opening privacy policy window");
     _windows.privacy = createPrivacyWindow();
     _windows.privacy.show();
     _windows.privacy.on("closed", () => {
+        log.info("Privacy window closed");
         delete _windows.privacy;
     });
 });
 
 ipcMain.on("open-linkApp-window", () => {
+    if (!_windows.main || _windows.main.isDestroyed()) {
+        log.warn("Main window destroyed, cannot open linkApp window");
+        return;
+    }
+    log.info("Opening linkApp window");
     _windows.linkApp = createlinkAppWindow();
     _windows.linkApp.show();
     _windows.linkApp.on("closed", () => {
+        log.info("linkApp window closed");
         delete _windows.linkApp;
     });
 });
 
 ipcMain.on("select-bluetooth-device", (event, deviceId) => {
-    log.info(`Received select-bluetooth-device: ${deviceId}`); // Debug log
+    log.info(`Received select-bluetooth-device: ${deviceId}`);
     if (selectBluetoothCallback && !isDeviceSelected) {
         isDeviceSelected = true;
         selectBluetoothCallback(deviceId);
         selectBluetoothCallback = null;
-        if (deviceWindow) {
+        if (deviceWindow && !deviceWindow.isDestroyed()) {
             deviceWindow.close();
             deviceWindow = null;
         }
         setTimeout(() => {
             isDeviceSelected = false;
-            log.info("Reset isDeviceSelected for future scans"); // Debug log
+            log.info("Reset isDeviceSelected for future scans");
         }, 0);
     } else {
         log.warn(
             "select-bluetooth-device ignored: no callback or selection in progress"
-        ); // Debug log
+        );
     }
 });
 
 ipcMain.on("cancel-bluetooth-request", (event) => {
-    log.info("Received cancel-bluetooth-request"); // Debug log
+    log.info("Received cancel-bluetooth-request");
     if (selectBluetoothCallback && !isDeviceSelected) {
         isDeviceSelected = true;
         selectBluetoothCallback("");
         selectBluetoothCallback = null;
-        if (deviceWindow) {
+        if (deviceWindow && !deviceWindow.isDestroyed()) {
             deviceWindow.close();
             deviceWindow = null;
         }
         setTimeout(() => {
             isDeviceSelected = false;
-            log.info("Reset isDeviceSelected after cancellation"); // Debug log
+            log.info("Reset isDeviceSelected after cancellation");
         }, 0);
     } else {
         log.warn(
             "cancel-bluetooth-request ignored: no callback or selection in progress"
-        ); // Debug log
+        );
     }
 });
 
@@ -682,9 +839,22 @@ ipcMain.on("bluetooth-pairing-response", (event, response) => {
     log.info(
         "Received bluetooth-pairing-response:",
         JSON.stringify(response, null, 2)
-    ); // Debug log
+    );
     if (bluetoothPinCallback) {
         bluetoothPinCallback(response);
+    }
+});
+
+ipcMain.on("usb-device-selected", (_event, message) => {
+    log.info(`Received usb-device-selected: ${message}`);
+    if (selectedDeviceCallback) {
+        selectedDeviceCallback(message);
+        selectedDeviceCallback = null;
+    }
+    if (usbWindow && !usbWindow.isDestroyed()) {
+        log.info("Destroying USB window after selection");
+        usbWindow.destroy();
+        usbWindow = null;
     }
 });
 
@@ -703,12 +873,16 @@ const initialProjectDataPromise = (async () => {
         return projectData;
     } catch (e) {
         log.error(`Error loading project data: ${e}`);
-        dialog.showMessageBox(_windows.main, {
-            type: "error",
-            title: "Failed to load project",
-            message: `Could not load project from file:\n${projectPath}`,
-            detail: e.message,
-        });
+        if (_windows.main && !_windows.main.isDestroyed()) {
+            dialog.showMessageBox(_windows.main, {
+                type: "error",
+                title: "Failed to load project",
+                message: `Could not load project from file:\n${projectPath}`,
+                detail: e.message,
+            }).catch((err) => {
+                log.error(`Error showing project load error dialog: ${err}`);
+            });
+        }
     }
 })();
 
