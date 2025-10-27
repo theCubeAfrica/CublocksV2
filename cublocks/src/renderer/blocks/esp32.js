@@ -51,50 +51,6 @@ Blockly.Blocks["digital_write"] = {
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
 };
-// Blockly.Blocks['LED_blinking'] = {
-//     init: function () {
-//         this.appendDummyInput()
-//             .appendField("Blink LED on pin")
-//             .appendField(
-//                 new Blockly.FieldDropdown([
-//                     ["IO0", "0"],
-//                     ["IO2", "2"],
-//                     ["IO4", "4"],
-//                     ["IO5", "5"],
-//                     ["IO12", "12"],
-//                     ["IO13", "13"],
-//                     ["IO14", "14"],
-//                     ["IO15", "15"],
-//                     ["IO17", "17"],
-//                     ["IO18", "18"],
-//                     ["IO19", "19"],
-//                     ["IO21", "21"],
-//                     ["IO22", "22"],
-//                     ["IO23", "23"],
-//                     ["IO25", "25"],
-//                     ["IO26", "26"],
-//                     ["IO27", "27"],
-//                     ["IO32", "32"],
-//                     ["IO33", "33"]
-//                 ]),
-//                 "pin"
-//             );
-//         this.appendDummyInput()
-//             .appendField("for")
-//             .appendField(new Blockly.FieldNumber(10000, 0, undefined, 1), "BLINKING_DURATION")
-//             .appendField("ms");
-//         this.appendDummyInput()
-//             .appendField("with interval")
-//             .appendField(new Blockly.FieldNumber(500, 0, undefined, 1), "BLINKING_INTERVAL")
-//             .appendField("ms");
-//         this.setInputsInline(true);
-//         this.setPreviousStatement(true, null);
-//         this.setNextStatement(true, null);
-//         this.setColour(195);
-//         this.setTooltip("Blinks an LED on the selected ESP32 pin for a given duration with the specified ON/OFF interval.");
-//         this.setHelpUrl("https://www.arduino.cc/reference/en/");
-//     }
-// };
 Blockly.Blocks['analog_write'] = {
   init: function() {
     this.appendDummyInput()
@@ -180,3 +136,43 @@ Blockly.Blocks['analog_read'] = {
     this.setHelpUrl("");
   }
 };
+
+Blockly.Blocks['set_led_pin'] = {
+  init: function() {
+    this.appendDummyInput()
+      .appendField("use LED on pin")
+      .appendField(new Blockly.FieldDropdown([
+        ["IO2", "2"],
+        ["IO4", "4"],
+        ["IO5", "5"],
+        ["IO12", "12"],
+        ["IO13", "13"],
+        ["IO14", "14"],
+        ["IO15", "15"]
+      ]), "PIN");
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(195);
+    this.setTooltip("Choose which pin the LED is connected to");
+  }
+};
+
+Blockly.Blocks['led_on'] = {
+  init: function() {
+    this.appendDummyInput().appendField("turn LED ON");
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(60);
+  }
+};
+
+
+Blockly.Blocks['led_off'] = {
+  init: function() {
+    this.appendDummyInput().appendField("turn LED OFF");
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(0);
+  }
+};
+

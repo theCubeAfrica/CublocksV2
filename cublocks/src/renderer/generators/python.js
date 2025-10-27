@@ -33,66 +33,63 @@ forBlock["digital_write"] = function (block, generator) {
 };
 
 forBlock["analog_write"] = function (block, generator) {
-    const pin = block.getFieldValue("PIN");
-    const pwmValue = block.getFieldValue("PWM");
+  const pin = block.getFieldValue("PIN");
+  const value_num = block.getFieldValue("PWM");
 
-    generator.definitions_["Pin"] = "from machine import Pin, PWM";
-    generator.definitions_["pwm_" + pin] = `pwm${pin} = PWM(Pin(${pin}))`;
+  // Ensure 'machine' module is imported.
+  generator.definitions_["Pin"] = "from machine import Pin";
 
-    const code = `pwm${pin}.duty(${pwmValue})\n`;
-    return code;
+  // Set pin mode in setup (if not already set).
+  generator.definitions_["setup_pwm_" + pin] =
+    "pwm" + pin + " = Pin(" + pin + ", Pin.PWM)";
+
+  // Set the PWM duty cycle.
+  const code = "pwm" + pin + ".duty(" + value_num + ")\n";
+  return code;
 };
 
-// forBlock['LED_blinking'] = function(block, generator) {
-//   const pin = block.getFieldValue('pin');
-//   const number_blinking_duration = block.getFieldValue('BLINKING_DURATION');
-//   const number_blinking_interval = block.getFieldValue('BLINKING_INTERVAL');
+forBlock["digital_read"] = function (block,generator) {
+  var dropdown_pin = block.getFieldValue("pin");
 
-//   // Add imports to definitions
-//   generator.definitions_['Pin'] = "from machine import Pin\n";
-//   generator.definitions_['import_time'] = "import time\n";
+  // Ensure 'machine' module is imported.
+  generator.definitions_["import_pin"] = "from machi`ne import Pin";
+  // Set pin mode in setup (if not already set).
+  generator.definitions_["setup_input_" + dropdown_pin] =
+    "pin" + dropdown_pin + " = Pin(" + dropdown_pin + ", Pin.IN)";
 
-//   // Assemble MicroPython code with proper indentation
-//   const code = `
-// led = Pin(${pin}, Pin.OUT)
-// start_time = time.ticks_ms()
-// while time.ticks_diff(time.ticks_ms(), start_time) < ${number_blinking_duration}:
-//     led.on()
-//     time.sleep_ms(${number_blinking_interval})
-//     led.off()
-//     time.sleep_ms(${number_blinking_interval})
-// led.off()
-// while True:
-//     pass
-// `;
-//   return code;
-// };
-
-forBlock["digital_read"] = function (block, generator) {
-    const pin = block.getFieldValue("pin");
-    generator.definitions_["Pin"] = "from machine import Pin";
-    generator.definitions_["pin_" + pin] = `pin${pin} = Pin(${pin}, Pin.IN)`;
-    const code = `pin${pin}.value()`;
-    return [code, generator.ORDER_ATOMIC];
+  // Generate code to read the pin state.
+  const code = "pin" + dropdown_pin + ".value()";
+  return [code, Order.ATOMIC];
 };
 
 forBlock["analog_read"] = function (block, generator) {
-    const pin = block.getFieldValue("PIN");
+  const pin = block.getFieldValue("PIN");
 
-    // Import ADC and Pin modules once
-    generator.definitions_["Pin"] = "from machine import Pin, ADC";
+  // Ensure 'machine' module is imported.
+  generator.definitions_["Pin"] = "from machine import Pin";
 
-    // Initialize ADC for this pin only once
-    if (!generator.definitions_["adc_" + pin]) {
-        generator.definitions_[
-            "adc_" + pin
-        ] = `adc${pin} = ADC(Pin(${pin}))\nadc${pin}.width(ADC.WIDTH_12BIT)\nadc${pin}.atten(ADC.ATTN_11DB)`;
-        // 12-bit width, full-range voltage (0-3.6V on ESP32)
-    }
+  // Set pin mode for ADC in setup (if not already set).
+  generator.definitions_["setup_adc_" + pin] =
+    "adc" + pin + " = Pin(" + pin + ", Pin.ADC)";
 
-    // Generate code that reads the analog value
-    const code = `adc${pin}.read()`;
-    return [code, generator.ORDER_ATOMIC]; // Return as an output value
+  // Generate code to read the analog value.
+  const code = "adc" + pin + ".read()"; // Read the analog value
+  return [code, Order.ATOMIC];
+};
+
+forBlock['set_led_pin'] = function(block, generator) {
+  const pin = block.getFieldValue('PIN');
+  generator.definitions_['import_machine_pin'] = "from machine import Pin";
+  const code = `led = Pin(${pin}, Pin.OUT)\n`;
+  return code;
+};
+
+forBlock['led_on'] = function(block, generator) {
+  return 'led.on()\n';
+};
+
+forBlock['led_off'] = function(block, generator) {
+  return 'led.off()\n';
 };
 
 //.............................ESP32 End .....................................................
