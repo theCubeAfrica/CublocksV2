@@ -46,7 +46,7 @@ Blockly.Blocks["digital_write"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(195);
+        this.setColour('#3fdae5');
         this.setTooltip("set digital pin as output, and give its state");
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
@@ -76,7 +76,7 @@ Blockly.Blocks['analog_write'] = {
     this.setNextStatement(true, null);
     this.setTooltip('Analog Write');
     this.setHelpUrl('');
-    this.setColour(195);
+    this.setColour('#3fdae5');
   }
 };
 Blockly.Blocks['digital_read'] = {
@@ -105,7 +105,7 @@ Blockly.Blocks['digital_read'] = {
           ['IO33', '33']
         ]), 'pin');
     this.setOutput(true, 'Number');
-    this.setColour(195);
+    this.setColour('#3fdae5');
     this.setTooltip('Read the state of a digital pin (0 or 1)');
     this.setHelpUrl('');
   }
@@ -132,7 +132,7 @@ Blockly.Blocks['analog_read'] = {
         ]), 'PIN');
     this.setOutput(true, 'Number');
     this.setTooltip("Read the state of an analog pin");
-    this.setColour(195);
+    this.setColour('#3fdae5');
     this.setHelpUrl("");
   }
 };
@@ -152,7 +152,7 @@ Blockly.Blocks['set_led_pin'] = {
       ]), "PIN");
     this.setPreviousStatement(true, null);
     this.setNextStatement(true, null);
-    this.setColour(195);
+    this.setColour('#3fdae5');
     this.setTooltip("Choose which pin the LED is connected to");
   }
 };
@@ -162,17 +162,16 @@ Blockly.Blocks['led_on'] = {
     this.appendDummyInput().appendField("turn LED ON");
     this.setPreviousStatement(true, null);
     this.setNextStatement(true, null);
-    this.setColour(60);
+    this.setColour('#3fdae5');
   }
 };
-
 
 Blockly.Blocks['led_off'] = {
   init: function() {
     this.appendDummyInput().appendField("turn LED OFF");
     this.setPreviousStatement(true, null);
     this.setNextStatement(true, null);
-    this.setColour(0);
+    this.setColour('#3fdae5');
   }
 };
 

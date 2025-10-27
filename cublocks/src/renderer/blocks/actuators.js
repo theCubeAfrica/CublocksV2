@@ -110,7 +110,7 @@ Blockly.Blocks["motor_connect"] = {
         this.setNextStatement(true, null);
         this.setTooltip("Motor Control Initializing");
         this.setHelpUrl("https://www.thecubeafrica.com/contact");
-        this.setColour(315);
+        this.setColour('#ff9800');
     },
 };
 
@@ -153,7 +153,7 @@ Blockly.Blocks["run_motor"] = {
         this.setNextStatement(true, null);
         this.setTooltip("Make your robot zoom! 🏎💨");
         this.setHelpUrl("");
-        this.setColour(315);
+        this.setColour('#ff9800');
     },
 };
 
@@ -188,7 +188,7 @@ Blockly.Blocks["stop_motor"] = {
         this.setNextStatement(true, null);
         this.setTooltip("Hit the brakes! 🚫⚡");
         this.setHelpUrl("");
-        this.setColour(315);
+        this.setColour('#ff9800');
     },
 };
 
@@ -237,7 +237,7 @@ Blockly.Blocks["setting_our_servo"] = {
         this.setNextStatement(true, null);
         this.setTooltip("Make the robot wave! 👋 0-180°");
         this.setHelpUrl("");
-        this.setColour(315);
+        this.setColour('#ff9800');
     },
 };
 
