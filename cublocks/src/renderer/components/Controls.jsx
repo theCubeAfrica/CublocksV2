@@ -261,9 +261,8 @@ const Controls = ({
                     onClick={handleLINKApp}
                     style={{
                         marginLeft: "auto",
-                        backgroundColor:"#0d026e",
                         ...selectStyle,
-                       // justifyContent: "flex-end",
+                        // justifyContent: "flex-end",
                         transition: "background-color 0.2s ease",
                     }}
                 >
