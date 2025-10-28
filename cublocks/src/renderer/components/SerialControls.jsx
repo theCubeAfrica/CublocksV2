@@ -56,22 +56,7 @@ const SerialControls = ({
                 <img src="/icons8-play-button-48.png" alt="Run" style={{width: 18, height:18}} />
                 {isRunning ? "Running..." : "Run"}
             </button>
-            <button
-                onClick={handleUpload}
-                disabled={isUploading || !isConnected || isOperationRunning}
-                style={{
-                    ...selectStyle,
-                    margin: 5,
-                    backgroundColor: "#652FB5",
-                    opacity: isUploading || !isConnected || isOperationRunning ? 0.5 : 1,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                }}
-            >
-                <img src="/icons8-upload-to-cloud-48.png" alt="Upload" style={{width: 18, height:18}} />
-                {isUploading ? "Uploading..." : "Upload"}
-            </button>
+            
             <button
                 onClick={handleStop}
                 disabled={isStopping || !isConnected}
@@ -87,6 +72,22 @@ const SerialControls = ({
             >
                 <img src="/icons8-stop-button-48.png" alt="Stop" style={{width: 18, height:18}} />
                 {isStopping ? "Stopping..." : "Stop"}
+            </button>
+            <button
+                onClick={handleUpload}
+                disabled={isUploading || !isConnected || isOperationRunning}
+                style={{
+                    ...selectStyle,
+                    margin: 5,
+                    backgroundColor: "#652FB5",
+                    opacity: isUploading || !isConnected || isOperationRunning ? 0.5 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                }}
+            >
+                <img src="/icons8-upload-to-cloud-48.png" alt="Upload" style={{width: 18, height:18}} />
+                {isUploading ? "Uploading..." : "Upload"}
             </button>
             <button
                 onClick={handleReset}
