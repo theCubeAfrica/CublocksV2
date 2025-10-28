@@ -58,7 +58,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #3fdae5; /* accent */
+    background-color: #066066; /* accent */
 }
 
 .control-icon {
@@ -68,7 +68,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #230edf;
+    background-color: #FFAB19;
 }
 .operator-icon {
     /*background-image: url('path/to/your/icon.png');*/
@@ -77,7 +77,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #7a3ff0;
+    background-color: #1fef10;
 }
 
 .function-icon {
@@ -87,7 +87,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #d99012;
+    background-color: #ef1065;
 }
 
 .variable-icon {
@@ -107,7 +107,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #2ecc71;
+    background-color: #1083efd3;
 }
 
 .comms-icon {
@@ -127,7 +127,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #ff9800;
+    background-color: #b303a4;
 }
 .link-icon {
     /*background-image: url('path/to/your/icon.png');*/
@@ -136,7 +136,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #1c92f8;
+    background-color: #0d026e;
 }
 .my-custom-icon {
     /*background-image: url('path/to/your/icon.png');*/
