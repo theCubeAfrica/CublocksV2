@@ -52,7 +52,7 @@ export class ToolboxCategory
    * The default colour of the category. This is used as the background colour
    * of the category when it is selected.
    */
-  static defaultBackgroundColour = '#57e';
+  static defaultBackgroundColour = '#ffc0cb';
 
   // TODO(b/109816955): remove '!', see go/strict-prop-init-fix.
   override toolboxItemDef_!: CategoryInfo;

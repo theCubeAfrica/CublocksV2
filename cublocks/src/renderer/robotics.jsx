@@ -174,7 +174,7 @@ const Robotics = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
-                renderer: "thrasos",
+                renderer: "liah",
             });
             window.workspaceRef = workspaceRef.current;
             window.updateCodeFromBlockly = updateCodeFromBlockly;

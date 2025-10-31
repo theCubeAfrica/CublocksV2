@@ -28,7 +28,7 @@ Blockly.Blocks["touch_sensor"] = {
                 "pin"
             );
         this.setOutput(true, "Number");
-        this.setColour(255);
+        this.setColour(208);
         this.setTooltip("");
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
@@ -93,7 +93,7 @@ Blockly.Blocks["ultrasonic"] = {
             );
         this.setInputsInline(true);
         this.setOutput(true, "Number");
-        this.setColour(230);
+        this.setColour('#1083efd3');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -141,7 +141,7 @@ Blockly.Blocks["digital_sensor"] = {
             );
         this.setInputsInline(true);
         this.setOutput(true, ["Boolean", "Number"]);
-        this.setColour(230);
+        this.setColour(208);
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -179,7 +179,7 @@ Blockly.Blocks["analog_sensor"] = {
             );
         this.setInputsInline(true);
         this.setOutput(true, "Number");
-        this.setColour(230);
+        this.setColour(10);
         this.setTooltip("");
         this.setHelpUrl("");
     },

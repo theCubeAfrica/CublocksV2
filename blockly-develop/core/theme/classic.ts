@@ -11,7 +11,7 @@ import {Theme} from '../theme.js';
 const defaultBlockStyles = {
   'colour_blocks': {'colourPrimary': '20'},
   'list_blocks': {'colourPrimary': '260'},
-  'logic_blocks': {'colourPrimary': '210'},
+  'logic_blocks': {'colourPrimary': '10'},
   'loop_blocks': {'colourPrimary': '120'},
   'math_blocks': {'colourPrimary': '230'},
   'procedure_blocks': {'colourPrimary': '290'},
@@ -24,7 +24,7 @@ const defaultBlockStyles = {
 const categoryStyles = {
   'colour_category': {'colour': '20'},
   'list_category': {'colour': '260'},
-  'logic_category': {'colour': '210'},
+  'logic_category': {'colour': '10'},
   'loop_category': {'colour': '120'},
   'math_category': {'colour': '230'},
   'procedure_category': {'colour': '290'},

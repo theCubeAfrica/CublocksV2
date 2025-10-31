@@ -14,7 +14,7 @@
 import type {BlocklyOptions} from './blockly_options.js';
 import * as registry from './registry.js';
 import {Theme} from './theme.js';
-import {Classic} from './theme/classic.js';
+import {Liah} from './theme/liah.js';
 import * as idGenerator from './utils/idgenerator.js';
 import type {Metrics} from './utils/metrics.js';
 import * as toolbox from './utils/toolbox.js';
@@ -321,14 +321,14 @@ export class Options {
   }
 
   /**
-   * Parse the user-specified theme options, using the classic theme as a
+   * Parse the user-specified theme options, using the Liah theme as a
    * default. https://developers.google.com/blockly/guides/configure/web/themes
    *
    * @param options Dictionary of options.
    * @returns A Blockly Theme.
    */
   private static parseThemeOptions(options: BlocklyOptions): Theme {
-    const theme = options['theme'] || Classic;
+    const theme = options['theme'] || Liah;
     if (typeof theme === 'string') {
       return registry.getObject(registry.Type.THEME, theme) as Theme;
     } else if (theme instanceof Theme) {

@@ -68,7 +68,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #FFAB19;
+    background-color: #ffab19;
 }
 .operator-icon {
     /*background-image: url('path/to/your/icon.png');*/
@@ -97,7 +97,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #9aa0a6;
+    background-color: #ff8c1a;
 }
 
 .sensors-icon {
@@ -136,7 +136,7 @@ html {
     width: 24px; /* Set the desired width */
     height: 24px; /* Set the desired height */
     border-radius: 50%; /* Create a circle */
-    background-color: #0d026e;
+    background-color: #574f9f;
 }
 .my-custom-icon {
     /*background-image: url('path/to/your/icon.png');*/

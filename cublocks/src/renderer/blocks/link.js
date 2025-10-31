@@ -94,7 +94,7 @@ Blockly.Blocks["send_to_terminal"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setColour(240);
         this.setTooltip("Send text or numbers to the terminal");
         this.setHelpUrl("");
     },
@@ -108,7 +108,7 @@ Blockly.Blocks["terminal_input_equals"] = {
             .appendField(new Blockly.FieldTextInput("Hello"), "INPUT_VALUE");
 
         this.setOutput(true, "Boolean");
-        this.setColour(230);
+        this.setColour(240);
         this.setTooltip("Check if terminal input matches the specified value");
     },
 };
@@ -118,7 +118,7 @@ Blockly.Blocks["get_data_from_terminal"] = {
     init: function () {
         this.appendDummyInput().appendField("Get data from terminal");
         this.setOutput(true, null);
-        this.setColour(230);
+        this.setColour(240);
         this.setTooltip("Read a data from terminal input");
         this.setHelpUrl("");
     },

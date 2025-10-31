@@ -8,5 +8,6 @@
 
 import {Classic} from './classic.js';
 import {Zelos} from './zelos.js';
+import {Liah} from './liah.js';
 
-export {Classic, Zelos};
+export {Liah,Classic, Zelos};
