@@ -270,7 +270,7 @@ const createlinkAppWindow = () => {
         width: _windows.main.width * 0.8,
         height: _windows.main.height * 0.8,
         parent: _windows.main,
-        url : "LinkWebdist/index.html",
+        url: "LinkWebdist/index.html",
         //search: "route=linkApp",
         title: `${packageJson.productName} linkApp`,
     });
@@ -430,7 +430,7 @@ const createMainWindow = () => {
         const choice = dialog.showMessageBoxSync(window, {
             title: packageJson.productName,
             type: "question",
-            message: "Leave Scratch?",
+            message: "Leave Cublocks?",
             detail: "Any unsaved changes will be lost.",
             buttons: ["Stay", "Leave"],
             cancelId: 0, // closing the dialog means "stay"
@@ -569,7 +569,6 @@ ipcMain.on("go-to", (_event, mode) => {
         console.log(splashfullUrl);
         splashWindow.loadURL(splashfullUrl);
     }
- 
 });
 
 ipcMain.on("open-privacy-policy-window", () => {

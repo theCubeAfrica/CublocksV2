@@ -102,9 +102,11 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
     }
     message = `${message}\n\n${instructions}`;
 
-    dialog.showMessageBox(browserWindow, { type: "warning", title, message }).catch((err) => {
-        log.error(`Error showing permission denied dialog: ${err}`);
-    });
+    dialog
+        .showMessageBox(browserWindow, { type: "warning", title, message })
+        .catch((err) => {
+            log.error(`Error showing permission denied dialog: ${err}`);
+        });
 };
 
 const makeFullUrl = (url, search = null) => {
@@ -133,8 +135,13 @@ const handlePermissionRequest = async (
     callback,
     details
 ) => {
-    if (webContents !== _windows.main?.webContents || _windows.main?.isDestroyed()) {
-        log.warn("Permission request from non-main or destroyed window, denying");
+    if (
+        webContents !== _windows.main?.webContents ||
+        _windows.main?.isDestroyed()
+    ) {
+        log.warn(
+            "Permission request from non-main or destroyed window, denying"
+        );
         return callback(false);
     }
     if (!details.isMainFrame) {
@@ -167,10 +174,12 @@ const handlePermissionRequest = async (
     }
     const parentWindow = _windows.main;
     if (askForMicrophone) {
-        const microphoneResult = await askForMediaAccess("microphone").catch((err) => {
-            log.error(`Error requesting microphone access: ${err}`);
-            return false;
-        });
+        const microphoneResult = await askForMediaAccess("microphone").catch(
+            (err) => {
+                log.error(`Error requesting microphone access: ${err}`);
+                return false;
+            }
+        );
         if (!microphoneResult) {
             displayPermissionDeniedWarning(parentWindow, "microphone");
             return callback(false);
@@ -378,14 +387,19 @@ const createBluetoothWindow = () => {
                 `Failed to load devices.html: ${errorCode} - ${errorDescription}`
             );
             if (_windows.main && !_windows.main.isDestroyed()) {
-                dialog.showMessageBox(_windows.main, {
-                    type: "error",
-                    title: "Failed to Load Bluetooth Window",
-                    message: "Could not load the Bluetooth device selection window.",
-                    detail: errorDescription,
-                }).catch((err) => {
-                    log.error(`Error showing Bluetooth error dialog: ${err}`);
-                });
+                dialog
+                    .showMessageBox(_windows.main, {
+                        type: "error",
+                        title: "Failed to Load Bluetooth Window",
+                        message:
+                            "Could not load the Bluetooth device selection window.",
+                        detail: errorDescription,
+                    })
+                    .catch((err) => {
+                        log.error(
+                            `Error showing Bluetooth error dialog: ${err}`
+                        );
+                    });
             }
         }
     );
@@ -466,19 +480,25 @@ const createMainWindow = () => {
                             telemetry.projectSaveCanceled();
                         }
                         if (!window.isDestroyed()) {
-                            await dialog.showMessageBox(window, {
-                                type: "error",
-                                title: "Failed to save project",
-                                message: `Save failed:\n${userChosenPath}`,
-                                detail: e.message,
-                            }).catch((err) => {
-                                log.error(`Error showing save error dialog: ${err}`);
-                            });
+                            await dialog
+                                .showMessageBox(window, {
+                                    type: "error",
+                                    title: "Failed to save project",
+                                    message: `Save failed:\n${userChosenPath}`,
+                                    detail: e.message,
+                                })
+                                .catch((err) => {
+                                    log.error(
+                                        `Error showing save error dialog: ${err}`
+                                    );
+                                });
                         }
                         fs.exists(tempPath).then((exists) => {
                             if (exists) {
                                 fs.unlink(tempPath).catch((err) => {
-                                    log.error(`Error unlinking temp file: ${err}`);
+                                    log.error(
+                                        `Error unlinking temp file: ${err}`
+                                    );
                                 });
                             }
                         });
@@ -505,7 +525,7 @@ const createMainWindow = () => {
         const choice = dialog.showMessageBoxSync(window, {
             title: packageJson.productName,
             type: "question",
-            message: "Leave Scratch?",
+            message: "Leave Cublocks?",
             detail: "Any unsaved changes will be lost.",
             buttons: ["Stay", "Leave"],
             cancelId: 0,
@@ -518,6 +538,7 @@ const createMainWindow = () => {
         } else {
             log.info("User chose to leave, allowing close");
             window.destroy();
+            app.quit();
             isClosing = false;
         }
     });
@@ -554,7 +575,11 @@ if (process.platform === "darwin") {
 }
 
 app.on("window-all-closed", () => {
-    log.info(`All windows closed, quitting app. Open windows: ${BrowserWindow.getAllWindows().length}`);
+    log.info(
+        `All windows closed, quitting app. Open windows: ${
+            BrowserWindow.getAllWindows().length
+        }`
+    );
     // Log remaining windows
     BrowserWindow.getAllWindows().forEach((win) => {
         log.info(`Remaining window: ${win.webContents.getURL()}`);
@@ -577,7 +602,9 @@ app.on("window-all-closed", () => {
         usbWindow.destroy();
         usbWindow = null;
     }
-    log.info(`Final open windows count: ${BrowserWindow.getAllWindows().length}`);
+    log.info(
+        `Final open windows count: ${BrowserWindow.getAllWindows().length}`
+    );
     app.quit();
 });
 
@@ -604,40 +631,46 @@ const getIsMicroBit = (device) =>
 let deviceList = [];
 let selectedDeviceCallback;
 
+let cublocksWin;
+
 app.on("ready", () => {
     log.info("App ready, creating main window");
     if (isDevelopment) {
-        import("electron-devtools-installer").then((importedModule) => {
-            const { default: installExtension, ...devToolsExtensions } =
-                importedModule;
-            const extensionsToInstall = [
-                devToolsExtensions.REACT_DEVELOPER_TOOLS,
-                devToolsExtensions.REDUX_DEVTOOLS,
-            ];
-            for (const extension of extensionsToInstall) {
-                installExtension(extension).then(
-                    (extensionName) =>
-                        log(`Installed dev extension: ${extensionName}`),
-                    (errorMessage) =>
-                        log.error(
-                            `Error installing dev extension: ${errorMessage}`
-                        )
-                );
-            }
-        }).catch((err) => {
-            log.error(`Failed to load electron-devtools-installer: ${err}`);
-        });
+        import("electron-devtools-installer")
+            .then((importedModule) => {
+                const { default: installExtension, ...devToolsExtensions } =
+                    importedModule;
+                const extensionsToInstall = [
+                    devToolsExtensions.REACT_DEVELOPER_TOOLS,
+                    devToolsExtensions.REDUX_DEVTOOLS,
+                ];
+                for (const extension of extensionsToInstall) {
+                    installExtension(extension).then(
+                        (extensionName) =>
+                            log(`Installed dev extension: ${extensionName}`),
+                        (errorMessage) =>
+                            log.error(
+                                `Error installing dev extension: ${errorMessage}`
+                            )
+                    );
+                }
+            })
+            .catch((err) => {
+                log.error(`Failed to load electron-devtools-installer: ${err}`);
+            });
     }
 
     _windows.main = createMainWindow();
+     
+    cublocksWin = _windows.main;
     try {
-        registerIPCHandlers(_windows.main, _windows.main, ipcMain, app, dialog);
+        registerIPCHandlers(cublocksWin, ipcMain, app, dialog);
     } catch (err) {
         log.error(`Error in registerIPCHandlers: ${err}`);
     }
     _windows.main.on("closed", () => {
         log.info("Main window closed");
-        delete _windows.main;
+         delete _windows.main;
     });
 
     // USB event listeners (lazy creation)
@@ -645,7 +678,9 @@ app.on("ready", () => {
         "select-usb-device",
         (event, details, callback) => {
             event.preventDefault();
-            log.info(`select-usb-device event triggered with ${details.deviceList.length} devices`);
+            log.info(
+                `select-usb-device event triggered with ${details.deviceList.length} devices`
+            );
             deviceList = details.deviceList.filter(getIsMicroBit);
             selectedDeviceCallback = callback;
 
@@ -874,14 +909,18 @@ const initialProjectDataPromise = (async () => {
     } catch (e) {
         log.error(`Error loading project data: ${e}`);
         if (_windows.main && !_windows.main.isDestroyed()) {
-            dialog.showMessageBox(_windows.main, {
-                type: "error",
-                title: "Failed to load project",
-                message: `Could not load project from file:\n${projectPath}`,
-                detail: e.message,
-            }).catch((err) => {
-                log.error(`Error showing project load error dialog: ${err}`);
-            });
+            dialog
+                .showMessageBox(_windows.main, {
+                    type: "error",
+                    title: "Failed to load project",
+                    message: `Could not load project from file:\n${projectPath}`,
+                    detail: e.message,
+                })
+                .catch((err) => {
+                    log.error(
+                        `Error showing project load error dialog: ${err}`
+                    );
+                });
         }
     }
 })();

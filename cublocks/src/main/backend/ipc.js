@@ -14,8 +14,7 @@ const OPERATION_TIMEOUT = 20000; // 20s timeout for operations
 const CONNECT_TIMEOUT = 5000; // 5s timeout for connect/close
 
 module.exports = function registerIPCHandlers(
-    splashWindow,
-    roboticsWindow,
+    cublocksWin,
     ipcMain,
     app,
     dialog
@@ -36,7 +35,7 @@ module.exports = function registerIPCHandlers(
             board.serial.on("data", (data) => {
                 const str = data.toString();
                 console.log("Serial data:", str);
-                roboticsWindow.webContents.send("serial_data", { data: str });
+                cublocksWin.webContents.send("serial_data", { data: str });
                 if (str.includes("MPY: soft reboot")) {
                     console.log("Soft reboot detected, resetting REPL");
                     resetRepl().catch((err) =>
@@ -362,7 +361,7 @@ module.exports = function registerIPCHandlers(
                         await Promise.race([
                             board.fs_save(code, filename, (progress) => {
                                 console.log(`Upload progress: ${progress}`);
-                                roboticsWindow.webContents.send(
+                                cublocksWin.webContents.send(
                                     "serial_progress",
                                     { operation: "saveFile", progress }
                                 );
@@ -503,7 +502,7 @@ module.exports = function registerIPCHandlers(
                     await Promise.race([
                         board.fs_put(filePaths[0], moduleName, (progress) => {
                             console.log(`Upload progress: ${progress}`);
-                            roboticsWindow.webContents.send("serial_progress", {
+                            cublocksWin.webContents.send("serial_progress", {
                                 operation: "addModule",
                                 progress,
                             });
@@ -562,7 +561,7 @@ module.exports = function registerIPCHandlers(
             board.serial.write(Buffer.from(data));
         } else {
             console.warn("Serial input received but not connected");
-            roboticsWindow.webContents.send("serial_data", {
+            cublocksWin.webContents.send("serial_data", {
                 data: "\r\nNot connected to any port.\r\n",
             });
         }
@@ -570,23 +569,21 @@ module.exports = function registerIPCHandlers(
 
     // Other IPC handlers (unchanged)
     ipcMain.handle("set-window-size", (_event, minWidth, minHeight) => {
-        if (splashWindow) {
-            splashWindow.setMinimumSize(minWidth, minHeight);
-        }
-        if (roboticsWindow) {
-            roboticsWindow.setMinimumSize(minWidth, minHeight);
+        
+        if (cublocksWin) {
+            cublocksWin.setMinimumSize(minWidth, minHeight);
         }
     });
 
-    ipcMain.handle("confirm-close", () => {
+   /* ipcMain.handle("confirm-close", () => {
         app.exit();
-    });
+    });*/
 
     ipcMain.handle("is-packaged", () => app.isPackaged);
     ipcMain.handle("get-app-path", () => app.getAppPath());
 
     ipcMain.handle("open-dialog", (_event, opt) => {
-        const response = dialog.showMessageBoxSync(splashWindow, opt);
+        const response = dialog.showMessageBoxSync(cublocksWin, opt);
         return response !== opt.cancelId;
     });
 
@@ -610,14 +607,11 @@ module.exports = function registerIPCHandlers(
         shell.openExternal(url);
     });
 
-    splashWindow.on("close", (event) => {
+    
+    /*cublocksWin.on("close", (event) => {
         event.preventDefault();
-        splashWindow.webContents.send("check-before-close");
-    });
-    roboticsWindow.on("close", (event) => {
-        event.preventDefault();
-        roboticsWindow.webContents.send("check-before-close");
-    });
+        cublocksWin.webContents.send("check-before-close");
+    });*/
 
     ipcMain.on("remember-port", (_event, port) => {
         const configPath = path.join(

@@ -1,9 +1,0 @@
-/* Adapted from @scratch/scratch-gui/src/playground/index.css */
-html, body, .app {
-  margin: 0;
-  padding: 0;
-  overflow-x: hidden;  /* hide horizontal scrollbar */
-  width: 100vw;
-  height: 100vh;
-  box-sizing: border-box;
-}
