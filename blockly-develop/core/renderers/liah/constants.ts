@@ -176,20 +176,20 @@ export class ConstantProvider extends BaseConstantProvider {
      * @type {number}
      * @override
      */
-    this.CORNER_RADIUS = 2;
+    this.CORNER_RADIUS = 0 * this.GRID_UNIT;;
     // Override a few properties.
     /**
      * The width of the notch used for previous and next connections.
      * @type {number}
      * @override
      */
-    this.NOTCH_WIDTH = 20;
+    this.NOTCH_WIDTH = 4 * this.GRID_UNIT;
     /**
      * The height of the notch used for previous and next connections.
      * @type {number}
      * @override
      */
-    this.NOTCH_HEIGHT = 10;
+    this.NOTCH_HEIGHT = 1.5 * this.GRID_UNIT;
     /**
      * The height of the puzzle tab used for input and output connections.
      * @type {number}
@@ -572,7 +572,7 @@ export class ConstantProvider extends BaseConstantProvider {
           return this.HEXAGONAL!;
         }
         if (checks && checks.includes('Number')) {
-          return this.ROUNDED!;
+          return this.SQUARED!;
         }
         if (checks && checks.includes('String')) {
           return this.ROUNDED!;
