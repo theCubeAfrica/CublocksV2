@@ -171,12 +171,31 @@ export class ConstantProvider extends BaseConstantProvider {
     this.MEDIUM_LARGE_PADDING = 3 * this.GRID_UNIT;
 
     this.LARGE_PADDING = 4 * this.GRID_UNIT;
-
-    this.CORNER_RADIUS = 0 * this.GRID_UNIT;
-
-    this.NOTCH_WIDTH = 9 * this.GRID_UNIT;
-
-    this.NOTCH_HEIGHT = 2 * this.GRID_UNIT;
+    /**
+     * Rounded corner radius.
+     * @type {number}
+     * @override
+     */
+    this.CORNER_RADIUS = 2;
+    // Override a few properties.
+    /**
+     * The width of the notch used for previous and next connections.
+     * @type {number}
+     * @override
+     */
+    this.NOTCH_WIDTH = 20;
+    /**
+     * The height of the notch used for previous and next connections.
+     * @type {number}
+     * @override
+     */
+    this.NOTCH_HEIGHT = 10;
+    /**
+     * The height of the puzzle tab used for input and output connections.
+     * @type {number}
+     * @override
+     */
+    this.TAB_HEIGHT = 8;
 
     this.NOTCH_OFFSET_LEFT = 3 * this.GRID_UNIT;
 
@@ -571,11 +590,8 @@ export class ConstantProvider extends BaseConstantProvider {
     const width = this.NOTCH_WIDTH;
     const height = this.NOTCH_HEIGHT;
 
-    const innerWidth = width / 3;
-    const curveWidth = innerWidth / 3;
+    
 
-    const halfHeight = height / 2;
-    const quarterHeight = halfHeight / 2;
 
     /**
      * Make the main path for the notch.
@@ -585,31 +601,11 @@ export class ConstantProvider extends BaseConstantProvider {
      * @returns A path fragment describing a notch.
      */
     function makeMainPath(dir: number): string {
-      return (
-        svgPaths.curve('c', [
-          svgPaths.point((dir * curveWidth) / 2, 0),
-          svgPaths.point((dir * curveWidth * 3) / 4, quarterHeight / 2),
-          svgPaths.point(dir * curveWidth, quarterHeight),
-        ]) +
-        svgPaths.line([svgPaths.point(dir * curveWidth, halfHeight)]) +
-        svgPaths.curve('c', [
-          svgPaths.point((dir * curveWidth) / 4, quarterHeight / 2),
-          svgPaths.point((dir * curveWidth) / 2, quarterHeight),
-          svgPaths.point(dir * curveWidth, quarterHeight),
-        ]) +
-        svgPaths.lineOnAxis('h', dir * innerWidth) +
-        svgPaths.curve('c', [
-          svgPaths.point((dir * curveWidth) / 2, 0),
-          svgPaths.point((dir * curveWidth * 3) / 4, -(quarterHeight / 2)),
-          svgPaths.point(dir * curveWidth, -quarterHeight),
-        ]) +
-        svgPaths.line([svgPaths.point(dir * curveWidth, -halfHeight)]) +
-        svgPaths.curve('c', [
-          svgPaths.point((dir * curveWidth) / 4, -(quarterHeight / 2)),
-          svgPaths.point((dir * curveWidth) / 2, -quarterHeight),
-          svgPaths.point(dir * curveWidth, -quarterHeight),
-        ])
-      );
+      return svgPaths.line([
+        svgPaths.point(0, height),
+        svgPaths.point(dir * width, 0),
+        svgPaths.point(0, -height),
+      ]);
     }
 
     const pathLeft = makeMainPath(1);

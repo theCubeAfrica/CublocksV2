@@ -1,8 +1,8 @@
 directories:
   buildResources: buildResources
   output: dist
-appId: edu.mit.scratch.scratch-desktop
-productName: "Scratch 3"
+appId: com.thecubeafrica.cublocks
+productName: "Cublocks"
 publish: # empty provider list = don't publish
 files:
   - dist/main/
@@ -42,7 +42,7 @@ masDev:
   type: development
   provisioningProfile: build/Development_edu.mit.scratch.scratch-desktop.provisionprofile
 win:
-  icon: buildResources/ScratchDesktop.ico
+  icon: buildResources/cubeicon.ico
   target:
     - appx
     - nsis
@@ -53,7 +53,7 @@ appx:
   artifactName: "Scratch ${version} ${arch}.${ext}"
 nsis:
   oneClick: false # allow user to choose per-user or per-machine
-  artifactName: "Scratch ${version} Setup.${ext}"
+  artifactName: "Cubloks ${version} Setup.${ext}"
 linux:
   target: AppImage
   executableName: scratch-desktop
