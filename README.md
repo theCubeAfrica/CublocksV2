@@ -22,3 +22,10 @@ npm ci
 ## Build the npm-ready package
 
 npm run package
+
+## powershell command(paset all at once,powershell run as admin)
+
+Remove-Item -Recurse -Force C:\GTK -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Path C:\GTK | Out-Null
+Invoke-WebRequest https://download.gnome.org/binaries/win64/gtk+/2.22/gtk+-bundle_2.22.1-20101229_win64.zip -OutFile "$env:TEMP\gtk.zip"
+Expand-Archive "$env:TEMP\gtk.zip" -DestinationPath C:\GTK -Force

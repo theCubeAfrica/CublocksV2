@@ -1,10 +1,7 @@
 const path = require("path");
 const fsExtra = require("fs-extra");
-
 const HtmlWebpackPlugin = require("html-webpack-plugin");
-
 const CopyWebpackPlugin = require("copy-webpack-plugin");
-
 const makeConfig = require("./webpack.makeConfig.js");
 
 const getModulePath = (moduleName) =>
@@ -12,12 +9,10 @@ const getModulePath = (moduleName) =>
 
 const generateIndexFile = (template) => {
     let html = template;
-
     html = html.replace(
         "</head>",
         '<script>require("source-map-support/source-map-support.js").install()</script></head>'
     );
-
     const filePath = path.join("dist", ".renderer-index-template.html");
     fsExtra.outputFileSync(filePath, html);
     return `!!html-loader?minimize=false&attributes=false!${filePath}`;
@@ -44,16 +39,24 @@ module.exports = makeConfig(
         },
         module: {
             rules: [
-                {
-                    test: /\.node$/,
-                    use: "node-loader",
-                },
-                {
-                    test: /\.(html)$/,
-                    use: { loader: "html-loader" },
-                },
+                { test: /\.node$/, use: "node-loader" },
+                { test: /\.(html)$/, use: { loader: "html-loader" } },
             ],
         },
+
+        // ←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←
+        // 3 LINES THAT KILL THE JSDOM ERROR
+        resolve: {
+            alias: {
+                // Blockly’s Node-only file → pretend it doesn’t exist
+                "blockly/core-node.js": false,
+            },
+            fallback: {
+                // Any stray require("jsdom") → give it nothing
+                jsdom: false,
+            },
+        },
+        // ←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←←
     },
     {
         name: "renderer",
@@ -119,8 +122,6 @@ module.exports = makeConfig(
                         flatten: true,
                     },
                     {
-                        // We need to copy the chunks for translating tutorial images for
-                        // the tutorial translations to work.
                         from: path.join(
                             getModulePath("@scratch/scratch-gui"),
                             "chunks"
@@ -137,15 +138,6 @@ module.exports = makeConfig(
                         to: "style",
                         flatten: true,
                     },
-                    // This still results in a missing fetch worker error, because the fetch-worker
-                    // is attempted to be resolved on an absolute path (e.g. file:///chunks/fetch-worker..)
-                    // That is still fine, because we don't need the fetch-worker to retrieve information.
-                    // TODO: For a long term fix, change how the fetch-worker is resolved in `scratch-storage`
-                    // {
-                    //     context: getModulePath('@scratch/scratch-gui'),
-                    //     from: 'chunks/fetch-worker.*.{js,js.map}',
-                    //     noErrorOnMissing: true
-                    // }
                 ],
             }),
         ],
