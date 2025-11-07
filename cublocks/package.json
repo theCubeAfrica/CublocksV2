@@ -15,6 +15,7 @@
         "fetch": "rimraf ./static/fetched/ && mkdirp ./static/fetched/ && node ./scripts/fetchMediaLibraryAssets.js",
         "rebuild": "node build_resources/electron-rebuild.js",
         "build": "npm run build:dev",
+        "postinstall": "electron-builder install-app-deps",
         "build:dev": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dev",
         "build:dir": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dir",
         "build:dist": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dist",

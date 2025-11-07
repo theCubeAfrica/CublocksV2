@@ -1,65 +1,80 @@
 directories:
-  buildResources: buildResources
-  output: dist
+    buildResources: buildResources
+    output: dist
+
 appId: com.thecubeafrica.cublocks
-productName: "Cublocks"
-publish: # empty provider list = don't publish
+productName: Cublocks
+publish: [] # no auto-publish
+
+# -------------------------------------------------
+# 1. Files that go into the .asar (or unpacked)
+# -------------------------------------------------
 files:
-  - dist/main/
-  - dist/renderer/
-  - package.json
-extraResources: # copy the downloaded static assets to make sure they are available for the artifact
-  - from: static/
-    to: static/
-    filter:
-      - "**/*"
+    - "dist/**/*" # everything Webpack emitted
+    - "package.json"
+
+# -------------------------------------------------
+# 2. Extra resources – copy the whole static folder
+# -------------------------------------------------
+extraResources:
+    - from: static/
+      to: static/
+      filter:
+          - "**/*"
+
+# -------------------------------------------------
+# macOS (unchanged – keep if you ever build for mac)
+# -------------------------------------------------
 mac:
-  category: public.app-category.education
-  entitlements: buildResources/entitlements.mac.plist
-  extendInfo:
-    ITSAppUsesNonExemptEncryption: false
-    NSCameraUsageDescription: >-
-        This app requires camera access when using the video sensing blocks.
-    NSMicrophoneUsageDescription: >-
-        This app requires microphone access when recording sounds or detecting loudness.
-  gatekeeperAssess: true
-  hardenedRuntime: true
-  icon: buildResources/ScratchDesktop.icns
-  provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
-  artifactName: "Scratch ${version}.${ext}"
-  target:
-    - dmg
-    - mas
+    category: public.app-category.education
+    entitlements: buildResources/entitlements.mac.plist
+    extendInfo:
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: >-
+            This app requires camera access when using the video sensing blocks.
+        NSMicrophoneUsageDescription: >-
+            This app requires microphone access when recording sounds or detecting loudness.
+    gatekeeperAssess: true
+    hardenedRuntime: true
+    icon: buildResources/ScratchDesktop.icns
+    provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
+    artifactName: "Scratch ${version}.${ext}"
+    target:
+        - dmg
+        - mas
+
 dmg:
-  title: "Scratch ${version}"
+    title: "Scratch ${version}"
+
 mas:
-  category: public.app-category.education
-  entitlements: buildResources/entitlements.mas.plist
-  entitlementsInherit: buildResources/entitlements.mas.inherit.plist
-  hardenedRuntime: false
-  icon: buildResources/ScratchDesktop.icns
+    category: public.app-category.education
+    entitlements: buildResources/entitlements.mas.plist
+    entitlementsInherit: buildResources/entitlements.mas.inherit.plist
+    hardenedRuntime: false
+    icon: buildResources/ScratchDesktop.icns
+
 masDev:
-  type: development
-  provisioningProfile: build/Development_edu.mit.scratch.scratch-desktop.provisionprofile
+    type: development
+    provisioningProfile: build/Development_edu.mit.scratch.scratch-desktop.provisionprofile
+
+# -------------------------------------------------
+# Windows – **64-bit NSIS only**
+# -------------------------------------------------
 win:
-  icon: buildResources/cubeicon.ico
-  target:
-    - appx
-    - nsis
-appx:
-  identityName: ScratchFoundation.ScratchDesktop
-  publisherDisplayName: "Scratch Foundation"
-  publisher: "CN=2EC43DF1-469A-4119-9AB9-568A0A1FF65F"
-  artifactName: "Scratch ${version} ${arch}.${ext}"
+    icon: buildResources/cubeicon.ico
+    target:
+        - nsis # <-- ONLY NSIS
+
 nsis:
-  oneClick: false # allow user to choose per-user or per-machine
-  artifactName: "Cubloks ${version} Setup.${ext}"
+    oneClick: false
+    artifactName: "Cublocks ${version} Setup.${ext}"
+
+# -------------------------------------------------
+# Linux (dev only – unchanged)
+# -------------------------------------------------
 linux:
-  target: AppImage
-  executableName: scratch-desktop
-  # Currently Linux builds are supported only for development and have
-  # not been tested in a production environment.
-  category: development
-  # Ensure sandbox permissions are set
-  asarUnpack:
-    - chrome-sandbox
+    target: AppImage
+    executableName: Cublocks
+    category: development
+    asarUnpack:
+        - chrome-sandbox
