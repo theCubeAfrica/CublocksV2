@@ -10,8 +10,9 @@ publish: [] # no auto-publish
 # 1. Files that go into the .asar (or unpacked)
 # -------------------------------------------------
 files:
-    - "dist/**/*" # everything Webpack emitted
-    - "package.json"
+    - dist/main/**/*
+    - dist/renderer/**/*
+    - package.json
 
 # -------------------------------------------------
 # 2. Extra resources – copy the whole static folder
@@ -36,7 +37,7 @@ mac:
             This app requires microphone access when recording sounds or detecting loudness.
     gatekeeperAssess: true
     hardenedRuntime: true
-    icon: buildResources/ScratchDesktop.icns
+    icon: buildResources/cubeicon.icns
     provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
     artifactName: "Scratch ${version}.${ext}"
     target:
@@ -51,7 +52,7 @@ mas:
     entitlements: buildResources/entitlements.mas.plist
     entitlementsInherit: buildResources/entitlements.mas.inherit.plist
     hardenedRuntime: false
-    icon: buildResources/ScratchDesktop.icns
+    icon: buildResources/cubeicon.icns
 
 masDev:
     type: development

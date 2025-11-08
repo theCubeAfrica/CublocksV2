@@ -80,6 +80,13 @@ const baseConfig = new ScratchWebpackConfigBuilder({
                     force: true,
                 },
                 {
+                    // overwrite some of the default block media with default versions
+                    // this entry must come after copying scratch-blocks/media into the default directory
+                    from: "src/lib/themes/default/blocks-media",
+                    to: "static/blocks-media/default",
+                    force: true,
+                },
+                {
                     context: "../../node_modules/@scratch/scratch-vm/dist/web",
                     from: "extension-worker.{js,js.map}",
                     noErrorOnMissing: true,

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import styles from "./splash.css";
-import happyRobot from "../icon/happyRobot.png"; // Adjust path based on file location
+import happyRobot from "../assets/icon/happyRobot.png"; // Adjust path based on file location
 
 // Safe Electron access
 const { ipcRenderer } =

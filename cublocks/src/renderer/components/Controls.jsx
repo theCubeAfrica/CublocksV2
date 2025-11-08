@@ -12,7 +12,7 @@ import About from "./buttons/About";
 import Settings from "./buttons/Settings";
 import { transform } from "async";
 
-import cublocks from "../../icon/cublocks.png"; // Adjust path based on file location
+import cublocks from "../../assets/icon/cublocks.png"; // Adjust path based on file location
 
 const { ipcRenderer } = window.require("electron");
 

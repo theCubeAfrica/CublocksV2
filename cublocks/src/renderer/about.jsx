@@ -1,7 +1,7 @@
 import React from "react";
 import packageJson from "../../package.json";
 
-import logo from "../icon/cubeicon.svg";
+import logo from "../assets/icon/cubeicon.svg";
 import styles from "./about.css";
 
 const AboutElement = () => (

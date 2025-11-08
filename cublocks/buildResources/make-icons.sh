@@ -1,8 +1,8 @@
 #!/bin/bash
-SRC=../src/icon/ScratchDesktop.svg
-OUT_ICONSET=ScratchDesktop.iconset
-OUT_ICNS=ScratchDesktop.icns
-OUT_ICO=ScratchDesktop.ico
+SRC=../src/assets/icon/cubeicon.svg
+OUT_ICONSET=cubeicon.iconset
+OUT_ICNS=cubeicon.icns
+OUT_ICO=cubeicon.ico
 TMP_ICO=tmp
 
 ICO_BASIC_SIZES="16 24 32 48 256"

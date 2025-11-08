@@ -104,6 +104,7 @@ const EditorToolbar = ({
     handleThemeChange,
     handleFontSizeChange,
 }) => (
+
     <div style={styles.leftColumn}>
         <select
             id="theme-select"
@@ -133,10 +134,12 @@ const EditorToolbar = ({
                     {size}
                 </option>
             ))}
+            
         </select>
         <label htmlFor="font-select" style={styles.editorLabel}>
             Font
         </label>
+        { handleFontSizeChange(20)}
     </div>
 );
 
