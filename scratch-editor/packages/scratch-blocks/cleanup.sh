@@ -60,7 +60,7 @@ done
 empty_lines
 echo Removing built files...
 built_files="blockly_compressed.js \
-blockly_uncompressed.js \
+blockly_uncompressed_vertical.js \
 blockly_accessible_compressed.js \
 blockly_accessible_uncompressed.js \
 blocks_compressed.js \

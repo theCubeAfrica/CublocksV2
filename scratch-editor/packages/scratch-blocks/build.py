@@ -1,38 +1,4 @@
-#!/usr/bin/python2.7
-# Compresses the core Blockly files into a single JavaScript file.
-#
-# Copyright 2012 Google Inc.
-# https://developers.google.com/blockly/
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#   http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
 
-# This script generates two versions of Blockly's core files:
-#   blockly_compressed.js
-#   blockly_uncompressed.js
-# The compressed file is a concatenation of all of Blockly's core files which
-# have been run through Google's Closure Compiler.  This is done using the
-# online API (which takes a few seconds and requires an Internet connection).
-# The uncompressed file is a script that loads in each of Blockly's core files
-# one by one.  This takes much longer for a browser to load, but is useful
-# when debugging code since line numbers are meaningful and variables haven't
-# been renamed.  The uncompressed file also allows for a faster developement
-# cycle since there is no need to rebuild or recompile, just reload.
-#
-# This script also generates:
-#   blocks_compressed.js: The compressed common blocks.
-#   blocks_horizontal_compressed.js: The compressed Scratch horizontal blocks.
-#   blocks_vertical_compressed.js: The compressed Scratch vertical blocks.
-#   msg/js/<LANG>.js for every language <LANG> defined in msg/js/<LANG>.json.
 
 import sys
 
@@ -53,8 +19,8 @@ CLOSURE_ROOT = os.path.pardir
 CLOSURE_LIBRARY = "closure-library"
 CLOSURE_COMPILER = REMOTE_COMPILER
 
-CLOSURE_DIR_NPM = "node_modules"
-CLOSURE_ROOT_NPM = os.path.join("node_modules")
+CLOSURE_DIR_NPM = "../../node_modules"
+CLOSURE_ROOT_NPM = os.path.join("../../node_modules")
 CLOSURE_LIBRARY_NPM = "google-closure-library"
 CLOSURE_COMPILER_NPM = ("google-closure-compiler.cmd" if os.name == "nt" else "google-closure-compiler")
 
