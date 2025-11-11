@@ -13,6 +13,10 @@ import Settings from "./buttons/Settings";
 import { transform } from "async";
 
 import cublocks from "../../assets/icon/cublocks.png"; // Adjust path based on file location
+import loadingicon from "../../../public/icons8-loading-100.png"; // Adjust path based on file location
+import wifiicon from "../../../public/icons8-wi-fi-off-96.png"; // Adjust path based on file location
+import connecticon from "../../../public/icons8-connect-96.png"; // Adjust path based on file location
+import disconnectedicon from "../../../public/icons8-disconnected-96.png"; // Adjust path based on file location
 
 const { ipcRenderer } = window.require("electron");
 
@@ -210,12 +214,12 @@ const Controls = ({
                     <img
                         src={
                             isConnecting
-                                ? "/icons8-loading-100.png"
+                                ? loadingicon
                                 : isDisconnecting
-                                ? "/icons8-wi-fi-off-96.png"
+                                ? wifiicon
                                 : isConnected
-                                ? "/icons8-connect-96.png"
-                                : "/icons8-disconnected-96.png"
+                                ? connecticon
+                                : disconnectedicon
                         }
                         alt={
                             isConnecting
@@ -261,7 +265,9 @@ const Controls = ({
                     onClick={handleLINKApp}
                     style={{
                         marginLeft: "auto",
+                        
                         ...selectStyle,
+                        backgroundColor:"#574f9f",
                         // justifyContent: "flex-end",
                         transition: "background-color 0.2s ease",
                     }}

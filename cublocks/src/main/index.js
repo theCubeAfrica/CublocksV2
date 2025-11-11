@@ -661,7 +661,7 @@ app.on("ready", () => {
     }
 
     _windows.main = createMainWindow();
-     
+
     cublocksWin = _windows.main;
     try {
         registerIPCHandlers(cublocksWin, ipcMain, app, dialog);
@@ -670,7 +670,7 @@ app.on("ready", () => {
     }
     _windows.main.on("closed", () => {
         log.info("Main window closed");
-         delete _windows.main;
+        delete _windows.main;
     });
 
     // USB event listeners (lazy creation)

@@ -1,5 +1,8 @@
 import React from "react";
-
+import playicon from "../../../public/icons8-play-button-48.png"; // Adjust path based on file location
+import stopicon from "../../../public/icons8-stop-button-48.png"; // Adjust path based on file location
+import uploadicon from "../../../public/icons8-upload-to-cloud-48.png"; // Adjust path based on file location
+import reseticon from "../../../public/icons8-reset-48.png"; // Adjust path based on file location
 const SerialControls = ({
     isConnected,
     lastPort,
@@ -53,7 +56,7 @@ const SerialControls = ({
                     gap: "8px",
                 }}
             >
-                <img src="/icons8-play-button-48.png" alt="Run" style={{width: 18, height:18}} />
+                <img src={playicon} alt="Run" style={{width: 18, height:18}} />
                 {isRunning ? "Running..." : "Run"}
             </button>
             
@@ -70,7 +73,7 @@ const SerialControls = ({
                     gap: "8px",
                 }}
             >
-                <img src="/icons8-stop-button-48.png" alt="Stop" style={{width: 18, height:18}} />
+                <img src={stopicon} alt="Stop" style={{width: 18, height:18}} />
                 {isStopping ? "Stopping..." : "Stop"}
             </button>
             <button
@@ -86,7 +89,7 @@ const SerialControls = ({
                     gap: "8px",
                 }}
             >
-                <img src="/icons8-upload-to-cloud-48.png" alt="Upload" style={{width: 18, height:18}} />
+                <img src={uploadicon} alt="Upload" style={{width: 18, height:18}} />
                 {isUploading ? "Uploading..." : "Upload"}
             </button>
             <button
@@ -102,7 +105,7 @@ const SerialControls = ({
                     gap: "8px",
                 }}
             >
-                <img src="/icons8-reset-48.png" alt="Stop" style={{width: 18, height:18}} />
+                <img src={reseticon} alt="Stop" style={{width: 18, height:18}} />
                 {isResetting ? "Resetting..." : "Reset"}
             </button>
         </div>

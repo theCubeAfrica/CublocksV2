@@ -14,7 +14,7 @@ Blockly.Blocks["delay"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#230edf');
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -31,7 +31,7 @@ const forever = {
     ],
     previousStatement: null,
 
-    style: "loop_blocks",
+    style: "control_blocks",
     helpUrl: "%{BKY_CONTROLS_WHILEUNTIL_HELPURL}",
     tooltip: "Run the blocks inside forever.",
 };

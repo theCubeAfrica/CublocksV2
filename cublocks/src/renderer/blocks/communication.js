@@ -85,7 +85,7 @@ Blockly.Blocks["init_serial"] = {
             .appendField("as RX");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
@@ -114,7 +114,7 @@ Blockly.Blocks["serial_write"] = {
         this.setNextStatement(true, null);
         this.setTooltip("send data to serial");
         this.setHelpUrl("");
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
     },
 };
 
@@ -131,7 +131,7 @@ Blockly.Blocks["serial_check"] = {
                 "serialselct"
             );
         this.setOutput(true, "Boolean");
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
@@ -150,7 +150,7 @@ Blockly.Blocks["serial_read"] = {
                 "serialselct"
             );
         this.setOutput(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
@@ -173,7 +173,7 @@ Blockly.Blocks["serial_input_equals"] = {
             .appendField(new Blockly.FieldTextInput("Hello"), "input_value");
 
         this.setOutput(true, "Boolean");
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip(
             "Check if serial data received matches the specified value"
         );
@@ -189,7 +189,7 @@ Blockly.Blocks["serial_input_text"] = {
         );
 
         this.setOutput(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip(
             "Check if serial data received matches the specified value"
         );
@@ -213,7 +213,7 @@ Blockly.Blocks["wifi"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -234,7 +234,7 @@ Blockly.Blocks["wifi_navigation"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -272,7 +272,7 @@ Blockly.Blocks["sender_mac"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -309,7 +309,7 @@ Blockly.Blocks["receiver_mac"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -321,7 +321,7 @@ Blockly.Blocks["espnow_morse_start"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -385,7 +385,7 @@ Blockly.Blocks["morse_key_indicator"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -404,7 +404,7 @@ Blockly.Blocks["gateway_ip"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -416,7 +416,7 @@ Blockly.Blocks["gateway_start"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -437,7 +437,7 @@ Blockly.Blocks["gateway_ip_config"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour('#ff6b3d');
+        this.setStyle('communication_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },

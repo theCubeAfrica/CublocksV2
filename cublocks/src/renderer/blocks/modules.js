@@ -20,7 +20,7 @@ Blockly.Blocks["init_dfplayer"] = {
             .appendField("as RX");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(255);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
@@ -33,7 +33,7 @@ Blockly.Blocks["set_volume"] = {
             .appendField(new Blockly.FieldNumber(15, 1, 15), "volume");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(255);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
@@ -46,7 +46,7 @@ Blockly.Blocks["play_track_number"] = {
             .appendField(new Blockly.FieldNumber(1, 1, 100), "track");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(255);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("https://www.thecubeafrica.com");
     },
@@ -62,7 +62,7 @@ Blockly.Blocks["mpu9250"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -287,7 +287,7 @@ Blockly.Blocks["ultrasonic_bottom"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -299,7 +299,7 @@ Blockly.Blocks["send_motor_data"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -311,7 +311,7 @@ Blockly.Blocks["send_top_data"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -323,7 +323,7 @@ Blockly.Blocks["send_bottom_data"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -334,7 +334,7 @@ Blockly.Blocks["middle_motor"] = {
         this.appendDummyInput().appendField(
             "connect Middle Motors at M4 for left motor and M3 for right motor"
         );
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setTooltip("");
@@ -352,7 +352,7 @@ Blockly.Blocks["main_motors"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -389,7 +389,7 @@ Blockly.Blocks["dht_on_wifi"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -453,7 +453,7 @@ Blockly.Blocks["ultrasonic_on_top"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },
@@ -510,7 +510,7 @@ Blockly.Blocks["serial_begin"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(230);
+        this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");
     },

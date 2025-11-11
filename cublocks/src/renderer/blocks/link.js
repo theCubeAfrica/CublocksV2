@@ -25,7 +25,7 @@ Blockly.Blocks["ble_name"] = {
         this.setNextStatement(true, null);
         this.setTooltip("Give your robot a cool Bluetooth name! ✨");
         this.setHelpUrl("https://thecubeafrica.com/contact");
-        this.setColour(240);
+        this.setStyle('link_blocks');
     },
 };
 
@@ -45,7 +45,7 @@ Blockly.Blocks["brightness_control"] = {
         this.setNextStatement(true, null);
         this.setTooltip("Make lights brighter or dimmer! 🌙→☀️");
         this.setHelpUrl("https://thecubeafrica.com/contact");
-        this.setColour(240);
+        this.setStyle('link_blocks');
     },
 };
 
@@ -76,7 +76,7 @@ Blockly.Blocks["gamepad_control"] = {
             )
             .appendField("Pressed on Gamepad");
         this.setOutput(true, "Boolean");
-        this.setColour(240);
+        this.setStyle('link_blocks');
         this.setTooltip("Gamepad Control Initializing");
         this.setHelpUrl("https://www.thecubeafrica.com/contact");
     },
@@ -94,7 +94,7 @@ Blockly.Blocks["send_to_terminal"] = {
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setColour(240);
+        this.setStyle('link_blocks');
         this.setTooltip("Send text or numbers to the terminal");
         this.setHelpUrl("");
     },
@@ -108,7 +108,7 @@ Blockly.Blocks["terminal_input_equals"] = {
             .appendField(new Blockly.FieldTextInput("Hello"), "INPUT_VALUE");
 
         this.setOutput(true, "Boolean");
-        this.setColour(240);
+        this.setStyle('link_blocks');
         this.setTooltip("Check if terminal input matches the specified value");
     },
 };
@@ -118,7 +118,7 @@ Blockly.Blocks["get_data_from_terminal"] = {
     init: function () {
         this.appendDummyInput().appendField("Get data from terminal");
         this.setOutput(true, null);
-        this.setColour(240);
+        this.setStyle('link_blocks');
         this.setTooltip("Read a data from terminal input");
         this.setHelpUrl("");
     },
