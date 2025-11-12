@@ -63,7 +63,7 @@
     position: relative;
     align-items: center;
     white-space: nowrap;
-    height: $menu-bar-height;
+    
 }
 
 .menu-bar-item.hoverable {
@@ -106,7 +106,7 @@
         font-size: 14px;
         cursor: pointer;
         transition: all 0.3s ease;
-        
+        height: 2rem;
         outline: white;
 }
 
