@@ -74,10 +74,13 @@
 .tab {
     flex-grow: 1;
     height: 80%;
-    margin-bottom: 0;
+    margin-bottom: 0.25rem;
 
-    border-radius: 1rem 1rem 0 0;
-    border: 1px solid $ui-black-transparent;
+    margin-right: 1rem;
+    margin-left: 2rem;
+
+    border-radius: 1rem 1rem 1rem 1rem;
+    border: 2px solid $ui-black-transparent;
 
     padding: 0.125rem 1.25rem 0;
     font-size: 0.75rem;
@@ -178,12 +181,23 @@
     flex-grow: 1;
     display: flex;
     flex-direction: column;
+    
+    margin-left: 0.6rem;
+    margin-bottom: 0.6rem;
+    margin-top: 0.6rem;
+   
+   
+    
+
 }
 
 .tab-panel {
     position: relative;
     flex-grow: 1;
     display: none;
+    margin-top: 1rem;
+     border-radius:12px 0 0 12px ;
+    border: 1rem solid rgb(198, 194, 194);
 }
 
 .tab-panel.is-selected {
@@ -193,6 +207,7 @@
 .blocks-wrapper {
     flex-grow: 1;
     position: relative;
+    
 }
 
 .stage-and-target-wrapper {
@@ -210,6 +225,12 @@
     padding-left: $space;
     padding-right: $space;
 
+
+    border-radius:0 12px 12px 0 ;
+    border: 1rem solid rgb(198, 194, 194);
+    margin-right:0.6rem;
+    margin-bottom: 0.6rem;
+    margin-top: 4.35rem;
     /* this will only ever be as wide as the stage */
     flex-basis: 0;
 }
@@ -228,6 +249,7 @@
     */
     /* TODO this also breaks the thermometer menu */
     /* overflow: hidden; */
+
 }
 
 .extension-button-container {
@@ -322,9 +344,10 @@ $fade-out-distance: 15px;
 /* Add to gui.css */
 .scriptingAreaTitleContainer {
     position: absolute;
-    top: -3.5rem; /* Move above the blocksWrapper */
+    top: -5.5rem; /* Move above the blocksWrapper */
     right: 10.25rem;
     pointer-events: none;
+    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
     color: hsl(354.8, 76.89%, 55.88%);
     text-align: center;
 }
