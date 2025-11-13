@@ -110,7 +110,7 @@
         "react-visibility-sensor": "5.1.1",
         "redux-throttle": "0.1.1",
         "scratch-audio": "2.0.241",
-        "scratch-blocks": "^1.1.227",
+        "scratch-blocks": "file:../../../scratch-blocks-develop",
         "scratch-l10n": "file:../scratch-l10n",
         "scratch-paint": "3.0.339",
         "scratch-render-fonts": "1.0.234",
