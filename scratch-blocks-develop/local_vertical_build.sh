@@ -20,7 +20,7 @@
 #
 # Usage: ./local_build.sh
 #
-# Generates: local_blockly_compressed_vertical.js
+# Generates: blockly_compressed_vertical.js
 
 # ----------------------------------------------------------------------
 # 1. Find the Closure Compiler
@@ -91,7 +91,7 @@ java -jar "$COMPILER" \
 # ----------------------------------------------------------------------
 # 5. Success-check
 # ----------------------------------------------------------------------
-if [ -s local_blockly_compressed_vertical.js ]; then
+if [ -s blockly_compressed_vertical.js ]; then
   echo "Compilation OK -> blockly_compressed_vertical.js"
 else
   echo "Compilation FAILED (empty output file)."
