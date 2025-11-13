@@ -51,7 +51,7 @@ const Controls = function (props) {
 
                 {/*turbo ? <TurboMode /> : null*/}
             </div>
-            <h2 className={styles.stagetitle}>Stage Area</h2>
+            <h3 className={styles.stagetitle}><i>Stage Area</i></h3>
         </>
     );
 };

@@ -3,7 +3,9 @@
 }
 
 .stagetitle {
-    color: hsl(354.8, 76.89%, 55.88%);
 
+font-family:
+        "Comic Sans";
+    color: hsl(354.8, 76.89%, 55.88%);
     align-content: center;
 }

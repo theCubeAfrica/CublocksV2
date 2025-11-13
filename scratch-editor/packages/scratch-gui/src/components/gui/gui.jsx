@@ -424,7 +424,7 @@ const GUIComponent = (props) => {
                                                     styles.scriptingAreaTitleContainer
                                                 }
                                             >
-                                                <h2>Scripting Area</h2>
+                                                <h3><i>Scripting Area</i></h3>
                                             </Box>
 
                                             <Box className={styles.watermark}>
