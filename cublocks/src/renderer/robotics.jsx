@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
 
-
 import Controls from "./components/Controls";
 import Toast from "./components/Toast";
 import * as Blockly from "blockly";
@@ -174,7 +173,7 @@ const Robotics = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
-                renderer: "liah",
+                //renderer: "liah",
             });
             window.workspaceRef = workspaceRef.current;
             window.updateCodeFromBlockly = updateCodeFromBlockly;
