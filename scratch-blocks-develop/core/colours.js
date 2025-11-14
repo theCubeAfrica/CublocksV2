@@ -44,10 +44,10 @@ Blockly.Colours = {
     quaternary: "#BD42BD",
   },
   control: {
-    primary: "#066066",
-    secondary: "#066066",
-    tertiary: "#066066",
-    quaternary: "#066066",
+    primary: "#FFAB19",
+    secondary: "#EC9C13",
+    tertiary: "#CF8B17",
+    quaternary: "#CF8B17",
   },
   event: {
     primary: "#FFBF00",
