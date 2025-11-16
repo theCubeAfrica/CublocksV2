@@ -28,6 +28,7 @@
     font-size: $menu-bar-standard-font-size;
     font-weight: bold;
     background-color: $looks-secondary;
+
     color: $ui-white;
 }
 
@@ -38,11 +39,9 @@
     flex-wrap: nowrap;
     align-items: center;
     flex-grow: 1;
-    
 }
 .inactive {
     opacity: 0;
-    
 }
 .scratch-logo {
     height: 1.6rem;
@@ -63,7 +62,6 @@
     position: relative;
     align-items: center;
     white-space: nowrap;
-    
 }
 
 .menu-bar-item.hoverable {
@@ -72,13 +70,12 @@
 
 .menu-bar-item.active,
 .menu-bar-item.hoverable:hover {
-    
+    background-color: rgba(255, 255, 255, 0.8);
 }
 
 .menu-bar-item.growable {
     max-width: $menu-bar-item-max-width;
     flex: 1;
-    
 }
 
 .title-field-growable {
@@ -90,47 +87,45 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    
 }
 
 .file-group .menu-bar-item {
     margin: 0 0.25rem;
     padding: 0 0.75rem;
-     border-radius: 12px;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        color: #7b3306;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        height: 2rem;
-        outline: white;
+    border-radius: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    color: #7b3306;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    height: 33px;
+    outline: white;
 }
 
 .file-group .no-offset {
     margin: 0 0.25rem;
     padding: 0 0.25rem;
-     border-radius: 12px;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        color: #7b3306;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        
-        outline: white;
+    border-radius: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    color: #7b3306;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    outline: white;
 }
 
 .menu-bar-menu {
     margin-top: $menu-bar-height;
     z-index: $z-index-menu-bar;
-    
 }
 
 .feedback-link {
@@ -140,19 +135,19 @@
 
 .feedback-button {
     background-color: $ui-white;
-    height: 34px;
+    height: 33px;
     border-radius: 12px;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        color: white;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        
-        outline: white;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    outline: white;
 }
 
 .divider {
@@ -166,36 +161,35 @@
 }
 
 .menu-bar-button {
-    height: $menu-bar-button-size;
-    
-       border-radius: 12px;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        color: white;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        
-        outline: white;
+    height: 33px;
+
+    border-radius: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    outline: white;
 }
 
 .remix-button {
     background-color: $pen-primary;
     border-radius: 12px;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        color: white;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        
-        outline: white;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    height: 33px;
+    outline: white;
 }
 
 .remix-button-icon {
@@ -215,6 +209,7 @@
 .account-info-group .menu-bar-item {
     margin: 0 0.25rem;
     padding: 0 0.75rem;
+    height: 33px;
 }
 
 .mystuff-icon {
@@ -237,17 +232,17 @@
     flex-direction: row;
     align-items: center;
     border-radius: 12px;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        color: white;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        
-        outline: white;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    height: 33px;
+    outline: white;
 }
 
 .profile-icon {
