@@ -1,7 +1,6 @@
 const path = require('path');
-
+const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-
 const ScratchWebpackConfigBuilder = require('scratch-webpack-configuration');
 
 const common = {
@@ -9,134 +8,170 @@ const common = {
     rootPath: path.resolve(__dirname)
 };
 
-const nodeBuilder = new ScratchWebpackConfigBuilder(common)
-    .setTarget('node')
-    .merge({
-        entry: {
-            'extension-worker': path.join(__dirname, 'src/extension-support/extension-worker.js')
-        },
-        output: {
-            library: {
-                name: 'VirtualMachine'
-            }
-        }
-    });
-
-const webBuilder = new ScratchWebpackConfigBuilder(common)
-    .setTarget('browserslist')
-    .merge({
-        entry: {
-            'extension-worker': path.join(__dirname, 'src/extension-support/extension-worker.js')
-        },
+/**
+ * Fix for isomorphic-dompurify → jsdom → ws → (bufferutil, utf-8-validate, canvas)
+ * Removes warnings during ALL scratch-vm builds.
+ */
+function applySVGWarningFix(builder) {
+    return builder.merge({
         resolve: {
             fallback: {
-                Buffer: require.resolve('buffer/')
+                bufferutil: false,
+                'utf-8-validate': false,
+                canvas: false
             }
         },
-        output: {
-            library: {
-                name: 'VirtualMachine'
-            }
-        }
-    })
-    .addModuleRule({
-        test: require.resolve('./src/index.js'),
-        loader: 'expose-loader',
-        options: {
-            exposes: 'VirtualMachine'
-        }
+        plugins: [
+            new webpack.IgnorePlugin({
+                resourceRegExp: /^(bufferutil|utf-8-validate|canvas)$/
+            })
+        ]
     });
+}
 
-const playgroundBuilder = webBuilder
-    .clone()
-    .merge({
-        devServer: {
-            contentBase: false,
-            host: '0.0.0.0',
-            port: process.env.PORT || 8073
-        },
-        performance: {
-            hints: false
-        },
-        entry: {
-            'benchmark': './src/playground/benchmark',
-            'video-sensing-extension-debug':
-                './src/extensions/scratch3_video_sensing/debug',
-            'extension-worker': path.join(
-                __dirname,
-                'src/extension-support/extension-worker.js'
-            )
-        },
-        output: {
-            path: path.resolve(__dirname, 'playground'),
-            library: {
-                name: 'VirtualMachine'
-            }
-        }
-    })
-    .addModuleRule({
-        test: require.resolve('stats.js/build/stats.min.js'),
-        loader: 'script-loader'
-    })
-    .addModuleRule({
-        test: require.resolve(
-            './src/extensions/scratch3_video_sensing/debug.js'
-        ),
-        loader: 'expose-loader',
-        options: {
-            exposes: 'Scratch3VideoSensingDebug'
-        }
-    })
-    .addModuleRule({
-        test: require.resolve('scratch-blocks/dist/vertical.js'),
-        loader: 'expose-loader',
-        options: {
-            exposes: 'Blockly'
-        }
-    })
-    .addModuleRule({
-        test: require.resolve('scratch-audio/src/index.js'),
-        loader: 'expose-loader',
-        options: {
-            exposes: 'AudioEngine'
-        }
-    })
-    .addModuleRule({
-        test: require.resolve('scratch-storage'),
-        loader: 'expose-loader',
-        options: {
-            exposes: 'ScratchStorage ScratchStorage'
-        }
-    })
-    .addModuleRule({
-        test: require.resolve('@scratch/scratch-render'),
-        loader: 'expose-loader',
-        options: {
-            exposes: 'ScratchRender'
-        }
-    })
-    .addPlugin(
-        new CopyWebpackPlugin({
-            patterns: [
-                {
-                    from: '../../node_modules/scratch-blocks/media',
-                    to: 'media'
-                },
-                {
-                    from: '../../node_modules/scratch-storage/dist/web'
-                },
-                {
-                    from: '../../node_modules/@scratch/scratch-render/dist/web'
-                },
-                {
-                    from: '../../node_modules/@scratch/scratch-svg-renderer/dist/web'
-                },
-                {
-                    from: 'src/playground'
+/* ------------------------------
+ * NODE BUILD
+ * ------------------------------ */
+const nodeBuilder = applySVGWarningFix(
+    new ScratchWebpackConfigBuilder(common)
+        .setTarget('node')
+        .merge({
+            entry: {
+                'extension-worker': path.join(__dirname, 'src/extension-support/extension-worker.js')
+            },
+            output: {
+                library: {
+                    name: 'VirtualMachine'
                 }
-            ]
+            }
         })
-    );
+);
+
+/* ------------------------------
+ * WEB BUILD
+ * ------------------------------ */
+const webBuilder = applySVGWarningFix(
+    new ScratchWebpackConfigBuilder(common)
+        .setTarget('browserslist')
+        .merge({
+            entry: {
+                'extension-worker': path.join(__dirname, 'src/extension-support/extension-worker.js')
+            },
+            resolve: {
+                fallback: {
+                    Buffer: require.resolve('buffer/')
+                }
+            },
+            output: {
+                library: {
+                    name: 'VirtualMachine'
+                }
+            }
+        })
+        .addModuleRule({
+            test: require.resolve('./src/index.js'),
+            loader: 'expose-loader',
+            options: {
+                exposes: 'VirtualMachine'
+            }
+        })
+);
+
+/* ------------------------------
+ * PLAYGROUND BUILD
+ * ------------------------------ */
+const playgroundBuilder = applySVGWarningFix(
+    webBuilder
+        .clone()
+        .merge({
+            devServer: {
+                contentBase: false,
+                host: '0.0.0.0',
+                port: process.env.PORT || 8073
+            },
+            performance: {
+                hints: false
+            },
+            entry: {
+                'benchmark': './src/playground/benchmark',
+                'video-sensing-extension-debug':
+                    './src/extensions/scratch3_video_sensing/debug',
+                'extension-worker': path.join(
+                    __dirname,
+                    'src/extension-support/extension-worker.js'
+                )
+            },
+            output: {
+                path: path.resolve(__dirname, 'playground'),
+                library: {
+                    name: 'VirtualMachine'
+                }
+            }
+        })
+        .addModuleRule({
+            test: require.resolve('stats.js/build/stats.min.js'),
+            loader: 'script-loader'
+        })
+        .addModuleRule({
+            test: require.resolve(
+                './src/extensions/scratch3_video_sensing/debug.js'
+            ),
+            loader: 'expose-loader',
+            options: {
+                exposes: 'Scratch3VideoSensingDebug'
+            }
+        })
+        .addModuleRule({
+            test: require.resolve('scratch-blocks/dist/vertical.js'),
+            loader: 'expose-loader',
+            options: {
+                exposes: 'Blockly'
+            }
+        })
+        .addModuleRule({
+            test: require.resolve('scratch-audio/src/index.js'),
+            loader: 'expose-loader',
+            options: {
+                exposes: 'AudioEngine'
+            }
+        })
+        .addModuleRule({
+            test: require.resolve('scratch-storage'),
+            loader: 'expose-loader',
+            options: {
+                exposes: 'ScratchStorage ScratchStorage'
+            }
+        })
+        .addModuleRule({
+            test: require.resolve('@scratch/scratch-render'),
+            loader: 'expose-loader',
+            options: {
+                exposes: 'ScratchRender'
+            }
+        })
+        .addPlugin(
+            new CopyWebpackPlugin({
+                patterns: [
+                    {
+                        from: '../../node_modules/scratch-blocks/media',
+                        to: 'media'
+                    },
+                    {
+                        from: '../../node_modules/scratch-storage/dist/web'
+                    },
+                    {
+                        from: '../../node_modules/@scratch/scratch-render/dist/web'
+                    },
+                    {
+                        from: '../../node_modules/@scratch/scratch-svg-renderer/dist/web'
+                    },
+                    {
+                        from: 'src/playground'
+                    }
+                ]
+            })
+        )
+);
 
 module.exports = [
     nodeBuilder.get(),

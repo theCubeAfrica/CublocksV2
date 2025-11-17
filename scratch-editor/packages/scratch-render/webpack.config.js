@@ -1,9 +1,11 @@
 const path = require('path');
-
+const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-
 const ScratchWebpackConfigBuilder = require('scratch-webpack-configuration');
 
+//
+// Base Configuration
+//
 const baseConfig = new ScratchWebpackConfigBuilder({
     rootPath: path.resolve(__dirname)
 })
@@ -11,11 +13,26 @@ const baseConfig = new ScratchWebpackConfigBuilder({
     .merge({
         resolve: {
             fallback: {
-                Buffer: require.resolve('buffer/')
+                // Existing fallback
+                Buffer: require.resolve('buffer/'),
+
+                // Added fallbacks to remove jsdom/ws warnings
+                bufferutil: false,
+                'utf-8-validate': false,
+                canvas: false
             }
-        }
+        },
+        plugins: [
+            // Ignore optional Node-only modules used by jsdom/ws
+            new webpack.IgnorePlugin({
+                resourceRegExp: /^(bufferutil|utf-8-validate|canvas)$/
+            })
+        ]
     });
 
+//
+// Web (browser) bundle
+//
 const webConfig = baseConfig.clone()
     .setTarget('browserslist')
     .merge({
@@ -30,6 +47,9 @@ const webConfig = baseConfig.clone()
         }
     });
 
+//
+// Playground Demo bundle
+//
 const playgroundConfig = baseConfig
     .clone()
     .setTarget('browserslist')
@@ -56,6 +76,9 @@ const playgroundConfig = baseConfig
         })
     );
 
+//
+// Node bundle
+//
 const nodeConfig = baseConfig.clone()
     .setTarget('node')
     .merge({
@@ -78,13 +101,11 @@ const nodeConfig = baseConfig.clone()
         }
     });
 
+//
+// Export all three configs
+//
 module.exports = [
-    // Playground
     playgroundConfig.get(),
-
-    // Web-compatible
     webConfig.get(),
-
-    // Node-compatible
     nodeConfig.get()
 ];

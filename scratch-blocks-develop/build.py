@@ -56,7 +56,7 @@ CLOSURE_COMPILER = REMOTE_COMPILER
 CLOSURE_DIR_NPM = "node_modules"
 CLOSURE_ROOT_NPM = os.path.join("node_modules")
 CLOSURE_LIBRARY_NPM = "google-closure-library"
-CLOSURE_COMPILER_NPM = ("google-closure-compiler.cmd" if os.name == "nt" else "google-closure-compiler")
+CLOSURE_COMPILER_NPM = (os.path.join("node_modules", ".bin", "google-closure-compiler.cmd") if os.name == "nt" else os.path.join("node_modules", ".bin", "google-closure-compiler"))
 
 def import_path(fullpath):
   """Import a file with full path specification.
@@ -314,27 +314,38 @@ class Gen_compressed(threading.Thread):
       self.report_stats(target_filename, json_data)
 
   def do_compile_local(self, params, target_filename):
+      import tempfile
       filter_keys = ["use_closure_library"]
 
-      # Drop arg if arg is js_file else add dashes
-      dash_params = []
+      # Separate js_files from other args
+      js_files = []
+      other_args = []
       for (arg, value) in params:
-        dash_params.append((value,) if arg == "js_file" else ("--" + arg, value))
+        if arg == "js_file":
+          js_files.append(value)
+        elif arg not in filter_keys:
+          other_args.append("--" + arg)
+          other_args.append(value)
 
-      # Flatten dash_params into dash_args if their keys are not in filter_keys
-      dash_args = []
-      for pair in dash_params:
-        if pair[0][2:] not in filter_keys:
-          dash_args.extend(pair)
+      # Write js_files to a temporary file to avoid command line length issues on Windows
+      with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False) as f:
+        flagfile = f.name
+        for js_file in js_files:
+          f.write('--js=%s\n' % js_file)
+      
+      # Build the final args array
+      args = [CLOSURE_COMPILER_NPM, '--flagfile=' + flagfile] + other_args
 
-      # Build the final args array by prepending CLOSURE_COMPILER_NPM to
-      # dash_args and dropping any falsy members
-      args = []
-      for group in [[CLOSURE_COMPILER_NPM], dash_args]:
-        args.extend(filter(lambda item: item, group))
-
-      proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-      (stdout, stderr) = proc.communicate()
+      try:
+        proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        (stdout, stderr) = proc.communicate()
+      finally:
+        # Clean up the temporary file
+        import os
+        try:
+          os.unlink(flagfile)
+        except:
+          pass
 
       # Build the JSON response.
       filesizes = [os.path.getsize(value) for (arg, value) in params if arg == "js_file"]
