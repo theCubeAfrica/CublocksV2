@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
-
 import Controls from "./components/Controls";
 import Toast from "./components/Toast";
 import * as Blockly from "blockly";
@@ -15,7 +14,6 @@ import "./blocks/modules";
 import "./blocks/sensors";
 import "./blocks/actuators";
 import "./blocks/communication";
-
 import { forBlock } from "./generators/python";
 import { pythonGenerator } from "blockly/python";
 import { showPrompt } from "./components/PromptModal";
@@ -24,14 +22,15 @@ import {
     load as loadFromLocalStorage,
 } from "./serialization/serialization";
 
+// ACTION: You will need to add lodash to your project: npm install lodash
+import { debounce } from "lodash"; 
+
 Blockly.common.defineBlocks(blocks);
 Blockly.common.defineBlocks(foreverblock);
 Object.assign(pythonGenerator.forBlock, forBlock);
 
 const Robotics = () => {
     const blocklyDiv = useRef(null);
-    const terminalDiv = useRef(null);
-
     const workspaceRef = useRef(null);
     const fileInputRef = useRef(null);
 
@@ -45,31 +44,25 @@ const Robotics = () => {
         () => localStorage.getItem("robotics.editorTheme") || "monokai"
     );
     const [fontSize, setFontSize] = useState(() =>
-        Number(localStorage.getItem("robotics.fontSize"))
+        Number(localStorage.getItem("robotics.fontSize")) || 14
     );
 
     const showToast = (msg) => {
         setToastMessage(msg);
         setTimeout(() => setToastMessage(""), 3000);
     };
-
-    const updateCodeFromBlockly = () => {
+    
+    const updateCodeFromBlockly = useCallback(() => {
         if (workspaceRef.current) {
-            const generated = pythonGenerator.workspaceToCode(
-                workspaceRef.current
-            );
+            const generated = pythonGenerator.workspaceToCode(workspaceRef.current);
             setCode(generated);
         }
-    };
+    }, []);
 
     const saveToFile = (fileName) => {
         if (!workspaceRef.current) return;
-        const data = Blockly.serialization.workspaces.save(
-            workspaceRef.current
-        );
-        const blob = new Blob([JSON.stringify(data, null, 2)], {
-            type: "application/json",
-        });
+        const data = Blockly.serialization.workspaces.save(workspaceRef.current);
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -88,20 +81,9 @@ const Robotics = () => {
     const handleSaveAs = async () => {
         try {
             let name = projectName.trim();
-            if (!name) {
-                name = await showPrompt(
-                    "Enter project name to save as:",
-                    "untitled"
-                );
-            }
-            if (!name) {
-                showToast("Save cancelled");
-                return;
-            }
-
-            const fileName = name.toLowerCase().endsWith(".json")
-                ? name
-                : `${name}.json`;
+            if (!name) name = await showPrompt("Enter project name to save as:", "untitled");
+            if (!name) return showToast("Save cancelled");
+            const fileName = name.toLowerCase().endsWith(".json") ? name : `${name}.json`;
             setProjectName(name);
             setLastSavedFileName(fileName);
             saveToFile(fileName);
@@ -123,11 +105,7 @@ const Robotics = () => {
             try {
                 const json = JSON.parse(e.target.result);
                 if (workspaceRef.current) {
-                    Blockly.serialization.workspaces.load(
-                        json,
-                        workspaceRef.current,
-                        true
-                    );
+                    Blockly.serialization.workspaces.load(json, workspaceRef.current, true);
                     updateCodeFromBlockly();
                     setProjectName(file.name.replace(/\.json$/i, ""));
                     setLastSavedFileName(file.name);
@@ -152,62 +130,51 @@ const Robotics = () => {
     };
 
     useEffect(() => {
-        if (blocklyDiv.current) {
+        if (blocklyDiv.current && !workspaceRef.current) {
             workspaceRef.current = Blockly.inject(blocklyDiv.current, {
                 toolbox,
                 media: "./media",
-                comments: true,
-                css: true,
-                disable: false,
-                collapse: false,
                 scrollbars: true,
-                zoom: {
-                    controls: true,
-                    wheel: true,
-                    startScale: 1,
-                    maxScale: 4,
-                    minScale: 0.25,
-                    scaleSpeed: 1.1,
-                },
-                colours: {
-                    fieldShadow: "rgba(255, 255, 255, 0.3)",
-                    dragShadowOpacity: 0.6,
-                },
-                renderer: "liah",
+                zoom: { controls: true, wheel: true, startScale: 1, maxScale: 4, minScale: 0.25, scaleSpeed: 1.1 },
+                // Use a lighter-weight renderer for better performance
+                renderer: "thrasos",
             });
-            window.workspaceRef = workspaceRef.current;
-            window.updateCodeFromBlockly = updateCodeFromBlockly;
 
-            Blockly.dialog.setPrompt((msg, def, cb) =>
-                showPrompt(msg, def).then(cb)
-            );
             loadFromLocalStorage(workspaceRef.current);
             updateCodeFromBlockly();
+
+            // FIX: DEBOUNCE the change listener to prevent CPU spikes
+            const debouncedUpdate = debounce(() => {
+                updateCodeFromBlockly();
+                setIsDirty(true);
+                saveToLocalStorage(workspaceRef.current);
+            }, 400);
+
             workspaceRef.current.addChangeListener((e) => {
                 if (!e.isUiEvent) {
-                    updateCodeFromBlockly();
-                    setIsDirty(true);
-                    saveToLocalStorage(workspaceRef.current);
+                    debouncedUpdate();
                 }
             });
         }
-
-        return () => {
-            workspaceRef.current?.dispose();
-        };
-    }, []);
+    }, [updateCodeFromBlockly]);
+    
+    // Hide the workspace when not in view to prevent background rendering
+    useEffect(() => {
+        if (blocklyDiv.current) {
+            const isVisible = view === 'blockly';
+            blocklyDiv.current.style.visibility = isVisible ? 'visible' : 'hidden';
+            blocklyDiv.current.style.position = isVisible ? 'relative' : 'absolute';
+             if (isVisible) {
+                setTimeout(() => {
+                    if (workspaceRef.current) Blockly.svgResize(workspaceRef.current);
+                }, 10);
+            }
+        }
+    }, [view]);
 
     return (
         <div className="robotics-root">
-            <div
-                style={{
-                    height: "100vh",
-                    width: "100vw",
-                    display: "flex",
-                    flexDirection: "column",
-                    borderRadius: "20px",
-                }}
-            >
+            <div style={{ height: "100vh", width: "100vw", display: "flex", flexDirection: "column" }}>
                 <Controls
                     view={view}
                     setView={setView}
@@ -223,14 +190,7 @@ const Robotics = () => {
                     code={code}
                     showToast={showToast}
                 />
-                <div
-                    style={{
-                        flex: 1,
-                        overflow: "hidden",
-                        display: "flex",
-                        flexDirection: "column",
-                    }}
-                >
+                <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column", position: 'relative' }}>
                     <BlocklyEditor
                         ref={blocklyDiv}
                         visible={view === "blockly"}
@@ -253,4 +213,4 @@ const Robotics = () => {
     );
 };
 
-export default <Robotics />;
+export default Robotics;
