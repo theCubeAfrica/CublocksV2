@@ -1,170 +1,59 @@
-# CublocksV2
+# scratch-blocks
 
-## IDE for both Games & Animations Development as well as physical computing from 3+Age
+Scratch Blocks is a library for building creative computing interfaces.
 
-## inital project setting up after cloning
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/LLK/scratch-blocks/tree/develop.svg?style=shield)](https://dl.circleci.com/status-badge/redirect/gh/LLK/scratch-blocks/tree/develop)
 
-- navigate to scratch-editor and run "npm install" then "npm run build"
-- navigate to cublocks and run "npm install" then " npm start
+![An image of Scratch Blocks running on a tablet](https://cloud.githubusercontent.com/assets/747641/15227351/c37c09da-1854-11e6-8dc7-9a298f2b1f01.jpg)
 
-## updating features and rebuiling
+## Introduction
 
-- every time when the changes happen to any package in scratch-editor , the scratch-editor should be re build by running 'npm run build' comand, then in the cublocks folder, the following command should be done to reflect the changes'npm install'
+Scratch Blocks is a fork of Google's [Blockly](https://github.com/google/blockly) project that provides a design
+specification and codebase for building creative computing interfaces. Together with the [Scratch Virtual Machine
+(VM)](https://github.com/scratchfoundation/scratch-vm) this codebase allows for the rapid design and development of visual
+programming interfaces. Unlike [Blockly](https://github.com/google/blockly), Scratch Blocks does not use [code
+generators](https://developers.google.com/blockly/guides/configure/web/code-generators), but rather leverages the
+[Scratch Virtual Machine](https://github.com/scratchfoundation/scratch-vm) to create highly dynamic, interactive programming
+environments.
 
-# build blockly-develop library to be used in cublocks
+*This project is in active development and should be considered a "developer preview" at this time.*
 
-cd C:\Users\frank\Downloads\TheCUBEAfrica\CublocksV2\blockly-develop
+## Two Types of Blocks
 
-## Install (only once)
+![A divided image showing horizontal blocks on the left and vertical blocks on the right](https://cloud.githubusercontent.com/assets/747641/15255731/dad4d028-190b-11e6-9c16-8df7445adc96.png)
 
-npm ci
+Scratch Blocks brings together two different programming "grammars" that the Scratch Team has designed and continued
+to refine over the past decade. The standard [Scratch](https://scratch.mit.edu) grammar uses blocks that snap together
+vertically, much like LEGO bricks. For our [ScratchJr](https://scratchjr.org) software, intended for younger children,
+we developed blocks that are labelled with icons rather than words, and snap together horizontally rather than
+vertically. We have found that the horizontal grammar is not only friendlier for beginning programmers but also better
+suited for devices with small screens.
 
-## Build the npm-ready package
+## Documentation
 
-npm run package
+The "getting started" guide including [FAQ](https://scratch.mit.edu/developers#faq) and [design
+documentation](https://github.com/scratchfoundation/scratch-blocks/wiki/Design) can be found in the
+[wiki](https://github.com/scratchfoundation/scratch-blocks/wiki).
 
-## powershell command(paset all at once,powershell run as admin)
+## Donate
 
-Remove-Item -Recurse -Force C:\GTK -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path C:\GTK | Out-Null
-Invoke-WebRequest https://download.gnome.org/binaries/win64/gtk+/2.22/gtk+-bundle_2.22.1-20101229_win64.zip -OutFile "$env:TEMP\gtk.zip"
-Expand-Archive "$env:TEMP\gtk.zip" -DestinationPath C:\GTK -Force
+We provide [Scratch](https://scratch.mit.edu) free of charge, and want to keep it that way! Please consider making a
+[donation](https://secure.donationpay.org/scratchfoundation/) to support our continued engineering, design, community,
+and resource development efforts. Donations of any size are appreciated. Thank you!
 
-#!/bin/bash
+## Committing
 
-# Locally build and compress the core Blockly files into a single JavaScript
+This project uses [semantic release](https://github.com/semantic-release/semantic-release) to ensure version bumps
+follow semver so that projects depending on it don't break unexpectedly.
 
-# file.
+In order to automatically determine version updates, semantic release expects commit messages to follow the
+[conventional-changelog](https://github.com/bcoe/conventional-changelog-standard/blob/master/convention.md)
+specification.
 
-#
+You can use the [commitizen CLI](https://github.com/commitizen/cz-cli) to make commits formatted in this way:
 
-# Copyright 2018 Google Inc.
+```bash
+npm install -g commitizen@latest cz-conventional-changelog@latest
+```
 
-# https://developers.google.com/blockly/
-
-#
-
-# Licensed under the Apache License, Version 2.0 (the "License");
-
-# you may not use this file except in compliance with the License.
-
-# You may obtain a copy of the License at
-
-#
-
-# http://www.apache.org/licenses/LICENSE-2.0
-
-#
-
-# Unless required by applicable law or agreed to in writing, software
-
-# distributed under the License is distributed on an "AS IS" BASIS,
-
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-
-# See the License for the specific language governing permissions and
-
-# limitations under the License.
-
-#
-
-# Usage: ./local_build.sh
-
-#
-
-# Generates: local_blockly_compressed_vertical.js
-
-# ----------------------------------------------------------------------
-
-# 1. Find the Closure Compiler
-
-# ----------------------------------------------------------------------
-
-if [ -f "$(npm root)/google-closure-compiler/compiler.jar" ]; then
-COMPILER="$(npm root)/google-closure-compiler/compiler.jar"
-elif compgen -G "closure-compiler\*.jar" > /dev/null; then
-
-# Pick the _first_ matching JAR (there should be only one)
-
-COMPILER=$(ls closure-compiler\*.jar | head -n1)
-else
-echo "ERROR: Closure Compiler not found."
-echo "Install via npm: npm i google-closure-compiler"
-echo " OR download the latest jar from:"
-echo " https://dl.google.com/closure-compiler/compiler-latest.zip"
-echo " and place it in the current directory."
-exit 1
-fi
-echo "Using Closure Compiler: $COMPILER"
-
-# ----------------------------------------------------------------------
-
-# 2. Auto-detect the Closure Library
-
-# ----------------------------------------------------------------------
-
-CLOSURE_ROOT=""
-
-# a) classic sibling checkout
-
-if [ -d "../closure-library/closure/goog" ]; then
-CLOSURE_ROOT="../closure-library"
-
-# b) npm-installed library
-
-elif [ -d "$(npm root)/google-closure-library/closure/goog" ]; then
-CLOSURE_ROOT="$(npm root)/google-closure-library"
-
-else
-echo "ERROR: Closure Library not found."
-echo " • Expected sibling directory: ../closure-library"
-echo " • Or npm package: google-closure-library"
-echo ""
-echo "Fix:"
-echo " git clone https://github.com/google/closure-library.git ../closure-library"
-echo " OR"
-echo " npm install google-closure-library"
-exit 1
-fi
-
-echo "Using Closure Library: $CLOSURE_ROOT"
-
-# ----------------------------------------------------------------------
-
-# 3. Clean old output
-
-# ----------------------------------------------------------------------
-
-rm -f local_blockly_compressed_vertical.js
-
-# ----------------------------------------------------------------------
-
-# 4. Run the compiler
-
-# ----------------------------------------------------------------------
-
-echo "Compiling Scratch-Blocks (vertical layout) ..."
-java -jar "$COMPILER" \
-  --js='core/**.js' \
-  --js='!core/block_render_svg_horizontal.js' \
-  --js="$CLOSURE_ROOT/closure/goog/**.js" \
- --js="$CLOSURE_ROOT/third_party/closure/goog/**.js" \
- --generate_exports \
- --warning_level=DEFAULT \
- --compilation_level=SIMPLE_OPTIMIZATIONS \
- --dependency_mode=STRICT \
- --entry_point=Blockly \
- --js_output_file local_blockly_compressed_vertical.js
-
-# ----------------------------------------------------------------------
-
-# 5. Success-check
-
-# ----------------------------------------------------------------------
-
-if [ -s local_blockly_compressed_vertical.js ]; then
-echo "Compilation OK -> local_blockly_compressed_vertical.js"
-else
-echo "Compilation FAILED (empty output file)."
-exit 1
-fi
+Now you're ready to make commits using `git cz`.
