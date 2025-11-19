@@ -1,7 +1,0 @@
-/* remove the visible box/outline that xterm places for the input helper textarea */
-.xterm .xterm-helper-textarea {
-    outline: none !important;
-    border: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-}

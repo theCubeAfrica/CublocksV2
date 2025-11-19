@@ -23,17 +23,6 @@ import registerIPCHandlers from "./backend/ipc.js";
 // Suppress deprecation warning
 app.allowRendererProcessReuse = true;
 
-// --- FIX 1: APPLY GPU OPTIMIZATION FLAGS ---
-// As per electron_gpu_fixes.md, keep GPU acceleration enabled and add optimization switches.
-
-app.commandLine.appendSwitch("enable-gpu-rasterization");
-app.commandLine.appendSwitch("enable-zero-copy");
-app.commandLine.appendSwitch("ignore-gpu-blacklist");
-app.commandLine.appendSwitch("disable-frame-rate-limit"); // Useful for smoother animations
-
-// The following line is now commented out, as per the guide's recommendation to keep GPU on.
-// app.disableHardwareAcceleration();
-
 telemetry.appWasOpened();
 
 // Global window references
@@ -63,6 +52,9 @@ const devToolKey =
     process.platform === "darwin"
         ? { alt: true, control: false, meta: true, shift: false, code: "KeyI" }
         : { alt: false, control: true, meta: false, shift: true, code: "KeyI" };
+
+let splashfullUrl;
+let roboticsfullUrl;
 
 const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
     if (!browserWindow || browserWindow.isDestroyed()) {
@@ -178,15 +170,11 @@ const createWindow = ({
     log.info(`Creating window with URL: ${url}, search: ${search}`);
     const window = new BrowserWindow({
         useContentSize: true,
-        show: false, 
-        // You already had this, which is good! Prevents flicker.
-        // --- FIX 2: ADD BACKGROUND COLOR ---
-        backgroundColor: '#101010', // Prevents white flash on startup
+        show: false,
         webPreferences: {
-            // You already had these settings, which is correct according to the guide!
-            contextIsolation: true,
-            nodeIntegration: false,
-            preload: path.join(__dirname, "preload.js"),
+            contextIsolation: false,
+            nodeIntegration: true,
+            experimentalFeatures: true,
         },
         ...options,
     });
@@ -235,14 +223,9 @@ const createWindow = ({
         .loadURL(fullUrl)
         .catch((err) => log.error(`Failed to load URL ${fullUrl}: ${err}`));
 
-    // Your file has a 'ready-to-show' handler for webContents, which is fine.
-    // The guide recommends this handler on the window itself, which is also good practice.
     window.once("ready-to-show", () => {
         log.info("Window ready to show");
         if (!window.isDestroyed()) {
-            // This is the second part of the flicker-fix.
-            window.show();
-            // And send the event to the renderer.
             webContents.send("ready-to-show");
         }
     });
@@ -253,8 +236,6 @@ const createWindow = ({
 
     return window;
 };
-
-// ... (The rest of the file remains the same) ...
 
 // === Window Creators ===
 const createAboutWindow = () =>
