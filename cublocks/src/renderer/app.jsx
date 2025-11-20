@@ -1,13 +1,13 @@
-import React from 'react';
-import {compose} from 'redux';
-import GUI, {AppStateHOC} from '@scratch/scratch-gui';
+import React from "react";
+import { compose } from "redux";
+import GUI, { AppStateHOC } from "@scratch/scratch-gui";
 
-import ScratchDesktopAppStateHOC from './ScratchDesktopAppStateHOC.jsx';
-import ScratchDesktopGUIHOC from './ScratchDesktopGUIHOC.jsx';
+import ScratchDesktopAppStateHOC from "./ScratchDesktopAppStateHOC.jsx";
+import ScratchDesktopGUIHOC from "./ScratchDesktopGUIHOC.jsx";
 import styles from './style/app.css';
 
-const appTarget = document.getElementById('app');
-appTarget.className = styles.app || 'app';
+const appTarget = document.getElementById("app");
+appTarget.className = styles.app || "app";
 
 GUI.setAppElement(appTarget);
 

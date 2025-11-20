@@ -449,7 +449,7 @@ class MenuBar extends React.Component {
             <Box className={classNames(this.props.className, styles.menuBar)}>
                 <div className={styles.mainMenu}>
                     <div className={styles.fileGroup}>
-                        <div >
+                        <div>
                             <img
                                 id="logo_img"
                                 alt="Cublocks"
@@ -718,20 +718,15 @@ class MenuBar extends React.Component {
                     </div>
 
                     {this.props.canEditTitle ? (
-                        <div
-                            className={classNames(
-                                styles.menuBarItem,
-                                styles.growable,
-                            )}
-                        >
-                            <MenuBarItemTooltip enable id="title-field">
-                                <ProjectTitleInput
-                                    className={classNames(
-                                        styles.titleFieldGrowable,
-                                    )}
-                                />
-                            </MenuBarItemTooltip>
-                        </div>
+                        <MenuBarItemTooltip enable id="title-field">
+                            <ProjectTitleInput
+                                className={classNames(
+                                    styles.titleFieldGrowable,
+                                    // styles.menuBarItem,
+                                    //styles.growable,
+                                )}
+                            />
+                        </MenuBarItemTooltip>
                     ) : this.props.authorUsername &&
                       this.props.authorUsername !== this.props.username ? (
                         <AuthorInfo
@@ -742,7 +737,7 @@ class MenuBar extends React.Component {
                             username={this.props.authorUsername}
                         />
                     ) : null}
-                    <div className={classNames(styles.menuBarItem)}>
+                    {/* <div className={classNames(styles.menuBarItem)}>
                         {this.props.canShare ? (
                             (this.props.isShowingProject ||
                                 this.props.isUpdating) && (
@@ -753,13 +748,13 @@ class MenuBar extends React.Component {
                                         <ShareButton
                                             className={styles.menuBarButton}
                                             isShared={this.props.isShared}
-                                            /* eslint-disable react/jsx-no-bind */
+                                            
                                             onClick={() => {
                                                 this.handleClickShare(
                                                     waitForUpdate,
                                                 );
                                             }}
-                                            /* eslint-enable react/jsx-no-bind */
+                                            
                                         />
                                     )}
                                 </ProjectWatcher>
@@ -772,8 +767,8 @@ class MenuBar extends React.Component {
                             []
                         )}
                         {this.props.canRemix ? remixButton : []}
-                    </div>
-                    <div
+                    </div> */}
+                    {/* <div
                         className={classNames(
                             styles.menuBarItem,
                             styles.communityButtonWrapper,
@@ -788,13 +783,13 @@ class MenuBar extends React.Component {
                                     {(waitForUpdate) => (
                                         <CommunityButton
                                             className={styles.menuBarButton}
-                                            /* eslint-disable react/jsx-no-bind */
+                                            
                                             onClick={() => {
                                                 this.handleClickSeeCommunity(
                                                     waitForUpdate,
                                                 );
                                             }}
-                                            /* eslint-enable react/jsx-no-bind */
+                                            
                                         />
                                     )}
                                 </ProjectWatcher>
@@ -808,8 +803,8 @@ class MenuBar extends React.Component {
                         ) : (
                             []
                         )}
-                    </div>
-                    <Divider className={classNames(styles.divider)} />
+                    </div> */}
+                    {/* <Divider className={classNames(styles.divider)} /> */}
                     <div className={styles.fileGroup}>
                         <div
                             aria-label={this.props.intl.formatMessage(
@@ -849,184 +844,25 @@ class MenuBar extends React.Component {
 
                 {/* show the proper UI in the account menu, given whether the user is
                 logged in, and whether a session is available to log in with */}
-                <div className={styles.accountInfoGroup}>
-                    <div className={styles.menuBarItem}>
-                        {this.props.canSave && <SaveStatus />}
-                    </div>
 
-                    {menuOpts.canHaveSession ? (
-                        this.props.username ? (
-                            // ************ user is logged in ************
-                            <React.Fragment>
-                                {menuOpts.myStuffUrl ? (
-                                    <a href={menuOpts.myStuffUrl}>
-                                        <div
-                                            className={classNames(
-                                                styles.menuBarItem,
-                                                styles.hoverable,
-                                                styles.mystuffButton,
-                                            )}
-                                        >
-                                            <img
-                                                className={styles.mystuffIcon}
-                                                src={mystuffIcon}
-                                            />
-                                        </div>
-                                    </a>
-                                ) : null}
-
-                                <AccountNav
-                                    className={classNames(
-                                        styles.menuBarItem,
-                                        styles.hoverable,
-                                        {
-                                            [styles.active]:
-                                                this.props.accountMenuOpen,
-                                        },
-                                    )}
-                                    isOpen={this.props.accountMenuOpen}
-                                    isRtl={this.props.isRtl}
-                                    menuBarMenuClassName={classNames(
-                                        styles.menuBarMenu,
-                                    )}
-                                    onClick={this.props.onClickAccount}
-                                    onClose={this.props.onRequestCloseAccount}
-                                    onLogOut={
-                                        menuOpts.canLogout
-                                            ? this.props.onLogOut
-                                            : null
-                                    }
-                                    username={this.props.username}
-                                    avatarUrl={menuOpts.avatarUrl}
-                                    myStuffUrl={menuOpts.myStuffUrl}
-                                    profileUrl={menuOpts.profileUrl}
-                                    myClassesUrl={menuOpts.myClassesUrl}
-                                    myClassUrl={menuOpts.myClassUrl}
-                                    accountSettingsUrl={
-                                        menuOpts.accountSettingsUrl
-                                    }
-                                />
-                            </React.Fragment>
-                        ) : (
-                            // ********* user not logged in, but a session exists
-                            // ********* so they can choose to log in
-                            <React.Fragment>
-                                {menuOpts.canRegister ? (
-                                    <div
-                                        className={classNames(
-                                            styles.menuBarItem,
-                                            styles.hoverable,
-                                        )}
-                                        key="join"
-                                        onMouseUp={
-                                            this.props.onOpenRegistration
-                                        }
-                                    >
-                                        <FormattedMessage
-                                            defaultMessage="Join Cublocks"
-                                            description="Link for creating a Cublocks account"
-                                            id="gui.menuBar.joinScratch"
-                                        />
-                                    </div>
-                                ) : null}
-
-                                {menuOpts.canLogin ? (
-                                    <div
-                                        className={classNames(
-                                            styles.menuBarItem,
-                                            styles.hoverable,
-                                        )}
-                                        key="login"
-                                        onMouseUp={this.props.onClickLogin}
-                                    >
-                                        <FormattedMessage
-                                            defaultMessage="Sign in"
-                                            description="Link for signing in to your Cublocks account"
-                                            id="gui.menuBar.signIn"
-                                        />
-                                        <LoginDropdown
-                                            className={classNames(
-                                                styles.menuBarMenu,
-                                            )}
-                                            isOpen={this.props.loginMenuOpen}
-                                            isRtl={this.props.isRtl}
-                                            renderLogin={this.props.renderLogin}
-                                            onClose={
-                                                this.props.onRequestCloseLogin
-                                            }
-                                        />
-                                    </div>
-                                ) : null}
-                            </React.Fragment>
-                        )
-                    ) : (
-                        // ******** no login session is available, so don't show login stuff
-                        <React.Fragment>
-                            {this.props.showComingSoon ? (
-                                <React.Fragment>
-                                    <MenuBarItemTooltip id="mystuff">
-                                        <div
-                                            className={classNames(
-                                                styles.menuBarItem,
-                                                styles.hoverable,
-                                                styles.mystuffButton,
-                                            )}
-                                        >
-                                            <img
-                                                className={styles.mystuffIcon}
-                                                src={mystuffIcon}
-                                            />
-                                        </div>
-                                    </MenuBarItemTooltip>
-                                    <MenuBarItemTooltip
-                                        id="account-nav"
-                                        place={
-                                            this.props.isRtl ? "right" : "left"
-                                        }
-                                    >
-                                        <div
-                                            className={classNames(
-                                                styles.menuBarItem,
-                                                styles.hoverable,
-                                                styles.accountNavMenu,
-                                            )}
-                                        >
-                                            <img
-                                                className={styles.profileIcon}
-                                                src={profileIcon}
-                                            />
-                                            <span>{"cublocks-cat"}</span>
-                                            <img
-                                                className={
-                                                    styles.dropdownCaretIcon
-                                                }
-                                                src={dropdownCaret}
-                                            />
-                                        </div>
-                                    </MenuBarItemTooltip>
-                                </React.Fragment>
-                            ) : (
-                                []
-                            )}
-                        </React.Fragment>
-                    )}
-                </div>
                 {/* --- Custom button handled by HOC (behaves like About) --- */}
-                <div
-                    className={classNames(
-                        styles.menuBarItem,
-                        styles.noOffset,
-                        styles.hoverable,
-                    )}
-                >
-                    <Button
-                        className={styles.menuBarButton}
-                        onClick={this.props.onClickMyButton}
-                    >
-                        Change Mode
-                    </Button>
+                <div className={styles.mainMenu}>
+                    <div className={styles.fileGroup}>
+                        <Button
+                            className={classNames(
+                                // styles.menuBarButton,
+                                styles.menuBarItem,
+                                // styles.noOffset,
+                                styles.hoverable,
+                            )}
+                            onClick={this.props.onClickMyButton}
+                        >
+                            Change Mode
+                        </Button>
+
+                        {aboutButton}
+                    </div>
                 </div>
-                {aboutButton}
             </Box>
         );
     }
