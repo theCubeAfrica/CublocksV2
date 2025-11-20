@@ -31,6 +31,7 @@ export const AppStateProviderHOC = function (WrappedComponent) {
         render () {
             const {
                 appState,
+                localesOnly, // do not forward this to wrapped components
                 isFullScreen, // eslint-disable-line no-unused-vars
                 isPlayerOnly, // eslint-disable-line no-unused-vars
                 showTelemetryModal, // eslint-disable-line no-unused-vars

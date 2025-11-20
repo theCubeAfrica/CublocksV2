@@ -57,6 +57,13 @@ CLOSURE_DIR_NPM = "node_modules"
 CLOSURE_ROOT_NPM = os.path.join("node_modules")
 CLOSURE_LIBRARY_NPM = "google-closure-library"
 CLOSURE_COMPILER_NPM = ("google-closure-compiler.cmd" if os.name == "nt" else "google-closure-compiler")
+CLOSURE_COMPILER_CMD = [CLOSURE_COMPILER_NPM]
+
+# If the npm-installed google-closure-compiler provides a JAR, prefer calling
+# it via `java -jar` to avoid Windows command-wrapper length limits.
+POSSIBLE_COMPILER_JAR = os.path.join(CLOSURE_ROOT_NPM, "google-closure-compiler", "compiler.jar")
+if os.path.isfile(POSSIBLE_COMPILER_JAR):
+  CLOSURE_COMPILER_CMD = ["java", "-jar", POSSIBLE_COMPILER_JAR]
 
 def import_path(fullpath):
   """Import a file with full path specification.
@@ -327,11 +334,9 @@ class Gen_compressed(threading.Thread):
         if pair[0][2:] not in filter_keys:
           dash_args.extend(pair)
 
-      # Build the final args array by prepending CLOSURE_COMPILER_NPM to
-      # dash_args and dropping any falsy members
-      args = []
-      for group in [[CLOSURE_COMPILER_NPM], dash_args]:
-        args.extend(filter(lambda item: item, group))
+      # Build the final args array by prepending the compiler command
+      # (which may be ['java','-jar', 'compiler.jar'] or a single executable)
+      args = CLOSURE_COMPILER_CMD + dash_args
 
       proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
       (stdout, stderr) = proc.communicate()
@@ -575,13 +580,13 @@ if __name__ == "__main__":
     calcdeps = import_path(os.path.join(
         closure_root, closure_library, "closure", "bin", "calcdeps.py"))
 
-    # Sanity check the local compiler
-    test_args = [closure_compiler, os.path.join("build", "test_input.js")]
+    # Sanity check the local compiler. Use the configured command list so it
+    # works whether we call an executable directly or `java -jar compiler.jar`.
+    test_args = CLOSURE_COMPILER_CMD + [os.path.join("build", "test_input.js")]
     test_proc = subprocess.Popen(test_args, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     (stdout, _) = test_proc.communicate()
     assert stdout.decode("utf-8") == read(os.path.join("build", "test_expect.js"))
-
-    print("Using local compiler: %s ...\n" % CLOSURE_COMPILER_NPM)
+    print("Using local compiler: %s ...\n" % " ".join(CLOSURE_COMPILER_CMD))
   except (ImportError, AssertionError):
     print("Using remote compiler: closure-compiler.appspot.com ...\n")
 

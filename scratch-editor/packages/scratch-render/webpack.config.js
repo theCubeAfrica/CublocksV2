@@ -1,5 +1,5 @@
 const path = require('path');
-
+const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 
 const ScratchWebpackConfigBuilder = require('scratch-webpack-configuration');
@@ -16,9 +16,21 @@ const baseConfig = new ScratchWebpackConfigBuilder({
         }
     });
 
+// Add a small helper plugin instance to ignore optional native modules for browser targets
+const ignoreNativeModulesPlugin = new webpack.IgnorePlugin({
+    resourceRegExp: /^(bufferutil|utf-8-validate|canvas)$/
+});
+
 const webConfig = baseConfig.clone()
     .setTarget('browserslist')
     .merge({
+        resolve: {
+            fallback: {
+                bufferutil: false,
+                'utf-8-validate': false,
+                canvas: false
+            }
+        },
         entry: {
             'scratch-render': path.join(__dirname, 'src/index.js'),
             'scratch-render.min': path.join(__dirname, 'src/index.js')
@@ -28,23 +40,31 @@ const webConfig = baseConfig.clone()
                 name: 'ScratchRender'
             }
         }
-    });
+    })
+    // explicitly ignore the optional native modules (silences warnings)
+    .addPlugin(ignoreNativeModulesPlugin);
 
-const playgroundConfig = baseConfig
-    .clone()
+
+// Playground config
+const playgroundConfig = baseConfig.clone()
     .setTarget('browserslist')
     .merge({
+        resolve: {
+            fallback: {
+                bufferutil: false,
+                'utf-8-validate': false,
+                canvas: false
+            }
+        },
         entry: {
             playground: path.join(__dirname, 'src/playground/playground.js'),
-            queryPlayground: path.join(
-                __dirname,
-                'src/playground/queryPlayground.js'
-            )
+            queryPlayground: path.join(__dirname, 'src/playground/queryPlayground.js')
         },
         output: {
             path: path.resolve('playground')
         }
     })
+    .addPlugin(ignoreNativeModulesPlugin)
     .addPlugin(
         new CopyWebpackPlugin({
             patterns: [
