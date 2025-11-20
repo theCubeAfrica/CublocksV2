@@ -846,20 +846,23 @@ class MenuBar extends React.Component {
                 logged in, and whether a session is available to log in with */}
 
                 {/* --- Custom button handled by HOC (behaves like About) --- */}
+                <div className={styles.mainMenu}>
+                    <div className={styles.fileGroup}>
+                        <Button
+                            className={classNames(
+                                // styles.menuBarButton,
+                                styles.menuBarItem,
+                                // styles.noOffset,
+                                styles.hoverable,
+                            )}
+                            onClick={this.props.onClickMyButton}
+                        >
+                            Change Mode
+                        </Button>
 
-                <Button
-                    className={classNames(
-                        styles.menuBarButton,
-                        styles.menuBarItem,
-                        styles.noOffset,
-                        styles.hoverable,
-                    )}
-                    onClick={this.props.onClickMyButton}
-                >
-                    Change Mode
-                </Button>
-
-                {aboutButton}
+                        {aboutButton}
+                    </div>
+                </div>
             </Box>
         );
     }
