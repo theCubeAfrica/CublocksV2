@@ -35,7 +35,6 @@
         "ace-builds": "^1.43.4",
         "blockly": "file:../blockly-develop/dist",
         "esptool-js": "^0.5.7",
-        "lodash": "^4.17.21",
         "micropython.js": "github:arduino/micropython.js#v1.5.2",
         "prop-types": "^15.8.1",
         "react-ace": "^14.0.1",
