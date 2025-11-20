@@ -26,6 +26,14 @@
     align-items: center;
     flex-grow: 1;
 }
+.main-menu-about {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    align-items: center;
+    flex-grow: 1;
+}
 
 .inactive {
     opacity: 0;
