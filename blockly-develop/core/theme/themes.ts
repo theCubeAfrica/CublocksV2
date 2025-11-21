@@ -7,7 +7,7 @@
 // Former goog.module ID: Blockly.Themes
 
 import {Classic} from './classic.js';
-import {Zelos} from './zelos.js';
 import {Liah} from './liah.js';
+import {Zelos} from './zelos.js';
 
-export {Liah,Classic, Zelos};
+export {Classic, Liah, Zelos};

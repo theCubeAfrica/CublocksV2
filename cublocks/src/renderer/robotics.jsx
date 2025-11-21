@@ -1,36 +1,58 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
-
 import Controls from "./components/Controls";
 import Toast from "./components/Toast";
-import * as Blockly from "blockly";
+import * as Blockly from "../../node_modules/blockly/dist/blockly_compressed.js";
+
+// Create a Proxy for Blockly.Msg before loading built-in blocks so that
+// when `blockly/blocks` registers the standard blocks (which validate
+// their message tokens immediately), a sensible fallback exists.
+
+const _origMsg = Blockly.Msg || {};
+Blockly.Msg = new Proxy(_origMsg, {
+    get(target, prop) {
+        if (prop in target) return target[prop];
+        const key = String(prop);
+        if (key === 'CONTROLS_FOR_TITLE') return 'for %1 = %2 to %3 by %4';
+        if (key === 'CONTROLS_REPEAT_TITLE') return 'repeat %1 times';
+        if (key === 'CONTROLS_REPEAT_INPUT_DO') return 'do';
+        if (/TITLE|INPUT|MESSAGE|MSG|OPERATOR|THEN|ELSE|CONDITION|TOOLTIP/.test(key)) {
+            return key.toLowerCase().replace(/_/g, ' ') + ' %1';
+        }
+        return key.toLowerCase().replace(/_/g, ' ');
+    },
+});
+
+import "../../node_modules/blockly/dist/blocks_compressed.js";
 import { toolbox } from "./toolbox/toolbox";
 import { blocks } from "./blocks/text";
-import { foreverblock } from "./blocks/controls";
+
 import "./blocks/esp32";
 import "./blocks/controls";
 import "./blocks/link";
 import "./blocks/modules";
-import "./blocks/sensors";
 import "./blocks/actuators";
 import "./blocks/communication";
+import "./blocks/Operators.js"
+import "./blocks/Variables.js"
 
 import { forBlock } from "./generators/python";
-import { pythonGenerator } from "blockly/python";
+import { pythonGenerator } from "../../node_modules/blockly/dist/python_compressed.js";
 import { showPrompt } from "./components/PromptModal";
 import {
     save as saveToLocalStorage,
     load as loadFromLocalStorage,
 } from "./serialization/serialization";
 
+
+
 Blockly.common.defineBlocks(blocks);
-Blockly.common.defineBlocks(foreverblock);
 Object.assign(pythonGenerator.forBlock, forBlock);
 
 const Robotics = () => {
     const blocklyDiv = useRef(null);
-    const terminalDiv = useRef(null);
+    // const terminalDiv = useRef(null);
 
     const workspaceRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -165,7 +187,7 @@ const Robotics = () => {
                     controls: true,
                     wheel: true,
                     startScale: 1,
-                    maxScale: 4,
+                    maxScale: 3,
                     minScale: 0.25,
                     scaleSpeed: 1.1,
                 },
@@ -173,7 +195,7 @@ const Robotics = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
-                renderer: "liah",
+                // renderer: "zelos",
             });
             window.workspaceRef = workspaceRef.current;
             window.updateCodeFromBlockly = updateCodeFromBlockly;

@@ -176,7 +176,7 @@ export class ConstantProvider extends BaseConstantProvider {
      * @type {number}
      * @override
      */
-    this.CORNER_RADIUS = 0 * this.GRID_UNIT;;
+    this.CORNER_RADIUS = 0 * this.GRID_UNIT;
     // Override a few properties.
     /**
      * The width of the notch used for previous and next connections.
@@ -589,9 +589,6 @@ export class ConstantProvider extends BaseConstantProvider {
   override makeNotch() {
     const width = this.NOTCH_WIDTH;
     const height = this.NOTCH_HEIGHT;
-
-    
-
 
     /**
      * Make the main path for the notch.

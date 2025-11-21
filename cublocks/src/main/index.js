@@ -40,14 +40,27 @@ let usbWindow = null;
 let deviceList = [];
 let selectedDeviceCallback;
 
+// Disable Chromium extensions to avoid loading user extensions that expect
+// Chrome APIs not available (causes permission and runtime errors).
+app.commandLine.appendSwitch('disable-extensions');
+// Optionally also disable external extensions loading from profile
+app.commandLine.appendSwitch('disable-component-extensions-with-background-pages');
+
 // Enable local Scratch Link
 app.commandLine.appendSwitch(
     "host-resolver-rules",
     "MAP device-manager.scratch.mit.edu 127.0.0.1"
 );
 
-const defaultSize = { width: 1280, height: 800 };
+// Whether we're in development mode.
 const isDevelopment = process.env.NODE_ENV !== "production";
+
+// In development, disable loading user Chrome extensions to avoid external
+// extension runtime errors interfering with the app during debugging.
+if (isDevelopment) {
+    app.commandLine.appendSwitch("disable-extensions");
+}
+const defaultSize = { width: 1280, height: 800 };
 const devToolKey =
     process.platform === "darwin"
         ? { alt: true, control: false, meta: true, shift: false, code: "KeyI" }

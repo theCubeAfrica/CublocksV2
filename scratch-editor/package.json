@@ -28,7 +28,8 @@
     "packages/scratch-svg-renderer",
     "packages/scratch-render",
     "packages/scratch-vm",
-    "packages/scratch-gui"
+    "packages/scratch-gui",
+    "packages/scratch-l10n"
   ],
   "devDependencies": {
     "@commitlint/cli": "17.8.1",

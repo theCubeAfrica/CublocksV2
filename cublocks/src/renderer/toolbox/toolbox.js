@@ -11,6 +11,7 @@ You probably don't need every single block, and should consider either rewriting
 your toolbox from scratch, or carefully choosing whether you need each block
 listed here.
 */
+
 export const toolbox = {
     kind: "categoryToolbox",
     contents: [
@@ -24,35 +25,14 @@ export const toolbox = {
                 label: "Font-color",
             },
             contents: [
-                {
-                    kind: "block",
-                    type: "digital_write",
-                },
-                {
-                    kind: "block",
-                    type: "set_led_pin"
-                },
-                {
-                    kind: "block",
-                    type: "led_on"
-                },
-                {
-                    kind: "block",
-                    type: "led_off"
-                },
-                {
-                    kind: "block",
-                    type: "analog_write",
-                },
-                {
-                    kind: "block",
-                    type: "digital_read",
-                },
-                {
-                    kind: "block",
-                    type: "analog_read",
-                },
-            ],
+              { kind: "block", type: "digital_write" },
+              { kind: "block", type: "digital_read" },
+              { kind: "block", type: "analog_write" },
+              { kind: "block", type: "analog_read" },
+              { kind: "block", type: "set_led_pin" },
+              { kind: "block", type: "led_on" },
+              { kind: "block", type: "led_off" },
+            ]
         },
         {
             kind: "category",
@@ -64,80 +44,19 @@ export const toolbox = {
                 label: "Font-color",
             },
             contents: [
-                {
-                    kind: "block",
-                    type: "delay",
-                },
-                {
-                    kind: "block",
-                    type: "controls_repeat_ext",
-                    inputs: {
-                        TIMES: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 10,
-                                },
-                            },
-                        },
-                    },
-                },
-
-                {
-                    kind: "block",
-                    type: "forever_block",
-                },
-                {
-                    kind: "block",
-                    type: "controls_whileUntil",
-                },
-                {
-                    kind: "block",
-                    type: "controls_for",
-                    inputs: {
-                        FROM: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 1,
-                                },
-                            },
-                        },
-                        TO: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 10,
-                                },
-                            },
-                        },
-                        BY: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 1,
-                                },
-                            },
-                        },
-                    },
-                },
-                {
-                    kind: "block",
-                    type: "controls_forEach",
-                },
-                {
-                    kind: "block",
-                    type: "controls_flow_statements",
-                },
-                {
-                    kind: "block",
-                    type: "controls_if",
-                },
-            ],
+              { kind: "block", type: "delay" },
+              { kind: "block", type: "forever_block" },
+              { kind: "block", type: "controls_repeat_ext" },
+              { kind: "block", type: "controls_whileUntil" },
+              { kind: "block", type: "controls_for" },
+              { kind: "block", type: "controls_forEach" },
+              { kind: "block", type: "controls_flow_statements" },
+              { kind: "block", type: "controls_if" }
+            ]
         },
         {
             kind: "category",
-            name: "Operator",
+            name: "Operators",
             cssConfig: {
                 container: "my-custom-container",
                 row: "my-custom-row",
@@ -147,225 +66,53 @@ export const toolbox = {
             contents: [
                 {
                     kind: "block",
-                    type: "math_number",
+                    type: "custom_number",
+                },
+                {
+                    kind: "block",
+                    type: "custom_math_arithmetic",
                     fields: {
-                        NUM: 123,
+                        OP: 'ADD',
                     },
                 },
                 {
                     kind: "block",
-                    type: "math_arithmetic",
-                    inputs: {
-                        A: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 1,
-                                },
-                            },
-                        },
-                        B: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 1,
-                                },
-                            },
-                        },
-                    },
-                },
-                {
-                    kind: "block",
-                    type: "logic_compare",
-                },
-                {
-                    kind: "block",
-                    type: "logic_operation",
-                },
-                {
-                    kind: "block",
-                    type: "logic_negate",
-                },
-                {
-                    kind: "block",
-                    type: "logic_boolean",
-                },
-                {
-                    kind: "block",
-                    type: "logic_null",
-                },
-                {
-                    kind: "block",
-                    type: "logic_ternary",
-                },
-                {
-                    kind: "block",
-                    type: "math_single",
-                    inputs: {
-                        NUM: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 9,
-                                },
-                            },
-                        },
-                    },
-                },
-                {
-                    kind: "block",
-                    type: "math_trig",
-                    inputs: {
-                        NUM: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 45,
-                                },
-                            },
-                        },
-                    },
-                },
-                {
-                    kind: "block",
-                    type: "math_constant",
-                },
-                {
-                    kind: "block",
-                    type: "math_number_property",
-                    inputs: {
-                        NUMBER_TO_CHECK: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 0,
-                                },
-                            },
-                        },
-                    },
-                },
-                {
-                    kind: "block",
-                    type: "math_round",
+                    type: "custom_logic_compare",
                     fields: {
-                        OP: "ROUND",
-                    },
-                    inputs: {
-                        NUM: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 3.1,
-                                },
-                            },
-                        },
+                        OP: 'EQ',
                     },
                 },
                 {
                     kind: "block",
-                    type: "math_on_list",
+                    type: "custom_logic_operation",
                     fields: {
-                        OP: "SUM",
+                        OP: 'AND',
                     },
                 },
                 {
                     kind: "block",
-                    type: "math_modulo",
-                    inputs: {
-                        DIVIDEND: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 64,
-                                },
-                            },
-                        },
-                        DIVISOR: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 10,
-                                },
-                            },
-                        },
+                    type: "custom_logic_not",
+                },
+                {
+                    kind: "block",
+                    type: "custom_logic_boolean",
+                    fields: {
+                        BOOL: 'TRUE',
                     },
                 },
                 {
                     kind: "block",
-                    type: "math_constrain",
-                    inputs: {
-                        VALUE: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 50,
-                                },
-                            },
-                        },
-                        LOW: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 1,
-                                },
-                            },
-                        },
-                        HIGH: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 100,
-                                },
-                            },
-                        },
-                    },
+                    type: "custom_math_modulo",
                 },
                 {
                     kind: "block",
-                    type: "math_random_int",
-                    inputs: {
-                        FROM: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 1,
-                                },
-                            },
-                        },
-                        TO: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 100,
-                                },
-                            },
-                        },
-                    },
+                    type: "custom_math_random_int",
                 },
                 {
                     kind: "block",
-                    type: "math_random_float",
-                },
-                {
-                    kind: "block",
-                    type: "math_atan2",
-                    inputs: {
-                        X: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 1,
-                                },
-                            },
-                        },
-                        Y: {
-                            shadow: {
-                                type: "math_number",
-                                fields: {
-                                    NUM: 1,
-                                },
-                            },
-                        },
+                    type: "custom_math_round",
+                    fields: {
+                        OP: 'ROUND',
                     },
                 },
             ],
@@ -379,7 +126,20 @@ export const toolbox = {
                 icon: "variable-icon",
                 label: "Font-color",
             },
-            custom: "VARIABLE",
+            contents: [
+                {
+                    kind: "block",
+                    type: "custom_variable_set",
+                },
+                {
+                    kind: "block",
+                    type: "custom_variable_change",
+                },
+                {
+                    kind: "block",
+                    type: "custom_variable_get",
+                },
+            ],
         },
         {
             kind: "category",
@@ -392,128 +152,176 @@ export const toolbox = {
             },
             custom: "PROCEDURE",
         },
-        {
-            kind: "category",
-            name: "Actuators",
-            cssConfig: {
-                container: "my-custom-container",
-                row: "my-custom-row",
-                icon: "actuators-icon",
-                label: "Font-color",
+    {
+        kind: "category",
+        name: "Actuators",
+        cssConfig: {
+            container: "my-custom-container",
+            row: "my-custom-row",
+            icon: "actuators-icon",
+            label: "Font-color",
+        },
+        contents: [
+            {
+                kind: "block",
+                type: "run_motor",
             },
-            contents: [
-                {
-                    kind: "block",
-                    type: "run_motor",
-                },
-                {
-                    kind: "block",
-                    type: "stop_motor",
-                },
-                {
-                    kind: "block",
-                    type: "setting_our_servo",
-                },
-            ],
-        },
-        {
-            kind: "category",
-            name: "Sensors",
-            cssConfig: {
-                container: "my-custom-container",
-                row: "my-custom-row",
-                icon: "sensors-icon",
-                label: "Font-color",
+            {
+                kind: "block",
+                type: "stop_motor",
             },
-            contents: [
-                {
-                    kind: "block",
-                    type: "digital_sensor",
-                },
-                {
-                    kind: "block",
-                    type: "analog_sensor",
-                },
-                {
-                    kind: "block",
-                    type: "touch_sensor",
-                },
-            ],
-        },
-        {
-            kind: "category",
-            name: "Comms",
-            cssConfig: {
-                container: "my-custom-container",
-                row: "my-custom-row",
-                icon: "comms-icon",
-                label: "Font-color",
+            {
+                kind: "block",
+                type: "setting_our_servo",
             },
-            contents: [
-                {
-                    kind: "block",
-                    type: "init_serial",
-                },
-                {
-                    kind: "block",
-                    type: "serial_write",
-                },
-                {
-                    kind: "block",
-                    type: "serial_check",
-                },
-                {
-                    kind: "block",
-                    type: "serial_read",
-                },
-                {
-                    kind: "block",
-                    type: "serial_input_equals",
-                },
-                {
-                    kind: "block",
-                    type: "serial_input_text",
-                },
-            ],
+        ],
+    },
+    {
+        kind: "category",
+        name: "Comms",
+        cssConfig: {
+            container: "my-custom-container",
+            row: "my-custom-row",
+            icon: "comms-icon",
+            label: "Font-color",
         },
-        {
-            kind: "category",
-            name: "Link",
-            cssConfig: {
-                container: "my-custom-container",
-                row: "my-custom-row",
-                icon: "link-icon",
-                label: "Font-color",
+        contents: [
+            {
+                kind: "block",
+                type: "init_serial",
             },
-            contents: [
-                {
-                    kind: "block",
-                    type: "ble_name",
-                },
-                {
-                    kind: "block",
-                    type: "brightness_control",
-                },
-                {
-                    kind: "block",
-                    type: "gamepad_control",
-                },
-                {
-                    kind: "block",
-                    type: "send_to_terminal",
-                },
-                {
-                    kind: "block",
-                    type: "terminal_input_equals",
-                },
-                {
-                    kind: "block",
-                    type: "get_data_from_terminal",
-                },
-            ],
+            {
+                kind: "block",
+                type: "serial_write",
+            },
+            {
+                kind: "block",
+                type: "serial_check",
+            },
+            {
+                kind: "block",
+                type: "serial_read",
+            },
+            {
+                kind: "block",
+                type: "serial_input_equals",
+            },
+            {
+                kind: "block",
+                type:"wifi"
+            },
+            {
+                kind: "block",
+                type:"sender_mac"
+            },
+            {
+                kind: "block",
+                type:"receiver_mac"
+            },
+            {
+                kind: "block",
+                type:"espnow_morse_start"
+            },
+            {
+                kind: "block",
+                type:"morse_key_indicator"
+            },
+            {
+                kind: "block",
+                type:"gateway_ip"
+            },
+            {
+                kind: "block",
+                type:"gateway_start"
+            },
+            {
+                kind: "block",
+                type:"gateway_ip_config"
+            }
+            // {
+            //     kind: "block",
+            //     type: "serial_input_text",
+            // },
+        ],
+    },
+    
+// link-category-config.js
+// Toolbox category config for Link blocks (JSON-style snippet).
+// Insert this category object into your toolbox configuration array.
+
+    {
+        kind: "category",
+        name: "Link",
+        cssConfig: {
+            container: "my-custom-container",
+            row: "my-custom-row",
+            icon: "link-icon",
+            label: "Font-color",
         },
-        {
-            kind: "sep",
-        },
+        contents: [
+            {
+                kind: "block",
+                type: "ble_name",
+            },
+            {
+                kind: "block",
+                type: "brightness_control",
+            },
+            {
+                kind: "block",
+                type: "gamepad_control",
+            },
+            {
+                kind: "block",
+                type: "send_to_terminal",
+            },
+            {
+                kind: "block",
+                type: "terminal_input_equals",
+            },
+            {
+                kind: "block",
+                type: "get_data_from_terminal",
+            },
+        ],
+    },
+    {
+        kind: "sep",
+    },
+    {
+      "kind": "category",
+      "name": "ESP Sensors",
+      "cssConfig": {
+        "container": "my-custom-container",
+        "row": "my-custom-row",
+        "icon": "esp32-icon",
+        "label": "Font-color"
+      },
+      "contents": [
+        { "kind": "block", "type": "init_dfplayer" },
+        { "kind": "block", "type": "set_volume" },
+        { "kind": "block", "type": "play_track_number" },
+
+        { "kind": "block", "type": "mpu9250" },
+
+        { "kind": "block", "type": "ultrasonic_bottom" },
+        { "kind": "block", "type": "ultrasonic_on_top" },
+
+        { "kind": "block", "type": "dht_on_wifi" }, 
+
+        { "kind": "block", "type": "middle_motor" },
+        { "kind": "block", "type": "main_motors" },
+
+        { "kind": "block", "type": "send_motor_data" },
+        { "kind": "block", "type": "send_top_data" },
+        { "kind": "block", "type": "send_bottom_data" },
+
+        { "kind": "block", "type": "serial_begin" }, 
+        { "kind": "block", "type": "serial_write" },
+        { "kind": "block", "type": "digital_sensor"},
+        { "kind": "block", "type": "analog_sensor" },
+        { "kind": "block", "type": "touch_sensor" },
+      ]
+    }
     ],
 };
