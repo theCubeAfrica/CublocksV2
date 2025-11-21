@@ -281,8 +281,8 @@ const createPrivacyWindow = () =>
 const createlinkAppWindow = () => {
     log.info("Creating linkApp window");
     const window = createWindow({
-        width: _windows.main?.width * 0.5 || defaultSize.width,
-        height: _windows.main?.height * 0.5 || defaultSize.height,
+        width: _windows.main?.width * 0.5 || defaultSize.width * 0.5,
+        height: _windows.main?.height * 0.5 || defaultSize.height * 0.8,
         parent: _windows.main,
         url: "LinkWebdist/index.html",
         title: `${packageJson.productName} linkApp`,
