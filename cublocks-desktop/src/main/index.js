@@ -316,7 +316,7 @@ const createlinkAppWindow = () => {
 const createBluetoothWindow = () => {
     log.info("Creating Bluetooth window");
     const window = createWindow({
-        width: 400,
+        width: 200,
         height: 300,
         parent: _windows.main,
         modal: true,

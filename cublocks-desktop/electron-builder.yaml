@@ -40,7 +40,7 @@ mas:
     icon: buildResources/icons/mac/icon.icns
 masDev:
     type: development
-    provisioningProfile: build/Development_edu.mit.scratch.scratch-desktop.provisionprofile
+    provisioningProfile: build/Development_com.thecubeafrica.cublocks.provisionprofile
 win:
     icon: buildResources/icons/win/icon.ico
     target:
@@ -52,7 +52,7 @@ appx:
     publisher: "CN=2EC43DF1-469A-4119-9AB9-568A0A1FF65F"
     artifactName: "Cublocks-${version}-${arch}.${ext}"
 nsis:
-    oneClick: false # allow user to choose per-user or per-machine
+    oneClick: true # allow user to choose per-user or per-machine
     artifactName: "Cublocks ${version} Setup.${ext}"
 linux:
     target: AppImage
