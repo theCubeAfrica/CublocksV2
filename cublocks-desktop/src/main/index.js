@@ -238,22 +238,42 @@ const createWindow = ({
 };
 
 // === Window Creators ===
+// const createAboutWindow = () =>
+//     createWindow({
+//         width: 400,
+//         height: 400,
+//         parent: _windows.main,
+//         url: "about.html",
+//         title: `About ${packageJson.productName}`,
+//     });
 const createAboutWindow = () =>
     createWindow({
         width: 400,
         height: 400,
-        parent: _windows.main,
-        url: "about.html",
+        parent: _windows.main, // keeps it tied to the main window
+        // modal: true, // important: blocks interaction with parent
+        resizable: false,
+        minimizable: false,
+        maximizable: false,
+        frame: true, // <-- frameless
         title: `About ${packageJson.productName}`,
+        url: "about.html", // we'll show it when ready (optional, avoids flicker)
+        autoHideMenuBar: true,
     });
 
 const createPrivacyWindow = () =>
     createWindow({
-        width: _windows.main?.width * 0.8 || defaultSize.width,
-        height: _windows.main?.height * 0.8 || defaultSize.height,
+        width: _windows.main?.width * 0.5 || defaultSize.width * 0.5,
+        height: _windows.main?.height * 0.8 || defaultSize.height * 0.8,
         parent: _windows.main,
         url: "privacy.html",
         title: `${packageJson.productName} Privacy Policy`,
+        // modal: true, // important: blocks interaction with parent
+        resizable: false,
+        minimizable: false,
+        maximizable: false,
+        frame: true, // <-- frameless
+        autoHideMenuBar: true,
     });
 
 const createlinkAppWindow = () => {

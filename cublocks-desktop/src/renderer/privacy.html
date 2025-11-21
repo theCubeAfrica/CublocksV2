@@ -5,15 +5,23 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
         <style>
+            * {
+                -ms-overflow-style: none; /* IE/Edge */
+                scrollbar-width: none; /* Firefox */
+            }
+
+            *::-webkit-scrollbar {
+                display: none; /* Chrome/Safari/Edge */
+            }
             html,
             body {
-                background-color: #f48fb1;
+                background-color: white;
                 color: #f48fb1;
                 color: white;
                 font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
                 font-weight: normal;
                 line-height: 150%;
-                margin: 0;
+                margin: 0.5rem;
                 padding: 0;
                 min-height: 100vh;
             }
@@ -27,10 +35,10 @@
             }
 
             .privacyBox {
-                background-color: white;
-                color: #f48fb1;
-                margin: 3rem;
-                padding: 2rem 3rem 3rem;
+                background-color: #f48fb1;
+                color: white;
+                /* margin: 3rem; */
+                padding: 2rem;
                 border-radius: 12px;
                 box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
                 max-width: 900px;
@@ -74,11 +82,13 @@
             }
 
             .vcard {
-                background-color: #fff0f5;
+                background-color: white;
+                color: #d81b60;
                 padding: 1.5rem;
                 border-radius: 8px;
                 margin: 2rem 0;
                 font-size: 1rem;
+                font-weight: bold;
                 line-height: 160%;
             }
 
