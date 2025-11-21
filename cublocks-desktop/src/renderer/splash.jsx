@@ -177,7 +177,8 @@ const SplashElement = () => {
                 </button>
                 <button
                     className={`${styles.modeButton} ${styles.roboticsBtn}`}
-                    // onClick={() => handleSelect("P")}
+                    onClick={() => handleSelect("robotics")}
+                    
                 >
                     <span
                         className={styles.emoji}
@@ -193,4 +194,4 @@ const SplashElement = () => {
     );
 };
 
-export default <SplashElement /> ;
+export default <SplashElement />;

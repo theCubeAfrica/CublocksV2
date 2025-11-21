@@ -7,6 +7,7 @@ import AppElement from "./app.jsx";
 // import AboutElement from "./about.jsx";
 //  import PrivacyElement from "./privacy.jsx";
 // import UsbElement from "./usb.jsx";
+import RoboticsElement from "./robotics.jsx";
 import SplashElement from "./splash.jsx";
 
 // Mapping routes to components
@@ -16,6 +17,7 @@ const ROUTES = {
     //  privacy: PrivacyElement,
     // usb: UsbElement,
     splash: SplashElement,
+    robotics: RoboticsElement,
 };
 
 // Track current route
@@ -30,7 +32,7 @@ const renderRoute = (route) => {
 
     currentRoute = route;
     const appTarget = document.getElementById("app");
-    ReactDOM.render(routeComponent , appTarget);
+    ReactDOM.render(routeComponent, appTarget);
 };
 
 // Initial route

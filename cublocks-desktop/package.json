@@ -31,7 +31,10 @@
     },
     "dependencies": {
         "serialport": "^13.0.0",
-        "source-map-support": "0.5.19"
+        "source-map-support": "0.5.19",
+        "blockly": "file:../blockly-develop/dist",
+        "ace-builds": "^1.43.4",
+        "react-ace": "^14.0.1"
     },
     "devDependencies": {
         "@babel/core": "7.28.5",
@@ -96,5 +99,18 @@
     },
     "resolutions": {
         "upath": "1.2.0"
+    },
+    "webpack": {
+        "resolve": {
+            "alias": {
+                "blockly/core-node": "blockly/blockly"
+            },
+            "fallback": {
+                "jsdom": false,
+                "fs": false,
+                "path": false,
+                "os": false
+            }
+        }
     }
 }

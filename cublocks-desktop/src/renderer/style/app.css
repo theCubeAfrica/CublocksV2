@@ -8,8 +8,6 @@ body,
     padding: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
-    /* overflow: hidden !important; */
+    overflow: hidden !important;
     box-sizing: border-box;
 }
-
-

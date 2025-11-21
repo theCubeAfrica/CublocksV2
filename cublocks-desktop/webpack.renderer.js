@@ -2,7 +2,6 @@ const path = require("path");
 const fsExtra = require("fs-extra");
 
 const HtmlWebpackPlugin = require("html-webpack-plugin");
-
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 
 const makeConfig = require("./webpack.makeConfig.js");
@@ -54,6 +53,25 @@ module.exports = makeConfig(
                 },
             ],
         },
+
+        // ADD THIS ENTIRE BLOCK — THIS FIXES YOUR jsdom ERROR
+        resolve: {
+            alias: {
+                "blockly/core-node": "blockly/blockly",
+            },
+            fallback: {
+                jsdom: false,
+                fs: false,
+                path: false,
+                os: false,
+                crypto: false,
+                stream: false,
+                http: false,
+                https: false,
+                zlib: false,
+            },
+        },
+        // END OF FIX
     },
     {
         name: "renderer",
@@ -103,8 +121,6 @@ module.exports = makeConfig(
                         flatten: true,
                     },
                     {
-                        // We need to copy the chunks for translating tutorial images for
-                        // the tutorial translations to work.
                         from: path.join(
                             getModulePath("@scratch/scratch-gui"),
                             "chunks"
@@ -116,15 +132,22 @@ module.exports = makeConfig(
                         to: "style",
                         flatten: true,
                     },
-                    // This still results in a missing fetch worker error, because the fetch-worker
-                    // is attempted to be resolved on an absolute path (e.g. file:///chunks/fetch-worker..)
-                    // That is still fine, because we don't need the fetch-worker to retrieve information.
-                    // TODO: For a long term fix, change how the fetch-worker is resolved in `scratch-storage`
-                    // {
-                    //     context: getModulePath('@scratch/scratch-gui'),
-                    //     from: 'chunks/fetch-worker.*.{js,js.map}',
-                    //     noErrorOnMissing: true
-                    // }
+                    {
+                        from: path.join("src/renderer", "LinkWebdist"),
+                        to: "LinkWebdist",
+                    },
+                    {
+                        from: path.join("src/renderer/BLE", "devices.css"),
+                        to: "LinkWebdist",
+                    },
+                    {
+                        from: path.join("src/renderer/BLE", "devices.html"),
+                        to: "LinkWebdist",
+                    },
+                    {
+                        from: path.join("src/renderer/BLE", "devices.js"),
+                        to: "LinkWebdist",
+                    },
                 ],
             }),
         ],

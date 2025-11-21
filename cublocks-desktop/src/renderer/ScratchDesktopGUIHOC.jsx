@@ -133,11 +133,11 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
                     onClickAbout={[
                         {
                             title: "About",
-                            onClick: () => this.handleClickAbout(),
+                            // onClick: () => this.handleClickAbout(),
                         },
                         {
                             title: "Privacy Policy",
-                            onClick: () => showPrivacyPolicy(),
+                            // onClick: () => showPrivacyPolicy(),
                         },
                         {
                             title: "Data Settings",
@@ -147,7 +147,7 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
                     ]}
                     onClickMyButton={() => this.handleClickMyButton()}
                     onProjectTelemetryEvent={this.handleProjectTelemetryEvent}
-                    onShowPrivacyPolicy={showPrivacyPolicy}
+                    // onShowPrivacyPolicy={showPrivacyPolicy}
                     onStorageInit={this.handleStorageInit}
                     onUpdateProjectTitle={this.handleUpdateProjectTitle}
                     platform="DESKTOP"
