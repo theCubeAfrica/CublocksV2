@@ -3,9 +3,129 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        
+        <style>
+            html,
+            body {
+                background-color: #f48fb1;
+                color: white;
+                font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+                font-weight: bolder;
+                margin: 0;
+                padding: 0;
+                height: 100%;
+                overflow: hidden;
+            }
+
+            a:active,
+            a:hover,
+            a:link,
+            a:visited {
+                color: currentColor;
+                text-decoration: none;
+            }
+
+            a:active,
+            a:hover {
+                filter: brightness(0.9);
+            }
+
+            .aboutBox {
+                margin: 0;
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                text-align: center;
+                width: 90%;
+                max-width: 500px;
+            }
+
+            .aboutLogo {
+                max-width: 10rem;
+                max-height: 10rem;
+                margin-bottom: 1rem;
+            }
+
+            .aboutText {
+                margin: 1.5rem;
+            }
+
+            .aboutText h2 {
+                margin: 0 0 0.5rem 0;
+                font-size: 2.2rem;
+            }
+
+            .aboutText > div {
+                margin: 0.5rem 0;
+                font-size: 1.3rem;
+            }
+
+            .aboutDetails {
+                font-size: x-small;
+                margin: 1.5rem auto 0;
+                border-collapse: collapse;
+                width: 100%;
+                max-width: 280px;
+            }
+
+            .aboutDetails td {
+                padding: 4px 8px;
+            }
+
+            .aboutDetails td:first-child {
+                text-align: left;
+                opacity: 0.9;
+            }
+
+            .aboutDetails td:last-child {
+                text-align: right;
+                font-weight: normal;
+                opacity: 0.8;
+            }
+
+            .aboutFooter {
+                font-size: small;
+                margin-top: 2rem;
+                opacity: 0.8;
+            }
+        </style>
     </head>
     <body>
-        about
+        <div class="aboutBox">
+            <div>
+                <img
+                    src="./static/assets/cubeicon.svg"
+                    alt="Cublocks icon"
+                    class="aboutLogo"
+                />
+            </div>
+
+            <div class="aboutText">
+                <h2>Cublocks</h2>
+                <div>Version 2.4.1</div>
+
+                <table class="aboutDetails">
+                    <tbody>
+                        <tr>
+                            <td>Electron</td>
+                            <td>31.3.1</td>
+                        </tr>
+                        <tr>
+                            <td>Chrome</td>
+                            <td>128.0.6613.138</td>
+                        </tr>
+                        <tr>
+                            <td>Node</td>
+                            <td>20.15.1</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="aboutFooter">
+                    © 2025 The CUBE Africa<br />
+                    Made with love in Mwanza, Tanzania
+                </div>
+            </div>
+        </div>
     </body>
 </html>

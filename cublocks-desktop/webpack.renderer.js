@@ -143,6 +143,11 @@ module.exports = makeConfig(
                         flatten: true,
                     },
                     {
+                        from: path.join("src/icon", "cubeicon.svg"),
+                        to: "static/assets",
+                        flatten: true,
+                    },
+                    {
                         from: path.join("src/renderer", "LinkWebdist"),
                         to: "LinkWebdist",
                     },

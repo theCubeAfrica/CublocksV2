@@ -2,7 +2,7 @@ import React from "react";
 import packageJson from "../../package.json";
 
 import logo from "../icon/cubeicon.svg";
-import styles from "./about.css";
+import styles from "./style/about.css";
 
 const AboutElement = () => (
     <div className={styles.aboutBox}>

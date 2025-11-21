@@ -1,6 +1,6 @@
 import React from "react";
 
-import styles from "./privacy.css";
+import styles from "./style/privacy.css";
 
 const PrivacyElement = () => (
     <div className={styles.privacyBox}>
