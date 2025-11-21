@@ -246,7 +246,7 @@ const createAboutWindow = () =>
             parent: _windows.main,
             search: "route=about",
             title: `About ${packageJson.productName}`,
-         }//,
+        } //,
 
         // // --- SPA-style navigation IPC ---
         // ipcMain.on("go-to", (_e, route) => {
@@ -266,7 +266,7 @@ const createPrivacyWindow = () =>
             parent: _windows.main,
             search: "route=privacy",
             title: `${packageJson.productName} Privacy Policy`,
-        }//,
+        } //,
         // // --- SPA-style navigation IPC ---
         // ipcMain.on("go-to", (_e, route) => {
         //     if (!_windows.main || _windows.main.isDestroyed()) return;
@@ -281,8 +281,8 @@ const createPrivacyWindow = () =>
 const createlinkAppWindow = () => {
     log.info("Creating linkApp window");
     const window = createWindow({
-        width: _windows.main?.width * 0.8 || defaultSize.width,
-        height: _windows.main?.height * 0.8 || defaultSize.height,
+        width: _windows.main?.width * 0.5 || defaultSize.width,
+        height: _windows.main?.height * 0.5 || defaultSize.height,
         parent: _windows.main,
         url: "LinkWebdist/index.html",
         title: `${packageJson.productName} linkApp`,

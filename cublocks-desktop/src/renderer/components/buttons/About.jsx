@@ -105,10 +105,10 @@ const About = ({ label = "?", style = {} }) => {
                 <div style={dropdownStyle}>
                     {/* About */}
                     <button
-                        onClick={() => {
-                            setOpen(false);
-                            ipcRenderer.send("open-about-window");
-                        }}
+                        // onClick={() => {
+                        //     setOpen(false);
+                        //     ipcRenderer.send("open-about-window");
+                        // }}
                         className="dropdown-button"
                         style={{
                             ...glassStyle,
@@ -125,10 +125,10 @@ const About = ({ label = "?", style = {} }) => {
 
                     {/* Privacy Policy */}
                     <button
-                        onClick={() => {
-                            setOpen(false);
-                            ipcRenderer.send("open-privacy-policy-window");
-                        }}
+                        // onClick={() => {
+                        //     setOpen(false);
+                        //     ipcRenderer.send("open-privacy-policy-window");
+                        // }}
                         className="dropdown-button"
                         style={{
                             ...glassStyle,
@@ -145,10 +145,10 @@ const About = ({ label = "?", style = {} }) => {
 
                     {/* Data Settings (now functional) */}
                     <button
-                        onClick={() => {
-                            setOpen(false);
-                            ipcRenderer.send("open-data-settings-window");
-                        }}
+                        // onClick={() => {
+                        //     setOpen(false);
+                        //     ipcRenderer.send("open-data-settings-window");
+                        // }}
                         className="dropdown-button"
                         style={{
                             ...glassStyle,
