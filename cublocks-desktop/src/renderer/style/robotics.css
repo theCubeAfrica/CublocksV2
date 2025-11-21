@@ -7,7 +7,7 @@ html {
     width: 100%;
     @import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
     font-family: "Montserrat", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    border-radius: 10px 10px 10px 10px;
+    /* border-radius: 10px 10px 10px 10px; */
 }
 
 .robotics-root {

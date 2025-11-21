@@ -1,9 +1,21 @@
 /* Adapted from @scratch/scratch-gui/src/playground/index.css */
-html, body, .app {
-  margin: 0;
-  padding: 0;
-  overflow-x: hidden;  /* hide horizontal scrollbar */
-  width: 100vw;
-  height: 100vh;
-  box-sizing: border-box;
+
+/* app.css — FIXED VERSION */
+html,
+body,
+#app {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+    box-sizing: border-box;
+}
+
+/* Optional: make sure any direct child fills the space */
+#app > * {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
 }
