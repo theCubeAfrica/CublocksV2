@@ -133,6 +133,16 @@ module.exports = makeConfig(
                         flatten: true,
                     },
                     {
+                        from: path.join("src/renderer", "about.html"),
+                        to: ".",
+                        flatten: true,
+                    },
+                    {
+                        from: path.join("src/renderer", "privacy.html"),
+                        to: ".",
+                        flatten: true,
+                    },
+                    {
                         from: path.join("src/renderer", "LinkWebdist"),
                         to: "LinkWebdist",
                     },

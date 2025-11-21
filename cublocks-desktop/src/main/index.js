@@ -239,44 +239,22 @@ const createWindow = ({
 
 // === Window Creators ===
 const createAboutWindow = () =>
-    createWindow(
-        {
-            width: 400,
-            height: 400,
-            parent: _windows.main,
-            search: "route=about",
-            title: `About ${packageJson.productName}`,
-        } //,
+    createWindow({
+        width: 400,
+        height: 400,
+        parent: _windows.main,
+        url: "about.html",
+        title: `About ${packageJson.productName}`,
+    });
 
-        // // --- SPA-style navigation IPC ---
-        // ipcMain.on("go-to", (_e, route) => {
-        //     if (!_windows.main || _windows.main.isDestroyed()) return;
-        //     const wc = _windows.main.webContents;
-        //     if (wc.isDestroyed()) return;
-
-        //     // Send route to renderer
-        //     wc.send("navigate-to", "about");
-        // })
-    );
 const createPrivacyWindow = () =>
-    createWindow(
-        {
-            width: _windows.main?.width * 0.8 || defaultSize.width,
-            height: _windows.main?.height * 0.8 || defaultSize.height,
-            parent: _windows.main,
-            search: "route=privacy",
-            title: `${packageJson.productName} Privacy Policy`,
-        } //,
-        // // --- SPA-style navigation IPC ---
-        // ipcMain.on("go-to", (_e, route) => {
-        //     if (!_windows.main || _windows.main.isDestroyed()) return;
-        //     const wc = _windows.main.webContents;
-        //     if (wc.isDestroyed()) return;
-
-        //     // Send route to renderer
-        //     wc.send("navigate-to", "privacy");
-        // })
-    );
+    createWindow({
+        width: _windows.main?.width * 0.8 || defaultSize.width,
+        height: _windows.main?.height * 0.8 || defaultSize.height,
+        parent: _windows.main,
+        url: "privacy.html",
+        title: `${packageJson.productName} Privacy Policy`,
+    });
 
 const createlinkAppWindow = () => {
     log.info("Creating linkApp window");

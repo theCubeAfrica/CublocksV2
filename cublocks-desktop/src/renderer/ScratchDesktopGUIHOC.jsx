@@ -133,11 +133,11 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
                     onClickAbout={[
                         {
                             title: "About",
-                            // onClick: () => this.handleClickAbout(),
+                            onClick: () => this.handleClickAbout(),
                         },
                         {
                             title: "Privacy Policy",
-                            // onClick: () => showPrivacyPolicy(),
+                            onClick: () => showPrivacyPolicy(),
                         },
                         {
                             title: "Data Settings",
