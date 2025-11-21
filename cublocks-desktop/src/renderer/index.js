@@ -4,11 +4,17 @@ import ReactDOM from "react-dom";
 import log from "../common/log.js";
 
 import AppElement from "./app.jsx";
+// import AboutElement from "./about.jsx";
+//  import PrivacyElement from "./privacy.jsx";
+// import UsbElement from "./usb.jsx";
 import SplashElement from "./splash.jsx";
 
 // Mapping routes to components
 const ROUTES = {
     app: AppElement,
+    // about: AboutElement,
+    //  privacy: PrivacyElement,
+    // usb: UsbElement,
     splash: SplashElement,
 };
 
@@ -24,7 +30,7 @@ const renderRoute = (route) => {
 
     currentRoute = route;
     const appTarget = document.getElementById("app");
-    ReactDOM.render(routeComponent, appTarget);
+    ReactDOM.render(routeComponent , appTarget);
 };
 
 // Initial route
