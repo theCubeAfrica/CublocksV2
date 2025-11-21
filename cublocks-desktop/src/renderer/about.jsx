@@ -34,4 +34,4 @@ const AboutElement = () => (
     </div>
 );
 
-export default AboutElement ;
+export default <AboutElement /> ;

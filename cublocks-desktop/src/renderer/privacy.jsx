@@ -323,4 +323,4 @@ const PrivacyElement = () => (
     </div>
 );
 
-export default PrivacyElement ;
+export default <PrivacyElement />;
