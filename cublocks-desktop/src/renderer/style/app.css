@@ -12,10 +12,4 @@ body,
     box-sizing: border-box;
 }
 
-/* Optional: make sure any direct child fills the space */
-#app > * {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-}
+
