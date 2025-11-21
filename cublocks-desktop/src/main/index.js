@@ -522,41 +522,6 @@ ipcMain.on("open-about-window", () => {
     }
 });
 
-// ipcMain.on("open-splash-window", () => {
-//     if (!_windows.main || _windows.main.isDestroyed()) {
-//         log.warn("Main window not available");
-//         return;
-//     }
-//     const wc = _windows.main.webContents;
-//     if (wc.isDestroyed()) return;
-
-//     const url = makeFullUrl("index.html", "route=splash");
-//     const current = wc.getURL();
-
-//     log.info(`Navigating to splash: ${url}`);
-//     if (current === url) {
-//         log.info("Already on splash, reloading");
-//         wc.reload();
-//         return;
-//     }
-
-//     const loadPromise = wc.loadURL(url);
-//     const timeout = setTimeout(() => {
-//         log.warn("Splash navigation timeout → reload");
-//         if (!wc.isDestroyed()) wc.reload();
-//     }, 5000);
-
-//     loadPromise
-//         .then(() => {
-//             clearTimeout(timeout);
-//             log.info("Splash loaded");
-//         })
-//         .catch((err) => {
-//             clearTimeout(timeout);
-//             log.error(`Splash load failed: ${err.message}`);
-//             setTimeout(() => !wc.isDestroyed() && wc.reload(), 500);
-//         });
-// });
 
 // --- SPA-style navigation IPC ---
 ipcMain.on("go-to", (_e, route) => {
