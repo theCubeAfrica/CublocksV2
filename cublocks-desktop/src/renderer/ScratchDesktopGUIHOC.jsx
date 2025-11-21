@@ -102,7 +102,8 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
             ipcRenderer.send("open-about-window");
         }
         handleClickMyButton() {
-            ipcRenderer.send("open-splash-window");
+            //ipcRenderer.send("open-splash-window");
+            ipcRenderer.send("go-to", "splash");
         }
         handleProjectTelemetryEvent(event, metadata) {
             ipcRenderer.send(event, metadata);

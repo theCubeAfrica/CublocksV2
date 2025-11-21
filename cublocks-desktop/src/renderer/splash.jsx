@@ -28,7 +28,7 @@ const SplashElement = () => {
 
         // Create confetti explosion
         const colors =
-            mode === "G"
+            mode === "app"
                 ? [
                       "#ff9a9e",
                       "#fad0c4",
@@ -164,7 +164,7 @@ const SplashElement = () => {
             <div className={styles.buttons}>
                 <button
                     className={`${styles.modeButton} ${styles.gamesBtn}`}
-                    onClick={() => handleSelect("G")}
+                    onClick={() => handleSelect("app")}
                 >
                     <span
                         className={styles.emoji}
@@ -193,4 +193,4 @@ const SplashElement = () => {
     );
 };
 
-export default <SplashElement />;
+export default SplashElement ;

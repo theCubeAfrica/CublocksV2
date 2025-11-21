@@ -67,4 +67,4 @@ const UsbElement = () => {
     );
 };
 
-export default <UsbElement />;
+export default UsbElement ;

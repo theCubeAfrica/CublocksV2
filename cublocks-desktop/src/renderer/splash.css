@@ -1,6 +1,6 @@
 .splashWrap {
     background: linear-gradient(135deg, #ff9cee, #a2d9ff);
-    height: 100vh;
+    height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: center;

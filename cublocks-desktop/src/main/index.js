@@ -522,80 +522,50 @@ ipcMain.on("open-about-window", () => {
     }
 });
 
-ipcMain.on("open-splash-window", () => {
-    if (!_windows.main || _windows.main.isDestroyed()) {
-        log.warn("Main window not available");
-        return;
-    }
-    const wc = _windows.main.webContents;
-    if (wc.isDestroyed()) return;
+// ipcMain.on("open-splash-window", () => {
+//     if (!_windows.main || _windows.main.isDestroyed()) {
+//         log.warn("Main window not available");
+//         return;
+//     }
+//     const wc = _windows.main.webContents;
+//     if (wc.isDestroyed()) return;
 
-    const url = makeFullUrl("index.html", "route=splash");
-    const current = wc.getURL();
+//     const url = makeFullUrl("index.html", "route=splash");
+//     const current = wc.getURL();
 
-    log.info(`Navigating to splash: ${url}`);
-    if (current === url) {
-        log.info("Already on splash, reloading");
-        wc.reload();
-        return;
-    }
+//     log.info(`Navigating to splash: ${url}`);
+//     if (current === url) {
+//         log.info("Already on splash, reloading");
+//         wc.reload();
+//         return;
+//     }
 
-    const loadPromise = wc.loadURL(url);
-    const timeout = setTimeout(() => {
-        log.warn("Splash navigation timeout → reload");
-        if (!wc.isDestroyed()) wc.reload();
-    }, 5000);
+//     const loadPromise = wc.loadURL(url);
+//     const timeout = setTimeout(() => {
+//         log.warn("Splash navigation timeout → reload");
+//         if (!wc.isDestroyed()) wc.reload();
+//     }, 5000);
 
-    loadPromise
-        .then(() => {
-            clearTimeout(timeout);
-            log.info("Splash loaded");
-        })
-        .catch((err) => {
-            clearTimeout(timeout);
-            log.error(`Splash load failed: ${err.message}`);
-            setTimeout(() => !wc.isDestroyed() && wc.reload(), 500);
-        });
-});
+//     loadPromise
+//         .then(() => {
+//             clearTimeout(timeout);
+//             log.info("Splash loaded");
+//         })
+//         .catch((err) => {
+//             clearTimeout(timeout);
+//             log.error(`Splash load failed: ${err.message}`);
+//             setTimeout(() => !wc.isDestroyed() && wc.reload(), 500);
+//         });
+// });
 
-ipcMain.on("go-to", (_e, mode) => {
+// --- SPA-style navigation IPC ---
+ipcMain.on("go-to", (_e, route) => {
     if (!_windows.main || _windows.main.isDestroyed()) return;
     const wc = _windows.main.webContents;
     if (wc.isDestroyed()) return;
 
-    const routes = {
-        G: "route=app",
-        P: "route=robotics",
-        splash: "route=splash",
-    };
-    const search = routes[mode];
-    if (!search) return;
-
-    const url = makeFullUrl("index.html", search);
-    const current = wc.getURL();
-
-    log.info(`Navigating to ${mode}: ${url}`);
-    if (current === url) {
-        wc.reload();
-        return;
-    }
-
-    const loadPromise = wc.loadURL(url);
-    const timeout = setTimeout(() => {
-        log.warn(`Navigation timeout (${mode}) → reload`);
-        if (!wc.isDestroyed()) wc.reload();
-    }, 5000);
-
-    loadPromise
-        .then(() => {
-            clearTimeout(timeout);
-            log.info(`Navigated to ${mode}`);
-        })
-        .catch((err) => {
-            clearTimeout(timeout);
-            log.error(`Navigation failed: ${err.message}`);
-            setTimeout(() => !wc.isDestroyed() && wc.reload(), 500);
-        });
+    // Send route to renderer
+    wc.send("navigate-to", route);
 });
 
 ipcMain.on("open-privacy-policy-window", () => {
