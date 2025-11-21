@@ -197,6 +197,15 @@ const RoboticsElement = () => {
         };
     }, []);
 
+    useEffect(() => {
+        if (view === "blockly" && workspaceRef.current) {
+            requestAnimationFrame(() => {
+                Blockly.svgResize(workspaceRef.current);
+                workspaceRef.current?.resizeContents?.();
+            });
+        }
+    }, [view]);
+
     return (
         <div className="robotics-root">
             <div
