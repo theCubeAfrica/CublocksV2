@@ -155,7 +155,7 @@ const RoboticsElement = () => {
         if (blocklyDiv.current) {
             workspaceRef.current = Blockly.inject(blocklyDiv.current, {
                 toolbox,
-                media: "./media",
+                media: "./static/blocks-media/default",
                 comments: true,
                 css: true,
                 disable: false,
