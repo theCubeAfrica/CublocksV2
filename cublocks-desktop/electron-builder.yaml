@@ -1,8 +1,8 @@
 directories:
     buildResources: buildResources
     output: dist
-appId: edu.mit.scratch.scratch-desktop
-productName: "Scratch 3"
+appId: com.thecubeafrica.cublocks
+productName: "Cublocks"
 publish: # empty provider list = don't publish
 files:
     - dist/main/
@@ -24,14 +24,14 @@ mac:
             This app requires microphone access when recording sounds or detecting loudness.
     gatekeeperAssess: true
     hardenedRuntime: true
-    icon: buildResources/ScratchDesktop.icns
+    icon: buildResources/icons/mac/icon.icns
     provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
-    artifactName: "Scratch ${version}.${ext}"
+    artifactName: "Cublocks ${version}.${ext}"
     target:
         - dmg
         - mas
 dmg:
-    title: "Scratch ${version}"
+    title: "Cublocks ${version}"
 mas:
     category: public.app-category.education
     entitlements: buildResources/entitlements.mas.plist
@@ -47,16 +47,16 @@ win:
         - appx
         - nsis
 appx:
-    identityName: ScratchFoundation.ScratchDesktop
-    publisherDisplayName: "Scratch Foundation"
+    identityName: theCubeAfrica.Cublocks
+    publisherDisplayName: "TheCUBEafrica"
     publisher: "CN=2EC43DF1-469A-4119-9AB9-568A0A1FF65F"
-    artifactName: "Scratch ${version} ${arch}.${ext}"
+    artifactName: "Cublocks-${version}-${arch}.${ext}"
 nsis:
     oneClick: false # allow user to choose per-user or per-machine
-    artifactName: "Scratch ${version} Setup.${ext}"
+    artifactName: "Cublocks ${version} Setup.${ext}"
 linux:
     target: AppImage
-    executableName: scratch-desktop
+    executableName: Cublocks
     # Currently Linux builds are supported only for development and have
     # not been tested in a production environment.
     category: development

@@ -5,7 +5,7 @@ import styles from "./privacy.css";
 const PrivacyElement = () => (
     <div className={styles.privacyBox}>
         <h1>Privacy Policy</h1>
-        <i>The Cublocks Privacy Policy was last updated: October 5, 2020</i>
+        <i>The Cublocks Privacy Policy was last updated: October 20, 2025</i>
         <p>
             The CUBE Africa (&ldquo;Cublocks&rdquo;, &ldquo;we&rdquo; or
             &ldquo;us&rdquo;) understands how important privacy is to our

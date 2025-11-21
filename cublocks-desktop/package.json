@@ -1,9 +1,9 @@
 {
     "name": "cublocks-desktop",
-    "productName": "Scratch",
-    "description": "Scratch 3.0 as a self-contained desktop application",
-    "author": "Scratch Foundation",
-    "version": "3.31.1",
+    "productName": "Cublocks",
+    "description": "IDE for both Games & Animations Development as well as physical computing from 3+Age",
+    "author": "The CUBE Africa",
+    "version": "0.0.1",
     "license": "AGPL-3.0-only",
     "main": "./dist/main/main.js",
     "scripts": {
@@ -14,6 +14,7 @@
         "compile:main": "webpack --config webpack.main.js",
         "compile": "npm run compile:renderer && npm run compile:main",
         "fetch": "rimraf ./static/fetched/ && mkdirp ./static/fetched/ && node ./scripts/fetchMediaLibraryAssets.js",
+        "postinstall": "electron-rebuild -f -v",
         "build": "npm run build:dev",
         "build:dev": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dev",
         "build:dir": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dir",
@@ -26,9 +27,10 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+ssh://git@github.com/scratchfoundation/scratch-desktop.git"
+        "url": "git@github.com:theCubeAfrica/CublocksV2.git"
     },
     "dependencies": {
+        "serialport": "^13.0.0",
         "source-map-support": "0.5.19"
     },
     "devDependencies": {
@@ -40,6 +42,7 @@
         "@babel/plugin-transform-optional-chaining": "7.28.5",
         "@babel/preset-env": "7.28.5",
         "@babel/preset-react": "7.28.5",
+        "@electron/rebuild": "^3.7.2",
         "@scratch/scratch-gui": "file:../scratch-editor/packages/scratch-gui",
         "async": "3.2.6",
         "autoprefixer": "10.4.22",
@@ -53,9 +56,10 @@
         "electron": "25.9.8",
         "electron-builder": "26.0.12",
         "electron-devtools-installer": "3.2.1",
-        "electron-notarize": "1.2.2",
-        "electron-store": "8.2.0",
         "electron-icon-builder": "^2.0.1",
+        "electron-notarize": "1.2.2",
+        "electron-rebuild": "^3.2.9",
+        "electron-store": "8.2.0",
         "eslint": "8.57.1",
         "eslint-config-scratch": "9.0.9",
         "eslint-plugin-import": "2.32.0",

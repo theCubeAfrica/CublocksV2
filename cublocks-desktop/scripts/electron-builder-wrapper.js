@@ -1,7 +1,16 @@
 /**
- * @overview This script runs `electron-builder` with special management of code signing configuration on Windows.
+ * @overview This script runs `electron-builder` with special management of code signing
+ * configuration on Windows.
+ *
+ * ⚠️ NOTE ABOUT APPX (Microsoft Store):
+ * - APPX requires special signing using a Windows Store certificate
+ * - APPX ignores CSC_LINK / WIN_CSC_LINK
+ * - This script strips CSC for APPX builds on purpose
+ */
+
+/**
  * Now builds ONLY 64-bit targets (x64 on Windows/Linux, universal macOS).
- * Running this script with no command line parameters builds all 64-bit targets for the current platform.
+ * Running this script with no parameters builds all 64-bit targets for the platform.
  */
 
 const { spawnSync } = require("child_process");
@@ -11,7 +20,12 @@ const masDevProfile =
     "build/Development_edu.mit.scratch.scratch-desktop.provisionprofile";
 
 /**
- * Strip any code signing configuration (CSC) from a set of environment variables.
+ * Strip any code signing configuration (CSC) from environment variables.
+ *
+ * ⚠️ APPX WHY?
+ * AppX has *its own* signing process done by electron-builder with the
+ * Windows Store identity certificate (publisher + identityName).
+ * APPX **must not** use CSC_LINK certificates.
  */
 const stripCSC = function (environment) {
     const {
@@ -25,7 +39,7 @@ const stripCSC = function (environment) {
 };
 
 /**
- * @returns {string} - an `electron-builder` flag to build for the current platform.
+ * @returns {string} - electron-builder flag based on OS.
  */
 const getPlatformFlag = function () {
     switch (process.platform) {
@@ -42,15 +56,25 @@ const getPlatformFlag = function () {
 };
 
 /**
- * Run `electron-builder` once for a specific target.
+ * Run electron-builder for one target.
  */
 const runBuilder = function (wrapperConfig, target) {
+    /**
+     * For APPX:
+     * - electron-builder automatically signs APPX using appx identity
+     * - CSC is ignored and must be stripped
+     */
     const shouldStripCSC =
         target.name.includes("appx") || !wrapperConfig.doSign;
+
     const childEnvironment = shouldStripCSC
         ? stripCSC(process.env)
         : process.env;
 
+    /**
+     * NSIS requires CSC_LINK when signing.
+     * APPX does NOT use CSC_LINK.
+     */
     if (
         wrapperConfig.doSign &&
         target.name.includes("nsis") &&
@@ -68,20 +92,24 @@ const runBuilder = function (wrapperConfig, target) {
                 wrapperConfig.mode === "dist" ? "distribution" : "development"
             }`
         );
-        // Build universal binary (x64 + arm64) on macOS
+
+        // macOS universal binary (arm64 + x64)
         allArgs.push("--universal");
 
         if (target.name === "mas-dev") {
+            // MAS dev profile required for Mac App Store debugging builds
             allArgs.push(`--c.mac.provisioningProfile=${masDevProfile}`);
         }
+
         if (wrapperConfig.doSign) {
             allArgs.push("--c.afterSign=scripts/afterSign.js");
         } else {
+            // Disable mac signing entirely
             allArgs.push("--c.mac.identity=null");
         }
     }
 
-    // Force x64 on Windows and Linux when applicable
+    // Force x64 builds on Windows/Linux
     if (target.platform === "win32" || target.platform === "linux") {
         allArgs.push("--x64");
     }
@@ -111,7 +139,10 @@ const runBuilder = function (wrapperConfig, target) {
 };
 
 /**
- * Define 64-bit-only build targets per platform
+ * Define 64-bit-only build targets per platform.
+ *
+ * ⚠️ APPX:
+ * - Uncomment microsoftStore target if you want APPX builds.
  */
 const calculateTargets = function (wrapperConfig) {
     const availableTargets = {
@@ -127,16 +158,26 @@ const calculateTargets = function (wrapperConfig) {
             name: "dmg",
             platform: "darwin",
         },
-        microsoftStore: {
-            name: "appx", // Only x64 (ia32 removed)
+
+        /**
+         * ⚠️ APPX target:
+         * - Uses `appx` target name
+         * - Requires identityName + publisher in electron-builder.yml
+         * - Requires NO CSC certificates
+         * - Must be signed by Windows Store certificate
+         */
+        /*microsoftStore: {
+            name: "appx",   // APPX ONLY
             platform: "win32",
-        },
+        },*/
+
         windowsDirectDownload: {
-            name: "nsis", // Only x64 (ia32 removed)
+            name: "nsis",
             platform: "win32",
         },
+
         linuxAppImage: {
-            name: "appimage", // AppImage is 64-bit by default, but we'll force --x64
+            name: "appimage",
             platform: "linux",
         },
     };
@@ -145,9 +186,10 @@ const calculateTargets = function (wrapperConfig) {
 
     switch (process.platform) {
         case "win32":
-            // Microsoft Store (AppX) - 64-bit only
-            targets.push(availableTargets.microsoftStore);
-            // Standard installer (NSIS) - 64-bit only
+            // APPX: Microsoft Store package
+            // targets.push(availableTargets.microsoftStore); // <-- This builds APPX
+
+            // Standard (non-store) Windows installer (NSIS)
             targets.push(availableTargets.windowsDirectDownload);
             break;
 
