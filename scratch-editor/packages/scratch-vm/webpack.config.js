@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs');
 
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 
@@ -46,6 +47,36 @@ const webBuilder = new ScratchWebpackConfigBuilder(common)
             exposes: 'VirtualMachine'
         }
     });
+
+/**
+ * Helper to locate scratch-blocks/media robustly in a monorepo/hoisted setup.
+ * - First try require.resolve('scratch-blocks/package.json') then use its dirname + '/media'
+ * - Then try a couple of plausible relative locations
+ * - If nothing found, return null
+ */
+function findScratchBlocksMedia() {
+    try {
+        const pkg = require.resolve('scratch-blocks/package.json');
+        const mediaPath = path.join(path.dirname(pkg), 'media');
+        if (fs.existsSync(mediaPath)) return mediaPath;
+    } catch (e) {
+        // ignore, fall back to relative checks
+    }
+
+    const candidates = [
+        path.resolve(__dirname, '../../node_modules/scratch-blocks/media'), // scratch-editor/node_modules
+        path.resolve(__dirname, '../../../node_modules/scratch-blocks/media'), // repo root node_modules
+        path.resolve(__dirname, '../../../../node_modules/scratch-blocks/media') // deeper fallback
+    ];
+
+    for (const c of candidates) {
+        if (fs.existsSync(c)) return c;
+    }
+
+    return null;
+}
+
+const scratchBlocksMedia = findScratchBlocksMedia();
 
 const playgroundBuilder = webBuilder
     .clone()
@@ -118,18 +149,22 @@ const playgroundBuilder = webBuilder
     .addPlugin(
         new CopyWebpackPlugin({
             patterns: [
+                // scratch-blocks media: use resolved path when available, otherwise fall back
+                scratchBlocksMedia
+                    ? { from: scratchBlocksMedia, to: 'media' }
+                    : { from: path.resolve(__dirname, '../../node_modules/scratch-blocks/media'), to: 'media', noErrorOnMissing: true },
+
                 {
-                    from: '../../node_modules/scratch-blocks/media',
-                    to: 'media'
+                    from: '../../node_modules/scratch-storage/dist/web',
+                    noErrorOnMissing: true
                 },
                 {
-                    from: '../../node_modules/scratch-storage/dist/web'
+                    from: '../../node_modules/@scratch/scratch-render/dist/web',
+                    noErrorOnMissing: true
                 },
                 {
-                    from: '../../node_modules/@scratch/scratch-render/dist/web'
-                },
-                {
-                    from: '../../node_modules/@scratch/scratch-svg-renderer/dist/web'
+                    from: '../../node_modules/@scratch/scratch-svg-renderer/dist/web',
+                    noErrorOnMissing: true
                 },
                 {
                     from: 'src/playground'

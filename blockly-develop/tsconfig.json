@@ -11,6 +11,10 @@
     "declarationMap": true,
     "sourceMap": true,
 
+    // Emit all compiled output into a separate directory to avoid
+    // overwriting existing source files (e.g. core/index.js).
+    "outDir": "build",
+
     "module": "ES2015",
     "moduleResolution": "node",
     "target": "ES2020",

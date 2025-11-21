@@ -15,6 +15,7 @@ ipcRenderer.on("ready-to-show", () => {
 
 const route = new URLSearchParams(window.location.search).get("route") || "app";
 let routeModulePromise;
+
 switch (route) {
     case "app":
         routeModulePromise = import("./app.jsx");
