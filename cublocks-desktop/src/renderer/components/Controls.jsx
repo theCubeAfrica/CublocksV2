@@ -18,6 +18,7 @@ import wifiicon from "../../icon/icons8-wi-fi-off-96.png"; // Adjust path based 
 import connecticon from "../../icon/icons8-connect-96.png"; // Adjust path based on file location
 import disconnectedicon from "../../icon/icons8-disconnected-96.png"; // Adjust path based on file location
 
+
 const { ipcRenderer } = window.require("electron");
 
 const Controls = ({
@@ -187,7 +188,9 @@ const Controls = ({
                     alt="Cublocks Icon"
                     style={{ width: 140, height: 30 }}
                 />
+                <Settings onClick={() => setView("settings")} />
                 <FileDropdown
+                
                     onRequestSave={handleSave}
                     handleLoadClick={handleLoadClick}
                     lastSavedFileName={lastSavedFileName}
@@ -253,7 +256,7 @@ const Controls = ({
                     style={{ ...selectStyle }}
                 />
                 <Debug label="Debug" onClick={() => setView("debug")} />
-                <Settings onClick={() => setView("settings")} />
+                
                 <input
                     ref={fileInputRef}
                     type="file"

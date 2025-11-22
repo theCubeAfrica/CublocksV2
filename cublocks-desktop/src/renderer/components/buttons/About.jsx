@@ -4,7 +4,7 @@ import IconButton from "./IconButton";
 import { ipcRenderer } from "electron";
 
 // ---- 1. Import the PNGs (bundled by Vite/Webpack) ----
-import questionIcon from "../../../icon/question-mark.png";
+import questionIcon from "../../../icon/icon--about.svg";
 import infoIcon from "../../../icon/icons8-info-96.png";
 import privacyIcon from "../../../icon/icons8-privacy-policy-96.png";
 import dataIcon from "../../../icon/icons8-database-96.png";
@@ -90,9 +90,11 @@ const About = ({ label = "?", style = {} }) => {
                 onClick={toggleMenu}
                 style={{
                     ...glassStyle,
-                    backgroundColor: "#701705",
+                    // backgroundColor: "#701705",
                     padding: "8px",
-                    borderRadius: "8px",
+                    borderRadius: "12px",
+                    width:"3.5rem",
+                    height:"2rem"
                 }}
                 iconSrc={questionIcon}
                 alt="About"
@@ -144,7 +146,7 @@ const About = ({ label = "?", style = {} }) => {
                     </button>
 
                     {/* Data Settings (now functional) */}
-                    <button
+                    {/* <button
                         // onClick={() => {
                         //     setOpen(false);
                         //     ipcRenderer.send("open-data-settings-window");
@@ -161,7 +163,7 @@ const About = ({ label = "?", style = {} }) => {
                             className="dropdown-icon"
                         />
                         Your Data
-                    </button>
+                    </button> */}
                 </div>
             )}
 

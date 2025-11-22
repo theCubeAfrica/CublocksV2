@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import IconButton from "./IconButton";
-import settingicon from "../../../icon/icons8-gear-96.png"; // Adjust path based on file location
+import settingicon from "../../../icon/icon--settings.svg"; // Adjust path based on file location
+import themeicon from "../../../icon/icons8-theme-96.png"; // Adjust path based on file location
+import languageicon from "../../../icon/icons8-language-96.png"; // Adjust path based on file location
 
 const Settings = ({ label = "Debug", style = {}, buttonClick }) => {
     const [open, setOpen] = useState(false);
@@ -89,7 +91,7 @@ const Settings = ({ label = "Debug", style = {}, buttonClick }) => {
             {open && (
                 <div style={dropdownStyle}>
                     <IconButton
-                        iconSrc="/icons8-language-96.png"
+                        iconSrc={languageicon}
                         alt="Language"
                         onClick={() => {
                             setOpen(false);
@@ -101,7 +103,7 @@ const Settings = ({ label = "Debug", style = {}, buttonClick }) => {
                         }}
                     />
                     <IconButton
-                        iconSrc="/icons8-theme-96.png"
+                        iconSrc={themeicon}
                         alt="Theme"
                         onClick={() => {
                             setOpen(false);

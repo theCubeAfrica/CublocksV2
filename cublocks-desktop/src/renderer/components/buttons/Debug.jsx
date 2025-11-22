@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import IconButton from "./IconButton";
-import bugicon from "../../../icon/icons8-bug-64.png"; // Adjust path based on file location
+import bugicon from "../../../icon/icon--debug.svg"; // Adjust path based on file location
 import messageicon from "../../../icon/message.png"; // Adjust path based on file location
 import githubicon from "../../../icon/github-logo.png"; // Adjust path based on file location
 
