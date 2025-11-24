@@ -20,4 +20,4 @@ const WrappedGui = compose(
     ScratchDesktopGUIHOC
 )(GUI);
 
-export default <WrappedGui />;
+export default WrappedGui ;

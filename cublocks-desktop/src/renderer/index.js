@@ -24,15 +24,15 @@ const ROUTES = {
 let currentRoute = null;
 
 const renderRoute = (route) => {
-    const routeComponent = ROUTES[route];
-    if (!routeComponent) {
+    const RouteComponent = ROUTES[route];
+    if (!RouteComponent) {
         log.error(`Unknown route: ${route}`);
         return;
     }
 
     currentRoute = route;
     const appTarget = document.getElementById("app");
-    ReactDOM.render(routeComponent, appTarget);
+    ReactDOM.render(<RouteComponent />, appTarget);
 };
 
 // Initial route

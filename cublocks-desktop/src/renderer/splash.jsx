@@ -194,4 +194,4 @@ const SplashElement = () => {
     );
 };
 
-export default <SplashElement />;
+export default SplashElement;

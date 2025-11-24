@@ -262,4 +262,4 @@ const RoboticsElement = () => {
     );
 };
 
-export default <RoboticsElement />;
+export default RoboticsElement;
