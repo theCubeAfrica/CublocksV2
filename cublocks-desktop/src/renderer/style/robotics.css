@@ -234,3 +234,21 @@ html {
     color: #333;
     padding: 8px;
 }
+
+/* Make sure dragged blocks are fully visible */
+.blocklyDragging {
+    opacity: 1 !important;
+}
+
+/* Ensure the drag surface and main canvas are both visible */
+.blocklyBlockDragSurface,
+.blocklyBlockCanvas {
+    display: block !important;
+    opacity: 1 !important;
+}
+
+/* Sometimes global SVG rules from Scratch can interfere */
+.robotics-root svg.blocklySvg {
+    overflow: visible !important;
+    pointer-events: auto !important;
+}
