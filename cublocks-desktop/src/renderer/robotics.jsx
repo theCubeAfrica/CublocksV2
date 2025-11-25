@@ -17,6 +17,9 @@ import "./blocks/communication";
 import { forBlock } from "./generators/python";
 import { pythonGenerator } from "blockly/python";
 
+// ⬇️ import your custom prompt helper
+import { showPrompt } from "./components/PromptModal";
+
 Blockly.common.defineBlocks(blocks);
 Blockly.common.defineBlocks(foreverblock);
 Object.assign(pythonGenerator.forBlock, forBlock);
@@ -28,8 +31,10 @@ const RoboticsElement = () => {
 
     const [view, setView] = useState("blockly");
 
-    // Default project name: "Cublocks Project"
-    const [projectName, setProjectName] = useState("Cublocks Project");
+    // load last project name or default to "Cublocks Project"
+    const [projectName, setProjectName] = useState(
+        () => localStorage.getItem("robotics.lastProjectName") || "Cublocks Project"
+    );
 
     const [toastMessage, setToastMessage] = useState("");
     const [code, setCode] = useState("");
@@ -59,13 +64,13 @@ const RoboticsElement = () => {
         try {
             if (!workspaceRef.current) return;
 
-            // Use existing projectName if set, otherwise "Cublocks Project"
+            // use last remembered name or default
             const baseName =
                 projectName && projectName.trim()
                     ? projectName.trim()
                     : "Cublocks Project";
 
-            // Normalize to .cube (strip .json/.cube if user had them before)
+            // strip any extension and add .cube
             const cleanBase = baseName.replace(/\.(json|cube)$/i, "");
             const fileName = `${cleanBase}.cube`;
 
@@ -83,9 +88,11 @@ const RoboticsElement = () => {
             a.click();
             URL.revokeObjectURL(url);
 
-            // Remember this name for the next Save As
+            // remember name for next save
             setProjectName(cleanBase);
-            // Intentionally not showing toast here to avoid timing issues
+            localStorage.setItem("robotics.lastProjectName", cleanBase);
+
+            // optional toast
             // showToast(`Project saved as "${fileName}"`);
         } catch (err) {
             console.error("Save As error:", err);
@@ -122,6 +129,7 @@ const RoboticsElement = () => {
                     updateCodeFromBlockly();
                     const base = file.name.replace(/\.cube$/i, "");
                     setProjectName(base);
+                    localStorage.setItem("robotics.lastProjectName", base);
                     showToast(`Loaded project "${file.name}"`);
                 }
             } catch (error) {
@@ -136,7 +144,6 @@ const RoboticsElement = () => {
         setEditorTheme(theme);
         localStorage.setItem("robotics.editorTheme", theme);
     };
-
     const handleFontSizeChange = (size) => {
         setFontSize(size);
         localStorage.setItem("robotics.fontSize", size);
@@ -165,12 +172,16 @@ const RoboticsElement = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
-                // grid: {
-                //     spacing: 40,
-                //     length: 2,
-                //     colour: "#ddd",
-                // },
                 renderer: "liah",
+            });
+
+            // 🔴 Override Blockly's dialog prompt to use your React prompt modal
+            Blockly.dialog.setPrompt((msg, defaultValue, callback) => {
+                // showPrompt should return a Promise<string | null>
+                showPrompt(msg, defaultValue).then((value) => {
+                    // Blockly expects callback(value) even if value is null
+                    callback(value);
+                });
             });
 
             updateCodeFromBlockly();

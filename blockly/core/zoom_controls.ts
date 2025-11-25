@@ -103,9 +103,8 @@ export class ZoomControls implements IPositionable {
     // instances on a page.  Browser behaviour becomes undefined otherwise.
     // https://neil.fraser.name/news/2015/11/01/
     const rnd = String(Math.random()).substring(2);
-    // Order: zoom in, zoom out, zoom reset (like Scratch)
-    this.createZoomInSvg(rnd);
     this.createZoomOutSvg(rnd);
+    this.createZoomInSvg(rnd);
     if (this.workspace.isMovable()) {
       // If we zoom to the center and the workspace isn't movable we could
       // lose blocks at the edges of the workspace.
@@ -187,8 +186,9 @@ export class ZoomControls implements IPositionable {
       this.workspace,
     );
 
+    const verticalPosition = cornerPosition.vertical;
     const bumpDirection =
-      cornerPosition.vertical === uiPosition.verticalPosition.TOP
+      verticalPosition === uiPosition.verticalPosition.TOP
         ? uiPosition.bumpDirection.DOWN
         : uiPosition.bumpDirection.UP;
     const positionRect = uiPosition.bumpPositionRect(
@@ -198,27 +198,33 @@ export class ZoomControls implements IPositionable {
       savedPositions,
     );
 
-    // Layout is always:
-    // zoom in at top, zoom out below with SMALL_SPACING, zoom reset last with LARGE_SPACING
-    const zoomInTranslateY = 0;
-    this.zoomInGroup?.setAttribute(
-      'transform',
-      `translate(0, ${zoomInTranslateY})`,
-    );
-
-    const zoomOutTranslateY =
-      zoomInTranslateY + this.SMALL_SPACING + this.HEIGHT;
-    this.zoomOutGroup?.setAttribute(
-      'transform',
-      `translate(0, ${zoomOutTranslateY})`,
-    );
-
-    if (this.zoomResetGroup) {
-      const zoomResetTranslateY =
-        zoomOutTranslateY + this.LARGE_SPACING + this.HEIGHT;
-      this.zoomResetGroup.setAttribute(
+    if (verticalPosition === uiPosition.verticalPosition.TOP) {
+      const zoomInTranslateY = this.SMALL_SPACING + this.HEIGHT;
+      this.zoomInGroup?.setAttribute(
         'transform',
-        `translate(0, ${zoomResetTranslateY})`,
+        'translate(0, ' + zoomInTranslateY + ')',
+      );
+      if (this.zoomResetGroup) {
+        const zoomResetTranslateY =
+          zoomInTranslateY + this.LARGE_SPACING + this.HEIGHT;
+        this.zoomResetGroup.setAttribute(
+          'transform',
+          'translate(0, ' + zoomResetTranslateY + ')',
+        );
+      }
+    } else {
+      const zoomInTranslateY = this.zoomResetGroup
+        ? this.LARGE_SPACING + this.HEIGHT
+        : 0;
+      this.zoomInGroup?.setAttribute(
+        'transform',
+        'translate(0, ' + zoomInTranslateY + ')',
+      );
+      const zoomOutTranslateY =
+        zoomInTranslateY + this.SMALL_SPACING + this.HEIGHT;
+      this.zoomOutGroup?.setAttribute(
+        'transform',
+        'translate(0, ' + zoomOutTranslateY + ')',
       );
     }
 
