@@ -22,7 +22,7 @@ import * as eventUtils from './events/utils.js';
 import type {IPositionable} from './interfaces/i_positionable.js';
 import type {UiMetrics} from './metrics_manager.js';
 import * as uiPosition from './positionable_helpers.js';
-import {SPRITE} from './sprites.js';
+// import {SPRITE} from './sprites.js'; // <-- removed
 import * as Touch from './touch.js';
 import * as dom from './utils/dom.js';
 import {Rect} from './utils/rect.js';
@@ -107,7 +107,7 @@ export class ZoomControls implements IPositionable {
     this.createZoomInSvg(rnd);
     if (this.workspace.isMovable()) {
       // If we zoom to the center and the workspace isn't movable we could
-      // loose blocks at the edges of the workspace.
+      // lose blocks at the edges of the workspace.
       this.createZoomResetSvg(rnd);
     }
     return this.svgGroup;
@@ -237,56 +237,37 @@ export class ZoomControls implements IPositionable {
   }
 
   /**
-   * Create the zoom in icon and its event handler.
+   * Create the zoom out icon and its event handler.
    *
-   * @param rnd The random string to use as a suffix in the clip path's ID.
-   *     These IDs must be unique in case there are multiple Blockly instances
-   *     on the same page.
+   * @param rnd The random string (unused now, kept for API compatibility).
    */
   private createZoomOutSvg(rnd: string) {
-    /* This markup will be generated and added to the .svgGroup:
-        <g class="blocklyZoom">
-          <clipPath id="blocklyZoomoutClipPath837493">
-            <rect width="32" height="32></rect>
-          </clipPath>
-          <image width="96" height="124" x="-64" y="-92"
-        xlink:href="media/sprites.png"
-              clip-path="url(#blocklyZoomoutClipPath837493)"></image>
-        </g>
-        */
+    /* Resulting markup:
+       <g class="blocklyZoom blocklyZoomOut">
+         <image width="32" height="32"
+                x="0" y="0"
+                xlink:href="media/zoom-out.svg"></image>
+       </g>
+    */
     this.zoomOutGroup = dom.createSvgElement(
       Svg.G,
       {'class': 'blocklyZoom blocklyZoomOut'},
       this.svgGroup,
     );
-    const clip = dom.createSvgElement(
-      Svg.CLIPPATH,
-      {'id': 'blocklyZoomoutClipPath' + rnd},
-      this.zoomOutGroup,
-    );
-    dom.createSvgElement(
-      Svg.RECT,
-      {
-        'width': 32,
-        'height': 32,
-      },
-      clip,
-    );
-    const zoomoutSvg = dom.createSvgElement(
+    const zoomOutImage = dom.createSvgElement(
       Svg.IMAGE,
       {
-        'width': SPRITE.width,
-        'height': SPRITE.height,
-        'x': -64,
-        'y': -92,
-        'clip-path': 'url(#blocklyZoomoutClipPath' + rnd + ')',
+        'width': this.WIDTH,
+        'height': this.HEIGHT,
+        'x': 0,
+        'y': 0,
       },
       this.zoomOutGroup,
     );
-    zoomoutSvg.setAttributeNS(
+    zoomOutImage.setAttributeNS(
       dom.XLINK_NS,
       'xlink:href',
-      this.workspace.options.pathToMedia + SPRITE.url,
+      this.workspace.options.pathToMedia + 'zoom-out.svg',
     );
 
     // Attach listener.
@@ -301,56 +282,37 @@ export class ZoomControls implements IPositionable {
   }
 
   /**
-   * Create the zoom out icon and its event handler.
+   * Create the zoom in icon and its event handler.
    *
-   * @param rnd The random string to use as a suffix in the clip path's ID.
-   *     These IDs must be unique in case there are multiple Blockly instances
-   *     on the same page.
+   * @param rnd The random string (unused now, kept for API compatibility).
    */
   private createZoomInSvg(rnd: string) {
-    /* This markup will be generated and added to the .svgGroup:
-        <g class="blocklyZoom">
-          <clipPath id="blocklyZoominClipPath837493">
-            <rect width="32" height="32"></rect>
-          </clipPath>
-          <image width="96" height="124" x="-32" y="-92"
-        xlink:href="media/sprites.png"
-              clip-path="url(#blocklyZoominClipPath837493)"></image>
-        </g>
-        */
+    /* Resulting markup:
+       <g class="blocklyZoom blocklyZoomIn">
+         <image width="32" height="32"
+                x="0" y="0"
+                xlink:href="media/zoom-in.svg"></image>
+       </g>
+    */
     this.zoomInGroup = dom.createSvgElement(
       Svg.G,
       {'class': 'blocklyZoom blocklyZoomIn'},
       this.svgGroup,
     );
-    const clip = dom.createSvgElement(
-      Svg.CLIPPATH,
-      {'id': 'blocklyZoominClipPath' + rnd},
-      this.zoomInGroup,
-    );
-    dom.createSvgElement(
-      Svg.RECT,
-      {
-        'width': 32,
-        'height': 32,
-      },
-      clip,
-    );
-    const zoominSvg = dom.createSvgElement(
+    const zoomInImage = dom.createSvgElement(
       Svg.IMAGE,
       {
-        'width': SPRITE.width,
-        'height': SPRITE.height,
-        'x': -32,
-        'y': -92,
-        'clip-path': 'url(#blocklyZoominClipPath' + rnd + ')',
+        'width': this.WIDTH,
+        'height': this.HEIGHT,
+        'x': 0,
+        'y': 0,
       },
       this.zoomInGroup,
     );
-    zoominSvg.setAttributeNS(
+    zoomInImage.setAttributeNS(
       dom.XLINK_NS,
       'xlink:href',
-      this.workspace.options.pathToMedia + SPRITE.url,
+      this.workspace.options.pathToMedia + 'zoom-in.svg',
     );
 
     // Attach listener.
@@ -384,46 +346,35 @@ export class ZoomControls implements IPositionable {
   /**
    * Create the zoom reset icon and its event handler.
    *
-   * @param rnd The random string to use as a suffix in the clip path's ID.
-   *     These IDs must be unique in case there are multiple Blockly instances
-   *     on the same page.
+   * @param rnd The random string (unused now, kept for API compatibility).
    */
   private createZoomResetSvg(rnd: string) {
-    /* This markup will be generated and added to the .svgGroup:
-        <g class="blocklyZoom">
-          <clipPath id="blocklyZoomresetClipPath837493">
-            <rect width="32" height="32"></rect>
-          </clipPath>
-          <image width="96" height="124" x="-32" y="-92"
-        xlink:href="media/sprites.png"
-              clip-path="url(#blocklyZoomresetClipPath837493)"></image>
-        </g>
-        */
+    /* Resulting markup:
+       <g class="blocklyZoom blocklyZoomReset">
+         <image width="32" height="32"
+                x="0" y="0"
+                xlink:href="media/zoom-reset.svg"></image>
+       </g>
+    */
     this.zoomResetGroup = dom.createSvgElement(
       Svg.G,
       {'class': 'blocklyZoom blocklyZoomReset'},
       this.svgGroup,
     );
-    const clip = dom.createSvgElement(
-      Svg.CLIPPATH,
-      {'id': 'blocklyZoomresetClipPath' + rnd},
-      this.zoomResetGroup,
-    );
-    dom.createSvgElement(Svg.RECT, {'width': 32, 'height': 32}, clip);
-    const zoomresetSvg = dom.createSvgElement(
+    const zoomResetImage = dom.createSvgElement(
       Svg.IMAGE,
       {
-        'width': SPRITE.width,
-        'height': SPRITE.height,
-        'y': -92,
-        'clip-path': 'url(#blocklyZoomresetClipPath' + rnd + ')',
+        'width': this.WIDTH,
+        'height': this.HEIGHT,
+        'x': 0,
+        'y': 0,
       },
       this.zoomResetGroup,
     );
-    zoomresetSvg.setAttributeNS(
+    zoomResetImage.setAttributeNS(
       dom.XLINK_NS,
       'xlink:href',
-      this.workspace.options.pathToMedia + SPRITE.url,
+      this.workspace.options.pathToMedia + 'zoom-reset.svg',
     );
 
     // Attach event listeners.
