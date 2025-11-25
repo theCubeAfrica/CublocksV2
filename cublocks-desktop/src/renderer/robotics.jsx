@@ -54,7 +54,7 @@ const RoboticsElement = () => {
         }
     };
 
-    /** --- SAVE AS (.mitz) --- **/
+    /** --- SAVE AS (.cube) --- **/
     const handleSaveAs = async () => {
         try {
             if (!workspaceRef.current) return;
@@ -65,15 +65,15 @@ const RoboticsElement = () => {
                     ? projectName.trim()
                     : "Cublocks Project";
 
-            // Normalize to .mitz (strip .json/.mitz if user had them before)
-            const cleanBase = baseName.replace(/\.(json|mitz)$/i, "");
-            const fileName = `${cleanBase}.mitz`;
+            // Normalize to .cube (strip .json/.cube if user had them before)
+            const cleanBase = baseName.replace(/\.(json|cube)$/i, "");
+            const fileName = `${cleanBase}.cube`;
 
             const data = Blockly.serialization.workspaces.save(
                 workspaceRef.current
             );
             const blob = new Blob([JSON.stringify(data, null, 2)], {
-                type: "application/x-mitz+json",
+                type: "application/x-cube+json",
             });
 
             const url = URL.createObjectURL(blob);
@@ -93,7 +93,7 @@ const RoboticsElement = () => {
         }
     };
 
-    /** --- OPEN (.mitz) --- **/
+    /** --- OPEN (.cube) --- **/
     const handleLoadClick = () => {
         if (fileInputRef.current) fileInputRef.current.click();
     };
@@ -103,8 +103,8 @@ const RoboticsElement = () => {
         if (!file) return;
 
         const ext = file.name.split(".").pop().toLowerCase();
-        if (ext !== "mitz") {
-            alert("Please select a .mitz project file.");
+        if (ext !== "cube") {
+            alert("Please select a .cube project file.");
             event.target.value = "";
             return;
         }
@@ -120,12 +120,12 @@ const RoboticsElement = () => {
                         true
                     );
                     updateCodeFromBlockly();
-                    const base = file.name.replace(/\.mitz$/i, "");
+                    const base = file.name.replace(/\.cube$/i, "");
                     setProjectName(base);
                     showToast(`Loaded project "${file.name}"`);
                 }
             } catch (error) {
-                alert("Invalid .mitz project file (invalid JSON).");
+                alert("Invalid .cube project file (invalid JSON).");
             }
         };
         reader.readAsText(file);

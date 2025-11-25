@@ -233,11 +233,11 @@ const Controls = ({
                 />
                 <Debug label="Debug" onClick={() => setView("debug")} />
 
-                {/* Hidden file input – only .mitz projects */}
+                {/* Hidden file input – only .cube projects */}
                 <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".mitz"
+                    accept=".cube"
                     style={{ display: "none" }}
                     onChange={handleFileChange}
                 />
