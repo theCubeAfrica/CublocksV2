@@ -164,7 +164,7 @@ const RoboticsElement = () => {
                 zoom: {
                     controls: true,
                     wheel: true,
-                    startScale: 1,
+                    startScale: 0.7, //0.675
                     maxScale: 4,
                     minScale: 0.25,
                     scaleSpeed: 1.1,
