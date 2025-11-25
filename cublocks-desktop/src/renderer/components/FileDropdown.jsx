@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import fileicon from "../../icon/icon--file.svg"; // Adjust path based on file location
-// import IconButton from "./buttons/IconButton";
 
-const FileDropdown = ({
-    onRequestSave,
-    handleLoadClick,
-    lastSavedFileName,
-    isDirty,
-}) => {
+const FileDropdown = ({ onRequestSaveAs, handleLoadClick }) => {
     const [isFileDropDownOpen, setIsFileDropDownOpen] = useState(false);
     const fileDropdownRef = useRef(null);
 
@@ -29,15 +23,17 @@ const FileDropdown = ({
         setIsFileDropDownOpen((prev) => !prev);
     };
 
-    const handleSaveClick = () => {
-        if (onRequestSave) {
-            onRequestSave();
+    const handleSaveAsClick = () => {
+        if (onRequestSaveAs) {
+            onRequestSaveAs();
         }
         setIsFileDropDownOpen(false);
     };
 
     const handleLoadClickInternal = () => {
-        handleLoadClick();
+        if (handleLoadClick) {
+            handleLoadClick();
+        }
         setIsFileDropDownOpen(false);
     };
 
@@ -84,6 +80,7 @@ const FileDropdown = ({
                             ? "rotate(180deg)"
                             : "rotate(0deg)",
                         transition: "transform 0.2s ease",
+                        marginLeft: 4,
                     }}
                 >
                     ⏷
@@ -102,35 +99,40 @@ const FileDropdown = ({
                         borderRadius: "10px",
                         boxShadow: "0px 4px 8px rgba(0,0,0,0.2)",
                         zIndex: 1000,
-
-                        padding: "2px",
+                        padding: "4px",
                         display: "flex",
                         flexDirection: "column",
                         gap: "8px",
+                        minWidth: "140px",
                     }}
                 >
                     <button
-                        onClick={handleSaveClick}
-                        disabled={!isDirty}
+                        onClick={handleSaveAsClick}
                         style={{
-                            backgroundColor: "rgba(224, 95, 95, 0.72)",
+                            backgroundColor: "rgba(224, 95, 95, 0.85)",
                             padding: "8px",
                             borderRadius: "8px",
                             color: "white",
+                            textAlign: "left",
+                            border: "none",
+                            cursor: "pointer",
                         }}
                     >
-                        Save
+                        Save to your computer
                     </button>
                     <button
                         onClick={handleLoadClickInternal}
                         style={{
-                            backgroundColor: "rgba(224, 95, 95, 0.72)",
+                            backgroundColor: "rgba(224, 95, 95, 0.85)",
                             padding: "8px",
                             borderRadius: "8px",
                             color: "white",
+                            textAlign: "left",
+                            border: "none",
+                            cursor: "pointer",
                         }}
                     >
-                        Load
+                        Load from your computer
                     </button>
                 </div>
             )}
