@@ -4,6 +4,8 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 const makeConfig = require("./webpack.makeConfig.js");
 
+const isProduction = (process.env.NODE_ENV === 'production');
+
 const getModulePath = (moduleName) =>
     path.dirname(require.resolve(`${moduleName}`));
 
@@ -27,6 +29,9 @@ module.exports = makeConfig(
         target: "electron-renderer",
         entry: {
             renderer: "./src/renderer/index.js",
+            // Future optimization: Split routes into separate chunks
+            // app: './src/renderer/app.jsx',
+            // robotics: './src/renderer/robotics.jsx'
         },
         context: path.resolve(__dirname),
         externals: ["source-map-support", "electron", "webpack"],

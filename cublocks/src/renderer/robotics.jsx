@@ -4,6 +4,7 @@ import PythonEditor from "./components/PythonEditor";
 import Controls from "./components/Controls";
 import Toast from "./components/Toast";
 import * as Blockly from "../../node_modules/blockly/dist/blockly_compressed.js";
+import "./style/robotics.css"; // Import robotics styles
 
 // Create a Proxy for Blockly.Msg before loading built-in blocks so that
 // when `blockly/blocks` registers the standard blocks (which validate
@@ -218,6 +219,14 @@ const Robotics = () => {
             workspaceRef.current?.dispose();
         };
     }, []);
+    useEffect(() => {
+        if (view === "blockly" && workspaceRef.current) {
+            requestAnimationFrame(() => {
+                Blockly.svgResize(workspaceRef.current);
+                workspaceRef.current?.resizeContents?.();
+            });
+        }
+    }, [view]);
 
     return (
         <div className="robotics-root">
@@ -228,6 +237,7 @@ const Robotics = () => {
                     display: "flex",
                     flexDirection: "column",
                     borderRadius: "20px",
+                    overflow: "visible", // Allow blocks to be dragged outside
                 }}
             >
                 <Controls
@@ -248,9 +258,10 @@ const Robotics = () => {
                 <div
                     style={{
                         flex: 1,
-                        overflow: "hidden",
+                        overflow: "visible", // FIXED: Allow blocks to overflow during drag
                         display: "flex",
                         flexDirection: "column",
+                        position: "relative", // Ensure proper stacking context
                     }}
                 >
                     <BlocklyEditor

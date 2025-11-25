@@ -29,8 +29,9 @@
     /*
         Stop scrollbar popping in and out from scratch-blocks border issue
         https://github.com/LLK/scratch-gui/issues/318
+        FIXED: Changed to overflow: visible to prevent block clipping during drag
     */
-    overflow-y: hidden;
+    overflow: visible;
 }
 
 .editor-wrapper {
@@ -198,6 +199,7 @@
 .blocks-wrapper {
     flex-grow: 1;
     position: relative;
+    overflow: visible; /* FIXED: Allow blocks to be dragged outside boundaries */
 }
 
 .stage-and-target-wrapper {

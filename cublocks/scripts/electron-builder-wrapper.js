@@ -48,12 +48,22 @@ const runBuilder = (wrapperConfig, target) => {
         target.name.includes("appx") || !wrapperConfig.doSign;
     const env = shouldStripCSC ? stripCSC(process.env) : process.env;
 
+    // Only require signing in dist mode
     if (
         wrapperConfig.doSign &&
         target.name.includes("nsis") &&
         !(env.CSC_LINK || env.WIN_CSC_LINK)
     ) {
         throw new Error("Signing NSIS build requires CSC_LINK or WIN_CSC_LINK");
+    }
+
+    // Warn if building unsigned NSIS in dev mode
+    if (
+        !wrapperConfig.doSign &&
+        target.name.includes("nsis") &&
+        !(env.CSC_LINK || env.WIN_CSC_LINK)
+    ) {
+        console.log("⚠️  Building unsigned NSIS installer (dev/mvp mode)");
     }
 
     let args = [getPlatformFlag(), target.name];

@@ -11,12 +11,12 @@ html {
 }
 
 .robotics-root {
-    background-color: #f48fb1; /* Light grey background */
+    background-color: #f48fb1; /* Light pink background */
     height: 100vh; /* Full viewport height */
     width: 100vw; /* Full viewport width */
     /* display: flex;
     flex-direction: column; */
-    overflow: hidden;
+    overflow: visible; /* FIXED: Changed from hidden to visible for block dragging */
 }
 
 .splash {
@@ -233,4 +233,23 @@ html {
     background: #fff;
     color: #333;
     padding: 8px;
+}
+/* Make sure dragged blocks are fully visible */
+.blocklyDragging {
+    opacity: 1 !important;
+    /* GPU acceleration ONLY during active dragging */
+    will-change: transform;
+}
+
+/* Ensure the drag surface and main canvas are both visible */
+.blocklyBlockDragSurface,
+.blocklyBlockCanvas {
+    display: block !important;
+    opacity: 1 !important;
+}
+
+/* Keep SVG overflow visible for block dragging */
+.robotics-root svg.blocklySvg {
+    overflow: visible !important;
+    pointer-events: auto !important;
 }

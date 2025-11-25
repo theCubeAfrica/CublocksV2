@@ -16,6 +16,7 @@ import loadingicon from "../../../public/icons8-loading-100.png"; // Adjust path
 import wifiicon from "../../../public/icons8-wi-fi-off-96.png"; // Adjust path based on file location
 import connecticon from "../../../public/icons8-connect-96.png"; // Adjust path based on file location
 import disconnectedicon from "../../../public/icons8-disconnected-96.png"; // Adjust path based on file location
+import { navigateToSplash, createNavigationHandler } from "../utils/navigation";
 
 const { ipcRenderer } = window.require("electron");
 
@@ -41,6 +42,7 @@ const Controls = ({
     const [internalLastPort, setInternalLastPort] = useState(
         lastPortProp ?? localStorage.getItem("lastPort") ?? ""
     );
+    const [isChangingMode, setIsChangingMode] = useState(false);
 
     const isConnected =
         typeof isConnectedProp === "boolean"
@@ -145,8 +147,22 @@ const Controls = ({
     };
 
     const handleChangeMode = useCallback(() => {
-        ipcRenderer?.send("go-to", "splash");
-    }, []);
+        if (isChangingMode) {
+            console.log("Mode change already in progress");
+            return;
+        }
+        
+        setIsChangingMode(true);
+        
+        // Navigate instantly (no page reload!)
+        navigateToSplash();
+        
+        // Re-enable after brief delay to prevent rapid clicking
+        setTimeout(() => {
+            setIsChangingMode(false);
+        }, 500);
+    }, [isChangingMode]);
+    
     const handleLINKApp = useCallback(() => {
         ipcRenderer?.send("open-linkApp-window");
     }, []);
@@ -275,14 +291,17 @@ const Controls = ({
                 </button>
                 <button
                     onClick={handleChangeMode}
+                    disabled={isChangingMode}
                     style={{
                         marginLeft: "auto",
                         ...selectStyle,
                         justifyContent: "flex-end",
                         transition: "background-color 0.2s ease",
+                        cursor: isChangingMode ? "not-allowed" : "pointer",
+                        opacity: isChangingMode ? 0.6 : 1,
                     }}
                 >
-                    Change Mode
+                    {isChangingMode ? "Navigating..." : "Change Mode"}
                 </button>
                 <About label="About" onClick={() => setView("about")} />
             </div>

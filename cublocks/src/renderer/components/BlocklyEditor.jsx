@@ -11,6 +11,8 @@ const BlocklyEditor = forwardRef(({ visible }, ref) => (
             height: "100%",
             minWidth: "600px",
             borderRadius: "20px",
+            overflow: "visible", // FIXED: Allow blocks to be dragged outside boundaries
+            position: "relative", // Ensure proper stacking
         }}
     />
 ));

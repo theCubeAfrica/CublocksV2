@@ -55,8 +55,42 @@ const makeConfig = function (defaultConfig, options) {
     }
 
     const config = merge.smart(defaultConfig, {
-        devtool: 'cheap-module-source-map',
+        devtool: isProduction ? false : 'cheap-module-source-map', // No source maps in production
         mode: isProduction ? 'production' : 'development',
+        // PRODUCTION OPTIMIZATIONS for MVP
+        optimization: isProduction ? {
+            minimize: true,
+            splitChunks: {
+                chunks: 'all',
+                cacheGroups: {
+                    vendors: {
+                        test: /[\\/]node_modules[\\/]/,
+                        priority: 10,
+                        name: 'vendors',
+                        reuseExistingChunk: true
+                    },
+                    scratch: {
+                        test: /[\\/]@scratch[\\/]/,
+                        priority: 20,
+                        name: 'scratch-core',
+                        reuseExistingChunk: true
+                    },
+                    common: {
+                        minChunks: 2,
+                        priority: 5,
+                        reuseExistingChunk: true
+                    }
+                }
+            },
+            runtimeChunk: 'single',
+            usedExports: true, // Tree shaking
+            sideEffects: false
+        } : {},
+        performance: {
+            hints: isProduction ? 'warning' : false,
+            maxAssetSize: 5000000, // 5 MB warning
+            maxEntrypointSize: 10000000 // 10 MB warning
+        },
         module: {
             rules: [
                 {
@@ -116,9 +150,12 @@ const makeConfig = function (defaultConfig, options) {
             ]
         },
         plugins: [
-            new webpack.SourceMapDevToolPlugin({
-                filename: '[file].map'
-            }),
+            // Only generate source maps in development
+            ...(isProduction ? [] : [
+                new webpack.SourceMapDevToolPlugin({
+                    filename: '[file].map'
+                })
+            ]),
             new webpack.DefinePlugin({
                 __static: isProduction ?
                     'process.resourcesPath + "/static"' :

@@ -98,3 +98,8 @@
     min-width: auto;
     min-height: auto;
 }
+
+/* GPU acceleration ONLY for actively dragging blocks - do not apply to static elements */
+.blocks :global(.blocklyDragging) {
+    will-change: transform;
+}

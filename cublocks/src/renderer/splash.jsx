@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import styles from "./splash.css";
 import happyRobot from "../assets/icon/happyRobot.png"; // Adjust path based on file location
+import { navigateTo, ROUTES } from "./utils/navigation";
 
 // Safe Electron access
 const { ipcRenderer } =
@@ -12,6 +13,7 @@ const SplashElement = () => {
     const [speechText, setSpeechText] = useState(
         "Pick where you want to play today!"
     );
+    const [isNavigating, setIsNavigating] = useState(false);
 
     const messages = [
         "Let's have some fun!",
@@ -23,6 +25,14 @@ const SplashElement = () => {
     ];
 
     const handleSelect = useCallback((mode) => {
+        // Prevent multiple clicks during animation
+        if (isNavigating) {
+            console.log("Navigation already in progress");
+            return;
+        }
+        
+        setIsNavigating(true);
+        
         // Add fade-out effect
         document.body.classList.add(styles["fade-out"]);
 
@@ -61,15 +71,16 @@ const SplashElement = () => {
             }, i * 30);
         }
 
-        // Navigate after animation
+        // Navigate after animation - now instant with no page reload!
         setTimeout(() => {
-            if (ipcRenderer) {
-                ipcRenderer.send("go-to", mode);
-            } else {
-                console.log("go-to", mode);
-            }
+            navigateTo(mode);
+            // Cleanup after animation
+            setTimeout(() => {
+                setIsNavigating(false);
+                document.body.classList.remove(styles["fade-out"]);
+            }, 500);
         }, 500);
-    }, []);
+    }, [isNavigating]);
 
     // Initialize stars
     useEffect(() => {
@@ -165,6 +176,11 @@ const SplashElement = () => {
                 <button
                     className={`${styles.modeButton} ${styles.gamesBtn}`}
                     onClick={() => handleSelect("G")}
+                    disabled={isNavigating}
+                    style={{
+                        cursor: isNavigating ? "not-allowed" : "pointer",
+                        opacity: isNavigating ? 0.7 : 1,
+                    }}
                 >
                     <span
                         className={styles.emoji}
@@ -173,11 +189,18 @@ const SplashElement = () => {
                     >
                         🎮
                     </span>
-                    <span className={styles.btnText}>Games & Animations</span>
+                    <span className={styles.btnText}>
+                        {isNavigating ? "Loading..." : "Games & Animations"}
+                    </span>
                 </button>
                 <button
                     className={`${styles.modeButton} ${styles.roboticsBtn}`}
                     onClick={() => handleSelect("P")}
+                    disabled={isNavigating}
+                    style={{
+                        cursor: isNavigating ? "not-allowed" : "pointer",
+                        opacity: isNavigating ? 0.7 : 1,
+                    }}
                 >
                     <span
                         className={styles.emoji}
@@ -186,7 +209,9 @@ const SplashElement = () => {
                     >
                         🤖
                     </span>
-                    <span className={styles.btnText}>Robotics Playground</span>
+                    <span className={styles.btnText}>
+                        {isNavigating ? "Loading..." : "Robotics Playground"}
+                    </span>
                 </button>
             </div>
         </div>

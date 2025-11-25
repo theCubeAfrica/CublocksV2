@@ -1,49 +1,185 @@
-// This file does async imports of the heavy JSX, especially app.jsx, to avoid blocking the first render.
-// The main index.html just contains a loading/splash screen which will display while this import loads.
+// High-performance router optimized for low-spec school computers
+// Keeps components MOUNTED but HIDDEN to preserve their internal state
+// Uses visibility + pointer-events to prevent rendering overhead while maintaining state
 
 import { ipcRenderer } from "electron";
-
+import React, { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
 import log from "../common/log.js";
 
+// Disable React DevTools in production for performance
+if (typeof window !== 'undefined' && typeof window.__REACT_DEVTOOLS_GLOBAL_HOOK__ === 'object') {
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__.inject = function() {};
+}
+
 ipcRenderer.on("ready-to-show", () => {
-    // Start without any element in focus, otherwise the first link starts with focus and shows an orange box.
-    // We shouldn't disable that box or the focus behavior in case someone wants or needs to navigate that way.
-    // This seems like a hack... maybe there's some better way to do avoid any element starting with focus?
     document.activeElement.blur();
 });
 
-const route = new URLSearchParams(window.location.search).get("route") || "app";
-let routeModulePromise;
+// Get initial route from URL
+const initialRoute = new URLSearchParams(window.location.search).get("route") || "splash";
 
-switch (route) {
-    case "app":
-        routeModulePromise = import("./app.jsx");
-        break;
-    case "about":
-        routeModulePromise = import("./about.jsx");
-        break;
-    case "privacy":
-        routeModulePromise = import("./privacy.jsx");
-        break;
-    case "usb":
-        routeModulePromise = import("./usb.jsx");
-        break;
-    case "splash":
-        routeModulePromise = import("./splash.jsx");
-        break;
-    case "robotics":
-        routeModulePromise = import("./robotics.jsx");
-        break;
-    case "linkApp":
-        routeModulePromise = import("./linkApp.jsx");
-        break;
+// Component cache to keep components mounted
+const componentCache = {};
+
+// Simple Router Component - Keeps components mounted for state preservation
+function AppRouter() {
+    const [currentRoute, setCurrentRoute] = useState(initialRoute);
+    const [loadedComponents, setLoadedComponents] = useState({});
+    const [isInitialLoading, setIsInitialLoading] = useState(true);
+    const [mountedRoutes, setMountedRoutes] = useState(new Set([initialRoute]));
+
+    
+    // Use ref to track if component is mounted (avoid state updates after unmount)
+    const isMountedRef = useRef(true);
+    
+    useEffect(() => {
+        return () => {
+            isMountedRef.current = false;
+        };
+    }, []);
+
+    // Function to load a component for a given route
+    const loadComponent = (route) => {
+        if (componentCache[route]) {
+            log.info(`Component already cached for route: ${route}`);
+            if (isMountedRef.current) {
+                setLoadedComponents(prev => ({
+                    ...prev,
+                    [route]: componentCache[route]
+                }));
+            }
+            return Promise.resolve();
+        }
+        
+        log.info(`Loading component for route: ${route}`);
+        let componentPromise;
+        switch (route) {
+            case "app":
+                componentPromise = import("./app.jsx");
+                break;
+            case "robotics":
+                componentPromise = import("./robotics.jsx");
+                break;
+            case "splash":
+                componentPromise = import("./splash.jsx");
+                break;
+            case "about":
+                componentPromise = import("./about.jsx");
+                break;
+            case "privacy":
+                componentPromise = import("./privacy.jsx");
+                break;
+            case "usb":
+                componentPromise = import("./usb.jsx");
+                break;
+            case "linkApp":
+                componentPromise = import("./linkApp.jsx");
+                break;
+            default:
+                componentPromise = import("./splash.jsx");
+        }
+
+        return componentPromise
+            .then((module) => {
+                componentCache[route] = module.default;
+                if (isMountedRef.current) {
+                    setLoadedComponents(prev => ({
+                        ...prev,
+                        [route]: module.default
+                    }));
+                }
+                log.info(`Loaded component for route: ${route}`);
+            })
+            .catch((error) => {
+                log.error(`Error loading route ${route}:`, error);
+            });
+    };
+
+    // Load initial component on mount
+    useEffect(() => {
+        loadComponent(initialRoute).then(() => {
+            setIsInitialLoading(false);
+        });
+    }, []);
+
+    // Load component when route changes (only if not already loaded)
+    useEffect(() => {
+        if (!isInitialLoading && !loadedComponents[currentRoute]) {
+            loadComponent(currentRoute);
+        }
+    }, [currentRoute, isInitialLoading, loadedComponents]);
+
+    // Listen for route changes from main process
+    useEffect(() => {
+        const handleRouteChange = (event, mode) => {
+            log.info(`Route change requested: ${mode}`);
+            
+            const routeMap = {
+                G: "app",
+                P: "robotics",
+                splash: "splash",
+                app: "app",
+                robotics: "robotics",
+            };
+            
+            const newRoute = routeMap[mode] || mode;
+            
+            // Keep components mounted but hide inactive ones to preserve state (Scratch stage/WebGL)
+            setMountedRoutes(prev => new Set([...prev, newRoute]));
+            setCurrentRoute(newRoute);
+            
+            log.info(`Switched to route: ${newRoute} (keeping components mounted but hidden)`);
+            
+            // Notify main process that navigation completed
+            ipcRenderer.send("route-changed", newRoute);
+        };
+
+        ipcRenderer.on("navigate-to", handleRouteChange);
+        
+        return () => {
+            ipcRenderer.removeListener("navigate-to", handleRouteChange);
+        };
+    }, []);
+
+    // Render all loaded components, hide inactive ones
+    if (isInitialLoading) {
+        return React.createElement('div', {
+            style: {
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                height: '100vh',
+                background: '#667eea',
+                color: 'white',
+                fontSize: '24px',
+                fontFamily: 'Arial, sans-serif',
+            }
+        }, 'Loading...');
+    }
+
+    return React.createElement('div', { 
+        style: { 
+            width: '100%', 
+            height: '100vh',
+            position: 'relative',
+            overflow: 'hidden',
+        } 
+    },
+        Object.entries(loadedComponents).filter(([route]) => mountedRoutes.has(route)).map(([route, Component]) => {
+            const isActive = route === currentRoute;
+            return React.createElement('div', {
+                key: route,
+                style: {
+                    width: '100%',
+                    height: '100%',
+                    display: isActive ? 'block' : 'none',
+                }
+            }, Component);
+        })
+    );
 }
 
-routeModulePromise
-    .then((routeModule) => {
-        const appTarget = document.getElementById("app");
-        const routeElement = routeModule.default;
-        ReactDOM.render(routeElement, appTarget);
-    })
-    .catch((error) => log.error("Error rendering app: ", error));
+// Render the router
+const appTarget = document.getElementById("app");
+ReactDOM.render(React.createElement(AppRouter), appTarget);

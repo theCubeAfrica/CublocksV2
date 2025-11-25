@@ -22,6 +22,7 @@ import {
 import ElectronStorageHelper from "../common/ElectronStorageHelper";
 
 import showPrivacyPolicy from "./showPrivacyPolicy";
+import { navigateToSplash } from "./utils/navigation";
 
 /**
  * Higher-order component to add desktop logic to the GUI.
@@ -32,6 +33,9 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
     class ScratchDesktopGUIComponent extends React.Component {
         constructor(props) {
             super(props);
+            this.state = {
+                isNavigating: false,
+            };
             bindAll(this, [
                 "handleProjectTelemetryEvent",
                 "handleSetTitleFromSave",
@@ -102,7 +106,21 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
             ipcRenderer.send("open-about-window");
         }
         handleClickMyButton() {
-            ipcRenderer.send("open-splash-window");
+            // Prevent multiple rapid clicks
+            if (this.state.isNavigating) {
+                console.log("Navigation already in progress, ignoring click");
+                return;
+            }
+            
+            this.setState({ isNavigating: true });
+            
+            // Navigate instantly (no page reload!)
+            navigateToSplash();
+            
+            // Re-enable after brief delay
+            setTimeout(() => {
+                this.setState({ isNavigating: false });
+            }, 500);
         }
         handleProjectTelemetryEvent(event, metadata) {
             ipcRenderer.send(event, metadata);

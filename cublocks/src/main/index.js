@@ -46,6 +46,35 @@ app.commandLine.appendSwitch('disable-extensions');
 // Optionally also disable external extensions loading from profile
 app.commandLine.appendSwitch('disable-component-extensions-with-background-pages');
 
+// === PERFORMANCE OPTIMIZATIONS FOR LOW-SPEC SCHOOL COMPUTERS ===
+// BALANCED GPU optimization: Reduce background GPU usage while keeping drag performance smooth
+
+// Background rendering optimizations (reduce GPU when not needed)
+app.commandLine.appendSwitch('disable-gpu-vsync'); // Reduce GPU blocking
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache'); // Reduce disk I/O
+
+// Limit GPU threads (balance performance and resource usage)
+app.commandLine.appendSwitch('num-raster-threads', '2'); // Use 2 threads for better drag performance
+app.commandLine.appendSwitch('max-active-webgl-contexts', '2'); // Limit WebGL contexts (Scratch + Blockly)
+
+// CRITICAL: Keep GPU acceleration for dragging/animations
+// DO NOT disable: accelerated-2d-canvas, gpu-compositing, GpuRasterization
+// These are needed for smooth block dragging
+
+// Reduce rendering quality for static elements
+app.commandLine.appendSwitch('force-device-scale-factor', '1'); // Disable high DPI scaling
+
+// CPU/Memory optimizations
+app.commandLine.appendSwitch('renderer-process-limit', '1'); // Single renderer process
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=512 --optimize-for-size'); // Limit memory
+
+// Throttle background processes only
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,CalculateNativeWinOcclusion');
+
+log.info('Applied BALANCED GPU optimizations for smooth dragging + low resource usage');
+
 // Enable local Scratch Link
 app.commandLine.appendSwitch(
     "host-resolver-rules",
@@ -188,6 +217,13 @@ const createWindow = ({
             contextIsolation: false,
             nodeIntegration: true,
             experimentalFeatures: true,
+            // Performance optimizations for low-spec school computers
+            offscreen: false,
+            backgroundThrottling: true, // Throttle hidden tabs
+            disableHtmlFullscreenWindowResize: true,
+            enableWebSQL: false,
+            v8CacheOptions: 'code', // Cache compiled JavaScript
+            zoomFactor: 1.0,
         },
         ...options,
     });
@@ -543,72 +579,86 @@ ipcMain.on("open-splash-window", () => {
     const wc = _windows.main.webContents;
     if (wc.isDestroyed()) return;
 
-    const url = makeFullUrl("index.html", "route=splash");
-    const current = wc.getURL();
-
-    log.info(`Navigating to splash: ${url}`);
-    if (current === url) {
-        log.info("Already on splash, reloading");
-        wc.reload();
-        return;
-    }
-
-    const loadPromise = wc.loadURL(url);
-    const timeout = setTimeout(() => {
-        log.warn("Splash navigation timeout → reload");
-        if (!wc.isDestroyed()) wc.reload();
-    }, 5000);
-
-    loadPromise
-        .then(() => {
-            clearTimeout(timeout);
-            log.info("Splash loaded");
-        })
-        .catch((err) => {
-            clearTimeout(timeout);
-            log.error(`Splash load failed: ${err.message}`);
-            setTimeout(() => !wc.isDestroyed() && wc.reload(), 500);
-        });
+    // Use the centralized go-to handler for consistency
+    log.info("Navigating to splash via go-to");
+    const event = { sender: wc };
+    ipcMain.emit("go-to", event, "splash");
 });
 
+// Navigation history for back button support
+const navigationHistory = [];
+const MAX_HISTORY = 10;
+
+// Simplified navigation using IPC events instead of loadURL
+// This prevents ERR_FAILED errors when navigating from heavy pages
 ipcMain.on("go-to", (_e, mode) => {
-    if (!_windows.main || _windows.main.isDestroyed()) return;
+    if (!_windows.main || _windows.main.isDestroyed()) {
+        log.warn("Cannot navigate: main window not available");
+        return;
+    }
     const wc = _windows.main.webContents;
-    if (wc.isDestroyed()) return;
-
-    const routes = {
-        G: "route=app",
-        P: "route=robotics",
-        splash: "route=splash",
-    };
-    const search = routes[mode];
-    if (!search) return;
-
-    const url = makeFullUrl("index.html", search);
-    const current = wc.getURL();
-
-    log.info(`Navigating to ${mode}: ${url}`);
-    if (current === url) {
-        wc.reload();
+    if (wc.isDestroyed()) {
+        log.warn("Cannot navigate: webContents destroyed");
         return;
     }
 
-    const loadPromise = wc.loadURL(url);
-    const timeout = setTimeout(() => {
-        log.warn(`Navigation timeout (${mode}) → reload`);
-        if (!wc.isDestroyed()) wc.reload();
-    }, 5000);
+    const routes = {
+        G: "app",
+        P: "robotics",
+        splash: "splash",
+        app: "app",
+        robotics: "robotics",
+    };
+    const targetRoute = routes[mode] || mode;
+    
+    log.info(`Navigation to ${mode} (${targetRoute})`);
+    
+    // Get current route from URL
+    try {
+        const current = wc.getURL();
+        const currentRoute = new URLSearchParams(new URL(current).search).get("route");
+        
+        // Store current route in history before navigating
+        if (currentRoute && currentRoute !== targetRoute) {
+            navigationHistory.push(currentRoute);
+            if (navigationHistory.length > MAX_HISTORY) {
+                navigationHistory.shift();
+            }
+            log.info(`Added ${currentRoute} to navigation history`);
+        }
+    } catch (e) {
+        log.warn(`Could not parse current URL: ${e.message}`);
+    }
 
-    loadPromise
-        .then(() => {
-            clearTimeout(timeout);
-            log.info(`Navigated to ${mode}`);
-        })
-        .catch((err) => {
-            clearTimeout(timeout);
-            log.error(`Navigation failed: ${err.message}`);
-            setTimeout(() => !wc.isDestroyed() && wc.reload(), 500);
-        });
+    // Use IPC to notify renderer to switch components (no page reload!)
+    wc.send("navigate-to", mode);
+    
+    log.info(`Sent navigate-to event: ${mode}`);
+});
+
+// Add IPC handler for going back in navigation history
+ipcMain.on("go-back", () => {
+    if (!_windows.main || _windows.main.isDestroyed()) return;
+    
+    if (navigationHistory.length > 0) {
+        const previousRoute = navigationHistory.pop();
+        log.info(`Going back to: ${previousRoute}`);
+        ipcMain.emit("go-to", {}, previousRoute);
+    } else {
+        log.info("No navigation history, going to splash");
+        ipcMain.emit("go-to", {}, "splash");
+    }
+});
+
+// Listen for confirmation that route changed successfully
+ipcMain.on("route-changed", (event, route) => {
+    log.info(`Route changed successfully to: ${route}`);
+});
+
+// Add IPC handler to clear navigation history
+ipcMain.on("clear-navigation-history", () => {
+    navigationHistory.length = 0;
+    log.info("Navigation history cleared");
 });
 
 ipcMain.on("open-privacy-policy-window", () => {
