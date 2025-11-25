@@ -809,11 +809,11 @@ Blocks.defaultOptions = {
         startScale: BLOCKS_DEFAULT_SCALE,
     },
     trashcan: true,
-    grid: {
-        spacing: 40,
-        length: 2,
-        colour: "#ddd",
-    },
+    // grid: {
+    //     spacing: 40,
+    //     length: 2,
+    //     colour: "#ddd",
+    // },
     comments: true,
     collapse: false,
     sounds: true,

@@ -171,9 +171,14 @@ function AppRouter() {
             return React.createElement('div', {
                 key: route,
                 style: {
+                    position: isActive ? 'relative' : 'absolute',
+                    top: 0,
+                    left: 0,
                     width: '100%',
                     height: '100%',
-                    display: isActive ? 'block' : 'none',
+                    visibility: isActive ? 'visible' : 'hidden',
+                    pointerEvents: isActive ? 'auto' : 'none',
+                    zIndex: isActive ? 1 : 0,
                 }
             }, Component);
         })

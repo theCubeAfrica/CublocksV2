@@ -164,7 +164,7 @@ const RoboticsElement = () => {
                 zoom: {
                     controls: true,
                     wheel: true,
-                    startScale: 0.675,
+                    startScale: 1,
                     maxScale: 4,
                     minScale: 0.25,
                     scaleSpeed: 1.1,
@@ -173,11 +173,11 @@ const RoboticsElement = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
-                grid: {
-                    spacing: 40,
-                    length: 2,
-                    colour: "#ddd",
-                },
+                // grid: {
+                //     spacing: 40,
+                //     length: 2,
+                //     colour: "#ddd",
+                // },
                 renderer: "liah",
             });
             window.workspaceRef = workspaceRef.current;
