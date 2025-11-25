@@ -48,9 +48,10 @@ const runBuilder = (wrapperConfig, target) => {
         target.name.includes("appx") || !wrapperConfig.doSign;
     const env = shouldStripCSC ? stripCSC(process.env) : process.env;
 
-    // Only require signing in dist mode
+    // Only require signing in dist mode for Windows NSIS builds
     if (
         wrapperConfig.doSign &&
+        target.platform === "win32" &&
         target.name.includes("nsis") &&
         !(env.CSC_LINK || env.WIN_CSC_LINK)
     ) {
@@ -60,16 +61,25 @@ const runBuilder = (wrapperConfig, target) => {
     // Warn if building unsigned NSIS in dev mode
     if (
         !wrapperConfig.doSign &&
+        target.platform === "win32" &&
         target.name.includes("nsis") &&
         !(env.CSC_LINK || env.WIN_CSC_LINK)
     ) {
         console.log("⚠️  Building unsigned NSIS installer (dev/mvp mode)");
     }
 
-    let args = [getPlatformFlag(), target.name];
+    // Build platform flag based on target platform (not process platform for cross-compilation)
+    const platformFlag =
+        target.platform === "win32"
+            ? "--windows"
+            : target.platform === "darwin"
+            ? "--macos"
+            : "--linux";
+
+    let args = [platformFlag, target.name];
 
     // Windows: Force x64
-    if (process.platform === "win32") {
+    if (target.platform === "win32") {
         args.push("--x64");
     }
 
@@ -114,11 +124,35 @@ const runBuilder = (wrapperConfig, target) => {
 };
 
 /**
- * Define targets – Windows: only nsis:x64
+ * Define targets – Windows: only nsis:x64 unless cross-compiling
  */
 const calculateTargets = (wrapperConfig) => {
     const targets = [];
 
+    // Check if --linux, --windows, or --macos flag was passed for cross-compilation
+    const hasLinuxFlag = wrapperConfig.builderArgs.includes("--linux");
+    const hasWindowsFlag = wrapperConfig.builderArgs.includes("--windows");
+    const hasMacFlag = wrapperConfig.builderArgs.includes("--macos");
+
+    // If platform flag specified, use that instead of process.platform
+    if (hasLinuxFlag) {
+        targets.push({ name: "appimage", platform: "linux" });
+        targets.push({ name: "deb", platform: "linux" });
+        targets.push({ name: "rpm", platform: "linux" });
+        return targets;
+    }
+
+    if (hasWindowsFlag && process.platform !== "win32") {
+        targets.push({ name: "nsis", platform: "win32" });
+        return targets;
+    }
+
+    if (hasMacFlag && process.platform !== "darwin") {
+        targets.push({ name: "dmg", platform: "darwin" });
+        return targets;
+    }
+
+    // Default: native platform
     switch (process.platform) {
         case "win32":
             targets.push({ name: "nsis", platform: "win32" }); // x64 forced in runBuilder
@@ -140,6 +174,8 @@ const calculateTargets = (wrapperConfig) => {
 
         case "linux":
             targets.push({ name: "appimage", platform: "linux" });
+            targets.push({ name: "deb", platform: "linux" });
+            targets.push({ name: "rpm", platform: "linux" });
             break;
 
         default:

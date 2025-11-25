@@ -5,6 +5,7 @@ html {
     padding: 0;
     height: 100%;
     width: 100%;
+    overflow: hidden;  /* hide all scrollbars */
     @import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
     font-family: "Montserrat", "Helvetica Neue", Helvetica, Arial, sans-serif;
     border-radius: 10px 10px 10px 10px;
@@ -16,7 +17,7 @@ html {
     width: 100vw; /* Full viewport width */
     /* display: flex;
     flex-direction: column; */
-    overflow: visible; /* FIXED: Changed from hidden to visible for block dragging */
+    overflow: hidden; /* Hide scrollbars on main container */
 }
 
 .splash {

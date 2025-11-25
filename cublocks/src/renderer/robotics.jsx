@@ -176,6 +176,45 @@ const Robotics = () => {
 
     useEffect(() => {
         if (blocklyDiv.current) {
+            // Patch Blockly to handle missing dropdown elements safely
+            if (Blockly.DropDownDiv && Blockly.DropDownDiv.hide) {
+                const originalHide = Blockly.DropDownDiv.hide;
+                Blockly.DropDownDiv.hide = function() {
+                    try {
+                        return originalHide.call(this);
+                    } catch (e) {
+                        // Silently ignore missing DIV errors during resize
+                        console.debug('DropDownDiv hide error (ignored):', e.message);
+                    }
+                };
+            }
+
+            // Patch context menu to handle undefined displayText
+            if (Blockly.ContextMenuRegistry) {
+                const originalGetOptions = Blockly.ContextMenuRegistry.registry.getContextMenuOptions;
+                Blockly.ContextMenuRegistry.registry.getContextMenuOptions = function(scope) {
+                    try {
+                        const options = originalGetOptions.call(this, scope);
+                        // Filter out options with undefined displayText
+                        return options.filter(opt => {
+                            if (typeof opt.displayText === 'function') {
+                                try {
+                                    const text = opt.displayText(scope);
+                                    return text !== undefined && text !== null;
+                                } catch (e) {
+                                    console.debug('Context menu displayText error (filtered):', e.message);
+                                    return false;
+                                }
+                            }
+                            return opt.displayText !== undefined && opt.displayText !== null;
+                        });
+                    } catch (e) {
+                        console.warn('Context menu error:', e);
+                        return [];
+                    }
+                };
+            }
+
             workspaceRef.current = Blockly.inject(blocklyDiv.current, {
                 toolbox,
                 media: "./media",
