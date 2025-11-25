@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
-
 import Controls from "./components/Controls";
 import Toast from "./components/Toast";
 import * as Blockly from "blockly";
@@ -15,14 +14,8 @@ import "./blocks/modules";
 import "./blocks/sensors";
 import "./blocks/actuators";
 import "./blocks/communication";
-
 import { forBlock } from "./generators/python";
 import { pythonGenerator } from "blockly/python";
-import { showPrompt } from "./components/PromptModal";
-import {
-    save as saveToLocalStorage,
-    load as loadFromLocalStorage,
-} from "./serialization/serialization";
 
 Blockly.common.defineBlocks(blocks);
 Blockly.common.defineBlocks(foreverblock);
@@ -30,22 +23,21 @@ Object.assign(pythonGenerator.forBlock, forBlock);
 
 const RoboticsElement = () => {
     const blocklyDiv = useRef(null);
-    const terminalDiv = useRef(null);
-
     const workspaceRef = useRef(null);
     const fileInputRef = useRef(null);
 
     const [view, setView] = useState("blockly");
-    const [projectName, setProjectName] = useState("");
-    const [isDirty, setIsDirty] = useState(false);
-    const [lastSavedFileName, setLastSavedFileName] = useState("");
+
+    // Default project name: "Cublocks Project"
+    const [projectName, setProjectName] = useState("Cublocks Project");
+
     const [toastMessage, setToastMessage] = useState("");
     const [code, setCode] = useState("");
     const [editorTheme, setEditorTheme] = useState(
         () => localStorage.getItem("robotics.editorTheme") || "monokai"
     );
-    const [fontSize, setFontSize] = useState(() =>
-        Number(localStorage.getItem("robotics.fontSize"))
+    const [fontSize, setFontSize] = useState(
+        () => Number(localStorage.getItem("robotics.fontSize")) || 14
     );
 
     const showToast = (msg) => {
@@ -62,55 +54,46 @@ const RoboticsElement = () => {
         }
     };
 
-    const saveToFile = (fileName) => {
-        if (!workspaceRef.current) return;
-        const data = Blockly.serialization.workspaces.save(
-            workspaceRef.current
-        );
-        const blob = new Blob([JSON.stringify(data, null, 2)], {
-            type: "application/json",
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        URL.revokeObjectURL(url);
-        setIsDirty(false);
-        showToast(`Project saved as "${fileName}"`);
-    };
-
-    const handleSave = () => {
-        if (!lastSavedFileName) return handleSaveAs();
-        saveToFile(lastSavedFileName);
-    };
-
+    /** --- SAVE AS (.mitz) --- **/
     const handleSaveAs = async () => {
         try {
-            let name = projectName.trim();
-            if (!name) {
-                name = await showPrompt(
-                    "Enter project name to save as:",
-                    "untitled"
-                );
-            }
-            if (!name) {
-                showToast("Save cancelled");
-                return;
-            }
+            if (!workspaceRef.current) return;
 
-            const fileName = name.toLowerCase().endsWith(".json")
-                ? name
-                : `${name}.json`;
-            setProjectName(name);
-            setLastSavedFileName(fileName);
-            saveToFile(fileName);
-        } catch (error) {
-            console.error("Save As failed:", error);
+            // Use existing projectName if set, otherwise "Cublocks Project"
+            const baseName =
+                projectName && projectName.trim()
+                    ? projectName.trim()
+                    : "Cublocks Project";
+
+            // Normalize to .mitz (strip .json/.mitz if user had them before)
+            const cleanBase = baseName.replace(/\.(json|mitz)$/i, "");
+            const fileName = `${cleanBase}.mitz`;
+
+            const data = Blockly.serialization.workspaces.save(
+                workspaceRef.current
+            );
+            const blob = new Blob([JSON.stringify(data, null, 2)], {
+                type: "application/x-mitz+json",
+            });
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = fileName;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            // Remember this name for the next Save As
+            setProjectName(cleanBase);
+            // Intentionally not showing toast here to avoid timing issues
+            // showToast(`Project saved as "${fileName}"`);
+        } catch (err) {
+            console.error("Save As error:", err);
             showToast("An error occurred while saving.");
         }
     };
 
+    /** --- OPEN (.mitz) --- **/
     const handleLoadClick = () => {
         if (fileInputRef.current) fileInputRef.current.click();
     };
@@ -118,6 +101,14 @@ const RoboticsElement = () => {
     const handleFileChange = (event) => {
         const file = event.target.files[0];
         if (!file) return;
+
+        const ext = file.name.split(".").pop().toLowerCase();
+        if (ext !== "mitz") {
+            alert("Please select a .mitz project file.");
+            event.target.value = "";
+            return;
+        }
+
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
@@ -129,18 +120,18 @@ const RoboticsElement = () => {
                         true
                     );
                     updateCodeFromBlockly();
-                    setProjectName(file.name.replace(/\.json$/i, ""));
-                    setLastSavedFileName(file.name);
-                    setIsDirty(false);
+                    const base = file.name.replace(/\.mitz$/i, "");
+                    setProjectName(base);
                     showToast(`Loaded project "${file.name}"`);
                 }
-            } catch {
-                alert("Invalid JSON file.");
+            } catch (error) {
+                alert("Invalid .mitz project file (invalid JSON).");
             }
         };
         reader.readAsText(file);
     };
 
+    /** --- THEME SETTINGS --- **/
     const handleThemeChange = (theme) => {
         setEditorTheme(theme);
         localStorage.setItem("robotics.editorTheme", theme);
@@ -151,6 +142,7 @@ const RoboticsElement = () => {
         localStorage.setItem("robotics.fontSize", size);
     };
 
+    /** --- INIT BLOCKLY --- **/
     useEffect(() => {
         if (blocklyDiv.current) {
             workspaceRef.current = Blockly.inject(blocklyDiv.current, {
@@ -164,7 +156,11 @@ const RoboticsElement = () => {
                 zoom: {
                     controls: true,
                     wheel: true,
+<<<<<<< HEAD
                     startScale: 1,
+=======
+                    startScale: 0.7,
+>>>>>>> e9a80c3f8f8ec829ae39927db002cf02b30deb48
                     maxScale: 4,
                     minScale: 0.25,
                     scaleSpeed: 1.1,
@@ -173,27 +169,20 @@ const RoboticsElement = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
+<<<<<<< HEAD
                 // grid: {
                 //     spacing: 40,
                 //     length: 2,
                 //     colour: "#ddd",
                 // },
+=======
+>>>>>>> e9a80c3f8f8ec829ae39927db002cf02b30deb48
                 renderer: "liah",
             });
-            window.workspaceRef = workspaceRef.current;
-            window.updateCodeFromBlockly = updateCodeFromBlockly;
 
-            Blockly.dialog.setPrompt((msg, def, cb) =>
-                showPrompt(msg, def).then(cb)
-            );
-            loadFromLocalStorage(workspaceRef.current);
             updateCodeFromBlockly();
-            workspaceRef.current.addChangeListener((e) => {
-                if (!e.isUiEvent) {
-                    updateCodeFromBlockly();
-                    setIsDirty(true);
-                    saveToLocalStorage(workspaceRef.current);
-                }
+            workspaceRef.current.addChangeListener(() => {
+                updateCodeFromBlockly();
             });
         }
 
@@ -202,6 +191,7 @@ const RoboticsElement = () => {
         };
     }, []);
 
+    /** --- RESIZE FIX --- **/
     useEffect(() => {
         if (view === "blockly" && workspaceRef.current) {
             requestAnimationFrame(() => {
@@ -225,18 +215,14 @@ const RoboticsElement = () => {
                 <Controls
                     view={view}
                     setView={setView}
-                    projectName={projectName}
-                    setProjectName={setProjectName}
-                    handleSave={handleSave}
                     handleSaveAs={handleSaveAs}
                     handleLoadClick={handleLoadClick}
                     fileInputRef={fileInputRef}
                     handleFileChange={handleFileChange}
-                    isDirty={isDirty}
-                    lastSavedFileName={lastSavedFileName}
                     code={code}
                     showToast={showToast}
                 />
+
                 <div
                     style={{
                         flex: 1,
@@ -257,10 +243,10 @@ const RoboticsElement = () => {
                             fontSize={fontSize}
                             handleThemeChange={handleThemeChange}
                             handleFontSizeChange={handleFontSizeChange}
-                            setIsDirty={setIsDirty}
                         />
                     )}
                 </div>
+
                 <Toast message={toastMessage} />
             </div>
         </div>
