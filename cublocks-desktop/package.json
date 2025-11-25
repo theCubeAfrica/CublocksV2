@@ -32,7 +32,7 @@
     "dependencies": {
         "serialport": "^13.0.0",
         "source-map-support": "0.5.19",
-        "blockly": "file:../blockly-develop/dist",
+        "blockly": "file:../blockly/dist",
         "ace-builds": "^1.43.4",
         "react-ace": "^14.0.1"
     },
