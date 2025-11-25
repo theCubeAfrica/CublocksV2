@@ -572,7 +572,7 @@ export class ConstantProvider extends BaseConstantProvider {
           return this.HEXAGONAL!;
         }
         if (checks && checks.includes('Number')) {
-          return this.SQUARED!;
+          return this.ROUNDED!;
         }
         if (checks && checks.includes('String')) {
           return this.ROUNDED!;
