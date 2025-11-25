@@ -156,7 +156,11 @@ const RoboticsElement = () => {
                 zoom: {
                     controls: true,
                     wheel: true,
+<<<<<<< HEAD
+                    startScale: 1,
+=======
                     startScale: 0.7,
+>>>>>>> e9a80c3f8f8ec829ae39927db002cf02b30deb48
                     maxScale: 4,
                     minScale: 0.25,
                     scaleSpeed: 1.1,
@@ -165,6 +169,14 @@ const RoboticsElement = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
+<<<<<<< HEAD
+                // grid: {
+                //     spacing: 40,
+                //     length: 2,
+                //     colour: "#ddd",
+                // },
+=======
+>>>>>>> e9a80c3f8f8ec829ae39927db002cf02b30deb48
                 renderer: "liah",
             });
 
