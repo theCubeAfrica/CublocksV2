@@ -122,7 +122,7 @@ const EditorToolbar = ({
         <label htmlFor="theme-select" style={styles.editorLabel}>
             Theme
         </label>
-        <select
+        {/* <select
             id="font-select"
             value={fontSize}
             onChange={(e) => handleFontSizeChange(Number(e.target.value))}
@@ -135,10 +135,10 @@ const EditorToolbar = ({
                 </option>
             ))}
             
-        </select>
-        <label htmlFor="font-select" style={styles.editorLabel}>
+        </select> */}
+        {/* <label htmlFor="font-select" style={styles.editorLabel}>
             Font
-        </label>
+        </label> */}
         { handleFontSizeChange(20)}
     </div>
 );

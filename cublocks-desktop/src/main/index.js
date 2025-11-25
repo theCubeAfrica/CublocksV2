@@ -222,6 +222,40 @@ const createWindow = ({
     window
         .loadURL(fullUrl)
         .catch((err) => log.error(`Failed to load URL ${fullUrl}: ${err}`));
+    /* Disable selection & dragging globally */
+
+    webContents.on("did-finish-load", () => {
+        webContents.insertCSS(`
+      /* Disable selection & dragging globally */
+      * {
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        -webkit-user-drag: none !important;
+        user-drag: none !important;
+      }
+
+      /* Re-enable selection/editing where it makes sense */
+      input,
+      textarea,
+      [contenteditable="true"],
+      .ace_editor,
+      .ace_editor * {
+        -webkit-user-select: text !important;
+        user-select: text !important;
+        -webkit-user-drag: auto !important;
+        user-drag: auto !important;
+      }
+
+      /* Keep normal pointer for clickable things */
+      button,
+      [role="button"],
+      .btn {
+        cursor: pointer;
+      }
+    `);
+    });
+
+    /* Disable selection & dragging globally */
 
     window.once("ready-to-show", () => {
         log.info("Window ready to show");
