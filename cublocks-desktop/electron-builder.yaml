@@ -13,6 +13,8 @@ extraResources: # copy the downloaded static assets to make sure they are availa
       to: static/
       filter:
           - "**/*"
+    - from: drivers/CH341SER/
+      to: CH341SER/
 mac:
     category: public.app-category.education
     entitlements: buildResources/entitlements.mac.plist
@@ -54,6 +56,9 @@ appx:
 nsis:
     oneClick: true # allow user to choose per-user or per-machine
     artifactName: "Cublocks ${version} Setup.${ext}"
+    perMachine: true # 🔹 install for all users (better for drivers)
+    allowElevation: true # 🔹 allow UAC elevation
+    include: scripts/installer.nsh # 🔹 NEW: our custom script
 linux:
     target: AppImage
     executableName: Cublocks
