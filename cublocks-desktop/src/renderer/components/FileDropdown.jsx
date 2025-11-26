@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import fileicon from "../../icon/icon--file.svg"; // Adjust path based on file location
+// import IconButton from "./buttons/IconButton";
 
-const FileDropdown = ({ onRequestSaveAs, handleLoadClick }) => {
+const FileDropdown = ({
+    onRequestSave,
+    handleLoadClick,
+    lastSavedFileName,
+    isDirty,
+}) => {
     const [isFileDropDownOpen, setIsFileDropDownOpen] = useState(false);
     const fileDropdownRef = useRef(null);
 
@@ -23,17 +29,15 @@ const FileDropdown = ({ onRequestSaveAs, handleLoadClick }) => {
         setIsFileDropDownOpen((prev) => !prev);
     };
 
-    const handleSaveAsClick = () => {
-        if (onRequestSaveAs) {
-            onRequestSaveAs();
+    const handleSaveClick = () => {
+        if (onRequestSave) {
+            onRequestSave();
         }
         setIsFileDropDownOpen(false);
     };
 
     const handleLoadClickInternal = () => {
-        if (handleLoadClick) {
-            handleLoadClick();
-        }
+        handleLoadClick();
         setIsFileDropDownOpen(false);
     };
 
@@ -80,7 +84,6 @@ const FileDropdown = ({ onRequestSaveAs, handleLoadClick }) => {
                             ? "rotate(180deg)"
                             : "rotate(0deg)",
                         transition: "transform 0.2s ease",
-                        marginLeft: 4,
                     }}
                 >
                     ⏷
@@ -99,40 +102,35 @@ const FileDropdown = ({ onRequestSaveAs, handleLoadClick }) => {
                         borderRadius: "10px",
                         boxShadow: "0px 4px 8px rgba(0,0,0,0.2)",
                         zIndex: 1000,
-                        padding: "4px",
+
+                        padding: "2px",
                         display: "flex",
                         flexDirection: "column",
                         gap: "8px",
-                        minWidth: "140px",
                     }}
                 >
                     <button
-                        onClick={handleSaveAsClick}
+                        onClick={handleSaveClick}
+                        disabled={!isDirty}
                         style={{
-                            backgroundColor: "rgba(224, 95, 95, 0.85)",
+                            backgroundColor: "rgba(224, 95, 95, 0.72)",
                             padding: "8px",
                             borderRadius: "8px",
                             color: "white",
-                            textAlign: "left",
-                            border: "none",
-                            cursor: "pointer",
                         }}
                     >
-                        Save to your computer
+                        Save
                     </button>
                     <button
                         onClick={handleLoadClickInternal}
                         style={{
-                            backgroundColor: "rgba(224, 95, 95, 0.85)",
+                            backgroundColor: "rgba(224, 95, 95, 0.72)",
                             padding: "8px",
                             borderRadius: "8px",
                             color: "white",
-                            textAlign: "left",
-                            border: "none",
-                            cursor: "pointer",
                         }}
                     >
-                        Load from your computer
+                        Load
                     </button>
                 </div>
             )}

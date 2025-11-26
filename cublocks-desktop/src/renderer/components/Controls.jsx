@@ -18,28 +18,55 @@ import wifiicon from "../../icon/icons8-wi-fi-off-96.png"; // Adjust path based 
 import connecticon from "../../icon/icons8-connect-96.png"; // Adjust path based on file location
 import disconnectedicon from "../../icon/icons8-disconnected-96.png"; // Adjust path based on file location
 
+
 const { ipcRenderer } = window.require("electron");
 
 const Controls = ({
-    handleSaveAs,
+    handleSave,
     handleLoadClick,
     fileInputRef,
     handleFileChange,
+    isDirty,
+    lastSavedFileName,
     code,
     showToast,
+    isConnected: isConnectedProp,
+    onConnectionChange,
+    lastPort: lastPortProp,
+    onLastPortChange,
     view,
     setView,
 }) => {
-    // Connection state is fully internal now
-    const [isConnected, setConnected] = useState(false);
-    const [lastPort, setLastPort] = useState(
-        localStorage.getItem("lastPort") ?? ""
+    const [internalConnected, setInternalConnected] = useState(
+        !!isConnectedProp
+    );
+    const [internalLastPort, setInternalLastPort] = useState(
+        lastPortProp ?? localStorage.getItem("lastPort") ?? ""
     );
 
+    const isConnected =
+        typeof isConnectedProp === "boolean"
+            ? isConnectedProp
+            : internalConnected;
+    const lastPort =
+        typeof lastPortProp === "string" ? lastPortProp : internalLastPort;
+
+    useEffect(() => {
+        if (typeof isConnectedProp === "boolean")
+            setInternalConnected(isConnectedProp);
+    }, [isConnectedProp]);
+    useEffect(() => {
+        if (typeof lastPortProp === "string") setInternalLastPort(lastPortProp);
+    }, [lastPortProp]);
+
+    const setConnected = (v) => {
+        if (onConnectionChange) onConnectionChange(v);
+        else setInternalConnected(v);
+    };
     const setLastPortSafe = (p) => {
-        const val = p || "";
-        setLastPort(val);
-        if (val) localStorage.setItem("lastPort", val);
+        if (onLastPortChange) onLastPortChange(p);
+        else setInternalLastPort(p || "");
+        if (p) localStorage.setItem("lastPort", p);
         else localStorage.removeItem("lastPort");
     };
 
@@ -122,7 +149,6 @@ const Controls = ({
     const handleChangeMode = useCallback(() => {
         ipcRenderer?.send("go-to", "splash");
     }, []);
-
     const handleLINKApp = useCallback(() => {
         ipcRenderer?.send("open-linkApp-window");
     }, []);
@@ -162,13 +188,13 @@ const Controls = ({
                     alt="Cublocks Icon"
                     style={{ width: 140, height: 30 }}
                 />
-
                 <Settings onClick={() => setView("settings")} />
-
-                {/* Updated: use Save As handler */}
                 <FileDropdown
-                    onRequestSaveAs={handleSaveAs}   // <-- update FileDropdown to use this prop
+                
+                    onRequestSave={handleSave}
                     handleLoadClick={handleLoadClick}
+                    lastSavedFileName={lastSavedFileName}
+                    isDirty={isDirty}
                 />
 
                 <button
@@ -210,8 +236,7 @@ const Controls = ({
                         style={{
                             width: 18,
                             height: 18,
-                            transition:
-                                "transform 0.3s ease, filter 0.3s ease",
+                            transition: "transform 0.3s ease, filter 0.3s ease",
                             filter: isConnected
                                 ? "hue-rotate(0deg)brightness(1.2)"
                                 : "hue-rotate(120deg)brightness(1.1)",
@@ -225,7 +250,6 @@ const Controls = ({
                         ? `Disconnect (${lastPort})`
                         : "Connect"}
                 </button>
-
                 <Tutorials
                     label="Tutorials"
                     onClick={() => setView("tutorials")}
@@ -241,13 +265,14 @@ const Controls = ({
                     style={{ display: "none" }}
                     onChange={handleFileChange}
                 />
-
                 <button
                     onClick={handleLINKApp}
                     style={{
                         marginLeft: "auto",
+                        
                         ...selectStyle,
-                        backgroundColor: "#574f9f",
+                        backgroundColor:"#574f9f",
+                        // justifyContent: "flex-end",
                         transition: "background-color 0.2s ease",
                     }}
                 >
@@ -266,7 +291,6 @@ const Controls = ({
                 </button>
                 <About label="About" onClick={() => setView("about")} />
             </div>
-
             <div
                 style={{
                     padding: "2px",
@@ -290,7 +314,6 @@ const Controls = ({
                     handleReset={handleReset}
                 />
             </div>
-
             <PromptModal />
             <SelectPromptModal />
         </>
