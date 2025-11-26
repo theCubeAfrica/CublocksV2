@@ -30,11 +30,12 @@
         "url": "git@github.com:theCubeAfrica/CublocksV2.git"
     },
     "dependencies": {
-        "serialport": "^13.0.0",
-        "source-map-support": "0.5.19",
-        "blockly": "file:../blockly/dist",
         "ace-builds": "^1.43.4",
-        "react-ace": "^14.0.1"
+        "blockly": "file:../blockly/dist",
+        "electron-updater": "^6.6.2",
+        "react-ace": "^14.0.1",
+        "serialport": "^13.0.0",
+        "source-map-support": "0.5.19"
     },
     "devDependencies": {
         "@babel/core": "7.28.5",
