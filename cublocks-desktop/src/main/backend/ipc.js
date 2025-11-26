@@ -439,6 +439,65 @@ module.exports = function registerIPCHandlers(
                         ),
                     ]);
                     console.log("Done removing");
+                    // 🔽🔽🔽 NEW SECTION — check if main.py exists and run it
+                    console.log("Checking if main.py exists...");
+                    const mainExists = await board.fs_exists("main.py");
+
+                    if (mainExists) {
+                        console.log("main.py found — executing...");
+
+                        await Promise.race([
+                            board.execfile("main.py", (data) => {
+                                cublocksWin.webContents.send("serial_output", {
+                                    data,
+                                });
+                            }),
+                            new Promise((_, reject) =>
+                                setTimeout(
+                                    () =>
+                                        reject(
+                                            new Error(
+                                                "Execute main.py timed out"
+                                            )
+                                        ),
+                                    OPERATION_TIMEOUT
+                                )
+                            ),
+                        ]);
+
+                        console.log("main.py execution finished ✅");
+                    } else {
+                        console.log("main.py not found — skipping execution");
+                    }
+                    // 🔼🔼🔼 END NEW SECTION
+
+                    // // 🔽🔽🔽 NEW: Check if main.py exists, then reset to run it
+                    // console.log("Checking if main.py exists...");
+                    // const mainExists = await board.fs_exists("main.py");
+
+                    // if (mainExists) {
+                    //     console.log("main.py found — soft resetting to run it...");
+
+                    //     await Promise.race([
+                    //         board.reset(), // Ctrl+C + Ctrl+D -> boot.py then main.py
+                    //         new Promise((_, reject) =>
+                    //             setTimeout(
+                    //                 () =>
+                    //                     reject(
+                    //                         new Error(
+                    //                             "Reset (run main.py) timed out"
+                    //                         )
+                    //                     ),
+                    //                 OPERATION_TIMEOUT
+                    //             )
+                    //         ),
+                    //     ]);
+
+                    //     console.log("Reset complete, main.py should now be running ✅");
+                    // } else {
+                    //     console.log("main.py not found — skipping reset/run");
+                    // }
+                    // // 🔼🔼🔼 END NEW SECTION
                     return { success: true };
                 } catch (err) {
                     console.error("Remove file error:", err.message);
