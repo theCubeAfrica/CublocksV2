@@ -2,7 +2,10 @@
     "name": "cublocks",
     "productName": "Cublocks",
     "description": "IDE for both Games & Animations Development as well as physical computing from 3+Age",
-    "author": "The CUBE Africa",
+    "author": {
+        "name": "The CUBE Africa",
+        "email": "info@thecubeafrica.com"
+    },
     "version": "0.0.1",
     "license": "AGPL-3.0-only",
     "main": "./dist/main/main.js",
