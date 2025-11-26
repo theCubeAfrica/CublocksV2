@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import BlocklyEditor from "./components/BlocklyEditor";
 import PythonEditor from "./components/PythonEditor";
-
 import Controls from "./components/Controls";
 import Toast from "./components/Toast";
 import * as Blockly from "blockly";
@@ -15,7 +14,6 @@ import "./blocks/modules";
 import "./blocks/sensors";
 import "./blocks/actuators";
 import "./blocks/communication";
-
 import { forBlock } from "./generators/python";
 import { pythonGenerator } from "blockly/python";
 
@@ -28,8 +26,6 @@ Object.assign(pythonGenerator.forBlock, forBlock);
 
 const RoboticsElement = () => {
     const blocklyDiv = useRef(null);
-    const terminalDiv = useRef(null);
-
     const workspaceRef = useRef(null);
     const fileInputRef = useRef(null);
 
@@ -45,8 +41,8 @@ const RoboticsElement = () => {
     const [editorTheme, setEditorTheme] = useState(
         () => localStorage.getItem("robotics.editorTheme") || "monokai"
     );
-    const [fontSize, setFontSize] = useState(() =>
-        Number(localStorage.getItem("robotics.fontSize"))
+    const [fontSize, setFontSize] = useState(
+        () => Number(localStorage.getItem("robotics.fontSize")) || 14
     );
 
     const showToast = (msg) => {
@@ -143,6 +139,7 @@ const RoboticsElement = () => {
         reader.readAsText(file);
     };
 
+    /** --- THEME SETTINGS --- **/
     const handleThemeChange = (theme) => {
         setEditorTheme(theme);
         localStorage.setItem("robotics.editorTheme", theme);
@@ -152,6 +149,7 @@ const RoboticsElement = () => {
         localStorage.setItem("robotics.fontSize", size);
     };
 
+    /** --- INIT BLOCKLY --- **/
     useEffect(() => {
         if (blocklyDiv.current) {
             workspaceRef.current = Blockly.inject(blocklyDiv.current, {
@@ -186,17 +184,9 @@ const RoboticsElement = () => {
                 });
             });
 
-            Blockly.dialog.setPrompt((msg, def, cb) =>
-                showPrompt(msg, def).then(cb)
-            );
-            loadFromLocalStorage(workspaceRef.current);
             updateCodeFromBlockly();
-            workspaceRef.current.addChangeListener((e) => {
-                if (!e.isUiEvent) {
-                    updateCodeFromBlockly();
-                    setIsDirty(true);
-                    saveToLocalStorage(workspaceRef.current);
-                }
+            workspaceRef.current.addChangeListener(() => {
+                updateCodeFromBlockly();
             });
         }
 
@@ -205,6 +195,7 @@ const RoboticsElement = () => {
         };
     }, []);
 
+    /** --- RESIZE FIX --- **/
     useEffect(() => {
         if (view === "blockly" && workspaceRef.current) {
             requestAnimationFrame(() => {
@@ -228,18 +219,14 @@ const RoboticsElement = () => {
                 <Controls
                     view={view}
                     setView={setView}
-                    projectName={projectName}
-                    setProjectName={setProjectName}
-                    handleSave={handleSave}
                     handleSaveAs={handleSaveAs}
                     handleLoadClick={handleLoadClick}
                     fileInputRef={fileInputRef}
                     handleFileChange={handleFileChange}
-                    isDirty={isDirty}
-                    lastSavedFileName={lastSavedFileName}
                     code={code}
                     showToast={showToast}
                 />
+
                 <div
                     style={{
                         flex: 1,
@@ -260,10 +247,10 @@ const RoboticsElement = () => {
                             fontSize={fontSize}
                             handleThemeChange={handleThemeChange}
                             handleFontSizeChange={handleFontSizeChange}
-                            setIsDirty={setIsDirty}
                         />
                     )}
                 </div>
+
                 <Toast message={toastMessage} />
             </div>
         </div>
