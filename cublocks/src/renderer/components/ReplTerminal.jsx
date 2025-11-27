@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import TerminalCommandHandler from "../utils/terminalCommands";
 
 function getIPC() {
     if (typeof window !== "undefined") {
@@ -34,6 +35,14 @@ const ReplTerminal = ({
     const [multiLineBuffer, setMultiLineBuffer] = useState([]);
     const [isMultiLine, setIsMultiLine] = useState(false);
     const ipc = getIPC();
+    
+    // Initialize command handler
+    const commandHandlerRef = useRef(null);
+    useEffect(() => {
+        if (ipc && defaultPortPath) {
+            commandHandlerRef.current = new TerminalCommandHandler(ipc, defaultPortPath);
+        }
+    }, [ipc, defaultPortPath]);
 
     // Keep latest isConnected value for status display
     const connectedRef = useRef(isConnected);
@@ -99,7 +108,7 @@ const ReplTerminal = ({
         }
     };
 
-    // Send command to serial_run
+    // Send command to serial_run or handle locally
     const sendCommand = async (command) => {
         if (!command.trim()) return; // Ignore empty command
         
@@ -109,10 +118,35 @@ const ReplTerminal = ({
         }
         setHistoryIndex(-1);
         
-        console.log("Sending command:", { command, port: defaultPortPath });
+        console.log("Processing command:", { command, port: defaultPortPath });
 
+        // Check if command should be handled locally
+        if (commandHandlerRef.current && commandHandlerRef.current.isLocalCommand(command)) {
+            try {
+                const result = await commandHandlerRef.current.executeLocal(command);
+                
+                if (result.clear) {
+                    // Clear screen command
+                    setOutput("$ ");
+                    setInputValue("");
+                    return;
+                }
+                
+                if (result.output) {
+                    setOutput((prev) => prev + result.output + "$ ");
+                }
+            } catch (error) {
+                setOutput((prev) => prev + `Error: ${error.message}\n$ `);
+            }
+            setInputValue("");
+            setMultiLineBuffer([]);
+            setIsMultiLine(false);
+            return;
+        }
+
+        // Send to MicroPython board
         if (!ipc) {
-            setOutput((prev) => prev + `[Error: No IPC available]\n `);
+            setOutput((prev) => prev + `[Error: No IPC available]\n$ `);
         } else {
             try {
                 const result = await ipc.invoke(
@@ -204,6 +238,29 @@ const ReplTerminal = ({
                     }).catch(err => {
                         console.error("Failed to copy:", err);
                     });
+                }
+            }
+            return;
+        }
+        
+        // Tab - Command completion
+        if (e.key === "Tab") {
+            e.preventDefault();
+            if (commandHandlerRef.current && inputValue.trim()) {
+                const completions = commandHandlerRef.current.getCompletions(inputValue.trim());
+                if (completions.length === 1) {
+                    // Single match - auto-complete
+                    const completed = completions[0];
+                    setInputValue(completed);
+                    const promptChar = isMultiLine ? "... " : "$ ";
+                    setOutput(prev => {
+                        const lines = prev.split('\n');
+                        lines[lines.length - 1] = promptChar + completed;
+                        return lines.join('\n');
+                    });
+                } else if (completions.length > 1) {
+                    // Multiple matches - show options
+                    setOutput(prev => prev + '\n' + completions.join('  ') + '\n$ ' + inputValue);
                 }
             }
             return;
@@ -553,11 +610,17 @@ const ReplTerminal = ({
     // Show connection status
     useEffect(() => {
         if (isConnected) {
-            // Clear terminal and show only connection message
-            setOutput(`Connected to ${defaultPortPath || "device"}\n$ `);
+            // Clear terminal and show connection message with welcome
+            setOutput(
+`Cublocks MicroPython Terminal v1.0
+Connected to ${defaultPortPath || "device"}
+
+Type 'help' for available commands.
+$ `
+            );
         } else {
             // Clear terminal on disconnect
-            setOutput("Disconnected\n$ ");
+            setOutput("Disconnected - Connect to a MicroPython board to start\n$ ");
         }
         if (terminalRef.current) {
             terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
@@ -608,7 +671,7 @@ const ReplTerminal = ({
                     )}
                 </span>
                 <span style={{ opacity: 0.6 }}>
-                    ↑↓: History | Ctrl+Shift+C: Copy | Ctrl+Shift+V: Paste | Ctrl+C: Interrupt | Ctrl+D: Reset | Ctrl+L: Clear
+                    Tab: Complete | ↑↓: History | Ctrl+Shift+C/V: Copy/Paste | Ctrl+C: Interrupt | Ctrl+D: Reset | Ctrl+L: Clear | help: Commands
                 </span>
             </div>
             
