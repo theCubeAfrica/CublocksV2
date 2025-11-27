@@ -32,7 +32,7 @@ mac:
     hardenedRuntime: true
     icon: buildResources/icons/mac/icon.icns
     provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
-    artifactName: "Cublocks ${version}.${ext}"
+    artifactName: "Cublocks-${version}.${ext}"
     target:
         - dmg
         - mas
@@ -59,7 +59,7 @@ appx:
     artifactName: "Cublocks-${version}-${arch}.${ext}"
 nsis:
     oneClick: true # allow user to choose per-user or per-machine
-    artifactName: "Cublocks ${version} Setup.${ext}"
+    artifactName: "Cublocks-${version}-Setup.${ext}"
     perMachine: true # 🔹 install for all users (better for drivers)
     allowElevation: true # 🔹 allow UAC elevation
     include: scripts/installer.nsh # 🔹 NEW: our custom script
