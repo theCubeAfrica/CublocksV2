@@ -1,159 +1,127 @@
-# scratch-desktop
+# Cublocks
 
-Scratch 3.0 as a standalone desktop application
+Visual programming IDE for children aged 3+ that combines Scratch-based game/animation development with physical computing (MicroPython for ESP32/microcontrollers).
+
+## Features
+
+- **Games & Animations**: Scratch-based visual programming for creating games and animations
+- **Physical Computing**: Blockly-based MicroPython programming for ESP32 and microcontrollers
+- **Project Files**: Save and load projects as `.cube` files
+- **Double-click Support**: Open `.cube` files directly by double-clicking them
+- **Serial Communication**: Connect to ESP32/Arduino boards via USB
+- **Cross-platform**: Available for Windows, macOS, and Linux
 
 ## Developer Instructions
 
-### Releasing a new version
+### Initial Setup
 
-## TODO: Update readme once scratch-desktop uses scratch-gui from an npm package
+This is a monorepo with multiple interdependent packages. Build order matters:
 
-Let's assume that you want to make a new release, version `3.999.0`, corresponding to `scratch-gui` version
-`0.1.0-prerelease.20yymmdd`.
+```bash
+# 1. Build scratch-editor first
+cd scratch-editor
+npm install
+npm run build
 
-1. Merge `scratch-gui`:
-   1. `cd scratch-gui`
-   2. `git pull --all --tags`
-   3. `git checkout scratch-desktop`
-   4. `git merge 0.1.0-prerelease.20yymmdd`
-   5. Resolve conflicts if necessary
-   6. `git tag scratch-desktop-v3.999.0`
-   7. `git push`
-   8. `git push --tags`
-2. Prep `scratch-desktop`:
-   1. `cd scratch-desktop`
-   2. `git pull --all --tags`
-   3. `git checkout develop`
-   4. `npm install --save-dev 'scratch-gui@github:scratchfoundation/scratch-gui#scratch-desktop-v3.999.0'`
-   5. `git add package.json package-lock.json`
-   6. Make sure the app works, the diffs look reasonable, etc.
-   7. `git commit -m "bump scratch-gui to scratch-desktop-v3.999.0"`
-   8. `npm version 3.999.0`
-   9. `git push`
-   10. `git push --tags`
-3. Wait for the CI build and collect the release from the build artifacts
-
-### A note about `scratch-gui`
-
-Eventually, the `scratch-desktop` branch of the Scratch GUI repository will be merged with that repository's main
-development line. For now, though, the `scratch-desktop` branch holds a few changes that are necessary for the Scratch
-app to function correctly but are not yet merged into the main development branch. If you only intend to build or work
-on the `scratch-desktop` repository then you can ignore this, but if you intend to work on `scratch-gui` as well, make
-sure you use the `scratch-desktop` branch there.
-
-Previously it was necessary to explicitly build `scratch-gui` before building `scratch-desktop`. This is no longer
-necessary and the related build scripts, such as `build-gui`, have been removed.
-
-### Prepare media library assets
-
-In the `scratch-desktop` directory, run `npm run fetch`. Re-run this any time you update `scratch-gui` or make any
-other changes which might affect the media libraries.
-
-### Run in development mode
-
-`npm start`
-
-### Make a packaged build
-
-`npm run dist`
-
-Node that on macOS this will require installing various certificates.
-
-#### Signing the NSIS installer (Windows, non-store)
-
-*This section is relevant only to members of the Scratch Team.*
-
-By default all Windows installers are unsigned. An APPX package for the Microsoft Store shouldn't be signed: it will
-be signed automatically as part of the store submission process. On the other hand, the non-Store NSIS installer
-should be signed.
-
-To generate a signed NSIS installer:
-
-1. Acquire our latest digital signing certificate and save it on your computer as a `p12` file.
-2. Set `WIN_CSC_LINK` to the path to your certificate file. For maximum compatibility I use forward slashes.
-   - CMD: `set WIN_CSC_LINK=C:/Users/You/Somewhere/Certificate.p12`
-   - PowerShell: `$env:WIN_CSC_LINK = "C:/Users/You/Somewhere/Certificate.p12"`
-3. Set `WIN_CSC_KEY_PASSWORD` to the password string associated with your P12 file.
-   - CMD: `set WIN_CSC_KEY_PASSWORD=superSecret`
-   - PowerShell: `$env:WIN_CSC_KEY_PASSWORD = "superSecret"`
-4. Build the NSIS installer only: building the APPX installer will fail if these environment variables are set.
-   - `npm run dist -- -w nsis`
-
-#### Workaround for code signing issue in macOS
-
-Sometimes the macOS build process will result in a build which crashes on startup. If this happens, check in `Console`
-for an entry similar to this:
-
-```text
-failed to parse entitlements for Scratch[12345]: OSUnserializeXML: syntax error near line 1
+# 2. Build cublocks (main app)
+cd ../cublocks
+npm install
+npm start
 ```
 
-This appears to be an issue with `codesign` itself. Rebooting your computer and trying to build again might help. Yes,
-really.
+### After Modifying scratch-editor Packages
 
-See this issue for more detail: <https://github.com/electron/electron-osx-sign/issues/218>
+```bash
+cd scratch-editor
+npm run build
 
-### Make a semi-packaged build
+cd ../cublocks
+npm install  # Re-links updated packages
+```
 
-This will simulate a packaged build without actually packaging it: instead the files will be copied to a subdirectory
-of `dist`.
+### Running in Development Mode
 
-`npm run dist:dir`
+```bash
+npm start
+```
+
+### Building for Production
+
+```bash
+# Full build with media assets
+npm run dist
+
+# Development build (faster, unsigned)
+npm run distDev
+
+# Minimal viable product build
+npm run mvp
+```
+
+### Build Outputs
+
+- **Windows**: `Cublocks-Setup.exe` in `dist/`
+- **macOS**: `Cublocks.dmg` in `dist/`
+- **Linux**: AppImage, `.deb`, and `.rpm` in `dist/`
+
+### Project File Format
+
+Robotics playground projects are saved as `.cube` files containing JSON-formatted Blockly workspace data. The application automatically:
+- Associates `.cube` files with Cublocks
+- Opens `.cube` files in the robotics playground when double-clicked
+- Navigates to the correct view and loads the project
 
 ### Debugging
 
-You can debug the renderer process by opening the Chromium development console. This should be the same keyboard
-shortcut as Chrome on your platform. This won't work on a packaged build.
+**Renderer Process**: Open Chromium DevTools (same keyboard shortcut as Chrome)
 
-You can debug the main process the same way as any Node.js process. I like to use Visual Studio Code with a
-configuration like this:
+**Main Process**: Use Visual Studio Code with this configuration:
 
 ```jsonc
-    "launch": {
-        "version": "0.2.0",
-        "configurations": [
-            {
-                "name": "Desktop",
-                "type": "node",
-                "request": "launch",
-                "cwd": "${workspaceFolder:scratch-desktop}",
-                "runtimeExecutable": "npm",
-                "autoAttachChildProcesses": true,
-                "runtimeArgs": ["start", "--"],
-                "protocol": "inspector",
-                "skipFiles": [
-                    // it seems like skipFiles only reliably works with 1 entry :(
-                    //"<node_internals>/**",
-                    "${workspaceFolder:scratch-desktop}/node_modules/electron/dist/resources/*.asar/**"
-                ],
-                "sourceMaps": true,
-                "timeout": 30000,
-                "outputCapture": "std"
-            }
-        ]
-    },
+{
+    "name": "Cublocks",
+    "type": "node",
+    "request": "launch",
+    "cwd": "${workspaceFolder}/cublocks",
+    "runtimeExecutable": "npm",
+    "autoAttachChildProcesses": true,
+    "runtimeArgs": ["start", "--"],
+    "protocol": "inspector",
+    "skipFiles": [
+        "${workspaceFolder}/cublocks/node_modules/electron/dist/resources/*.asar/**"
+    ],
+    "sourceMaps": true,
+    "timeout": 30000,
+    "outputCapture": "std"
+}
 ```
 
-### Resetting the Telemetry System
+### Common Issues
 
-This application includes a telemetry system which is only active if the user opts in. When testing this system, it's
-sometimes helpful to reset it by deleting the `telemetry.json` file.
+1. **Serial port access denied** (Linux):
+   ```bash
+   sudo usermod -a -G dialout $USER
+   # Log out and log back in
+   ```
 
-The location of this file depends on your operating system and whether or not you're running a packaged build. Running
-from `npm start` or equivalent is a non-packaged build.
+2. **Native module issues**: Run after Electron updates:
+   ```bash
+   npm run rebuild
+   ```
 
-In addition, macOS may store the file in one of two places depending on the OS version and a few other variables. If
-in doubt, I recommend removing both.
+3. **Outdated scratch-editor**: Rebuild after changes:
+   ```bash
+   cd scratch-editor && npm run build
+   cd ../cublocks && npm install
+   ```
 
-- Windows, packaged build: `%APPDATA%\Scratch\telemetry.json`
-- Windows, non-packaged: `%APPDATA%\Electron\telemetry.json`
-- macOS, packaged build: `~/Library/Application Support/Scratch/telemetry.json` or
-  `~/Library/Containers/edu.mit.scratch.scratch-desktop/Data/Library/Application Support/Scratch/telemetry.json`
-- macOS, non-packaged build: `~/Library/Application Support/Electron/telemetry.json` or
-  `~/Library/Containers/edu.mit.scratch.scratch-desktop/Data/Library/Application Support/Electron/telemetry.json`
+### Technology Stack
 
-Deleting this file will:
+- **Frontend**: React 16.14, Redux 3.7, Electron 25.9.8
+- **Blockly**: Custom fork with Python code generator
+- **Physical Computing**: SerialPort, esptool-js, MicroPython.js
+- **Build**: Webpack 5, electron-builder
 
-- Remove any pending telemetry packets
-- Reset the opt in/out state: the app should display the opt in/out modal on next launch
-- Remove the random client UUID: the app will generate a new one on next launch
+## License
+
+AGPL-3.0-only

@@ -33,9 +33,9 @@ const styles = {
         display: "flex",
         flexDirection: "row",
         border: "15px solid #dfdbd6ff",
-        borderRadius: "20px",
+        borderRadius: "20px ",
         margin: "12px",
-        height: "100%",
+        width: "100%",
         minWidth: "600px",
         overflow: "hidden",
     },
@@ -134,7 +134,7 @@ const EditorToolbar = ({
                     {size}
                 </option>
             ))}
-            
+
         </select>
         <label htmlFor="font-select" style={styles.editorLabel}>
             Font
@@ -158,7 +158,7 @@ const PythonEditor = ({
     const aceEditorRef = useRef(null);
     const resizerRef = useRef(null);
     const containerRef = useRef(null);
-    
+
     // Terminal height state (default 30% of container)
     const [terminalHeight, setTerminalHeight] = React.useState(300);
     const [isResizing, setIsResizing] = React.useState(false);
@@ -181,15 +181,15 @@ const PythonEditor = ({
     useEffect(() => {
         const handleMouseMove = (e) => {
             if (!isResizing || !containerRef.current) return;
-            
+
             const containerRect = containerRef.current.getBoundingClientRect();
             const newHeight = containerRect.bottom - e.clientY;
-            
+
             // Constrain terminal height between 100px and 80% of container
             const minHeight = 100;
             const maxHeight = containerRect.height * 0.8;
             const clampedHeight = Math.max(minHeight, Math.min(newHeight, maxHeight));
-            
+
             setTerminalHeight(clampedHeight);
         };
 
@@ -266,9 +266,12 @@ const PythonEditor = ({
                         if (!isResizing) e.currentTarget.style.backgroundColor = "#dfdbd6ff";
                     }}
                 />
-                <div style={{ height: `${terminalHeight}px`, overflow: "hidden" }}>
-                    <ReplTerminal 
-                        ref={terminalDiv} 
+                <div style={{
+                    height: `${terminalHeight}px`,
+                    overflow: "hidden"
+                }}>
+                    <ReplTerminal
+                        ref={terminalDiv}
                         height={terminalHeight}
                         isConnected={isConnected}
                         defaultPortPath={lastPort}

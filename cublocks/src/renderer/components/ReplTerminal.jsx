@@ -581,6 +581,8 @@ const ReplTerminal = ({
                 width: "100%",
                 overflow: "hidden",
                 backgroundColor: "#1E1E1E",
+                borderBottomLeftRadius: "20px",
+                borderBottomRightRadius: "20px",
             }}
         >
             {/* Terminal header with shortcuts info */}

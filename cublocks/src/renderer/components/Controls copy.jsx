@@ -250,7 +250,7 @@ const Controls = ({
                 <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".json"
+                    accept=".cube"
                     style={{ display: "none" }}
                     onChange={handleFileChange}
                 />

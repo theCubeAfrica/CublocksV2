@@ -269,7 +269,12 @@ const Robotics = () => {
                         ref={blocklyDiv}
                         visible={view === "blockly"}
                     />
-                    {view === "editor" && (
+                    <div style={{ 
+                        display: view === "editor" ? "flex" : "none",
+                        position: view === "editor" ? "relative" : "absolute",
+                        width: "100%",
+                        height: "100%"
+                    }}>
                         <PythonEditor
                             code={code}
                             setCode={setCode}
@@ -279,7 +284,7 @@ const Robotics = () => {
                             handleFontSizeChange={handleFontSizeChange}
                             setIsDirty={setIsDirty}
                         />
-                    )}
+                    </div>
                 </div>
                 <Toast message={toastMessage} />
             </div>
