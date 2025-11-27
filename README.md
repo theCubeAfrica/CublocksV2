@@ -2,6 +2,78 @@
 
 ## IDE for both Games & Animations Development as well as physical computing from 3+Age
 
+## Recent Changes (November 27, 2025)
+
+### PowerShell-Style Terminal Implementation
+**Branch**: `physicalComputing-Feature`  
+**Commit**: `754950e`
+
+#### Terminal UI Improvements
+1. **Changed Prompt**: Replaced `>>>` with `$` for cleaner PowerShell-style interface
+2. **Visual Theme**: Applied PowerShell blue background (`#012456`) with light text (`#F0F0F0`)
+3. **Fonts**: Using Cascadia Code/Consolas monospace fonts
+4. **Header/Status Bars**: Dark blue theme (`#1E3A5F`) with clean borders
+
+#### Terminal Features Added
+- **Command History Navigation**: ↑↓ arrows to cycle through previous commands
+- **Multi-line Input Support**: Lines ending with `:` or `\` enter multi-line mode with `... ` prompt
+- **Keyboard Shortcuts**:
+  - `Ctrl+Shift+C`: Copy selected text
+  - `Ctrl+Shift+V`: Paste from clipboard
+  - `Ctrl+L`: Clear screen
+  - `Ctrl+A`: Jump to beginning of line
+  - `Ctrl+E`: Jump to end of line
+  - `Ctrl+K`: Kill to end of line
+  - `Ctrl+U`: Kill to beginning of line
+  - `Ctrl+C`: Interrupt/cancel multi-line
+  - `Ctrl+D`: Soft reset
+
+#### Terminal Protection Features
+- **Prompt Protection**: Backspace/Delete keys cannot remove the `$` prompt
+- **Cursor Boundaries**: Arrow left key stops at prompt, cannot move before it
+- **Auto-restore**: Prompt automatically restored if accidentally deleted
+
+#### Output Filtering (Clean Display)
+Aggressive filtering removes all MicroPython REPL control sequences:
+- Removes all `>>>`, `>>`, `>` prompts
+- Filters MicroPython version banners (`MicroPython v1.26.0...`)
+- Removes "Type help() for more information" messages
+- Strips "OK" responses and raw REPL control messages
+- Filters date fragments (`2025-08-06`, `on`, `0-`)
+- Removes ESP32 module information
+- Cleans up excessive whitespace and newlines
+- Skips banner fragments (`ore information`, `ion.`, etc.)
+
+Result: Terminal shows only actual command output like Windows Terminal/PowerShell.
+
+#### Connection State Management
+- **Clear on Connect**: Terminal clears and shows "Connected to /dev/ttyUSB0"
+- **Clear on Disconnect**: Shows "Disconnected" message
+- **Status Display**: Green indicator (●) with port path in header
+- **Props Threading**: Connection state flows from Controls → robotics.jsx → PythonEditor → ReplTerminal
+
+#### Files Modified
+- `cublocks/src/renderer/components/ReplTerminal.jsx` - Complete terminal rewrite with all features
+- `cublocks/src/renderer/components/PythonEditor.jsx` - Props threading for connection state
+- `cublocks/src/renderer/robotics.jsx` - Connection state management
+- `cublocks/src/renderer/components/Controls.jsx` - Port and connection tracking
+- `cublocks/src/main/index.js` - Clipboard permission handling
+- `cublocks/src/renderer/hooks/useSerialActions.js` - Serial connection hooks
+- `cublocks/src/renderer/index.js` - Navigation routing
+- `cublocks/src/renderer/components/TabNavigation.jsx` - UI updates
+- `cublocks/src/renderer/components/buttons/About.jsx` - Minor updates
+- `cublocks/TERMINAL_INTEGRATION_CHANGELOG.md` - Detailed changelog (created)
+- `cublocks/src/renderer/components/XtermTerminal.jsx` - Alternative terminal component (created)
+
+#### Technical Implementation
+- **State Management**: Uses React hooks (useState, useEffect, useRef)
+- **IPC Communication**: Listens to `serial_data` events from main process
+- **Regex Filtering**: Multi-stage filtering pipeline for clean output
+- **Auto-scroll**: Terminal automatically scrolls to bottom on new output
+- **History Storage**: Command history stored in array with index tracking
+
+---
+
 ## inital project setting up after cloning
 
 - navigate to scratch-editor and run "npm install" then "npm run build"
