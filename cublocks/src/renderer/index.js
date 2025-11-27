@@ -28,6 +28,25 @@ window.addEventListener('unhandledrejection', (event) => {
     console.error('Unhandled promise rejection:', event.reason);
 });
 
+// Disable Ctrl+A (Select All) outside of input fields, textareas, and content-editable elements
+window.addEventListener('keydown', (event) => {
+    if (event.ctrlKey && event.key === 'a') {
+        const activeElement = document.activeElement;
+        const isEditable = 
+            activeElement.tagName === 'INPUT' ||
+            activeElement.tagName === 'TEXTAREA' ||
+            activeElement.isContentEditable ||
+            activeElement.classList.contains('ace_text-input') || // Ace Editor
+            activeElement.closest('.ace_editor') || // Inside Ace Editor
+            activeElement.closest('[contenteditable="true"]'); // Any contentEditable
+        
+        if (!isEditable) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }
+}, true); // Use capture phase to catch before other handlers
+
 ipcRenderer.on("ready-to-show", () => {
     document.activeElement.blur();
 });
@@ -141,11 +160,23 @@ function AppRouter() {
             
             const newRoute = routeMap[mode] || mode;
             
-            // Keep components mounted but hide inactive ones to preserve state (Scratch stage/WebGL)
-            setMountedRoutes(prev => new Set([...prev, newRoute]));
+            // PERFORMANCE FIX: Only mount current route + previous route (for back navigation)
+            // Unmount other routes to free GPU memory and stop background rendering
+            setMountedRoutes(prev => {
+                const newMounted = new Set([newRoute]);
+                // Keep previous route mounted if navigating from app/robotics (preserve state)
+                if (prev.has('app') || prev.has('robotics')) {
+                    prev.forEach(route => {
+                        if (route === 'app' || route === 'robotics') {
+                            newMounted.add(route);
+                        }
+                    });
+                }
+                return newMounted;
+            });
             setCurrentRoute(newRoute);
             
-            log.info(`Switched to route: ${newRoute} (keeping components mounted but hidden)`);
+            log.info(`Switched to route: ${newRoute} (selective mounting for GPU optimization)`);
             
             // Notify main process that navigation completed
             ipcRenderer.send("route-changed", newRoute);

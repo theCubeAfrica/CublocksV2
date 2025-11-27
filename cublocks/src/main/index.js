@@ -57,6 +57,14 @@ app.commandLine.appendSwitch('disable-gpu-shader-disk-cache'); // Reduce disk I/
 app.commandLine.appendSwitch('num-raster-threads', '2'); // Use 2 threads for better drag performance
 app.commandLine.appendSwitch('max-active-webgl-contexts', '2'); // Limit WebGL contexts (Scratch + Blockly)
 
+// Additional GPU memory optimizations
+app.commandLine.appendSwitch('disable-accelerated-video-decode'); // No GPU for video
+app.commandLine.appendSwitch('disable-accelerated-video-encode'); // No GPU for encoding
+app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames'); // Reduce GPU memory
+
+// Limit GPU rasterization area
+app.commandLine.appendSwitch('max-gum-fps', '30'); // Limit frame rate for getUserMedia
+
 // CRITICAL: Keep GPU acceleration for dragging/animations
 // DO NOT disable: accelerated-2d-canvas, gpu-compositing, GpuRasterization
 // These are needed for smooth block dragging
