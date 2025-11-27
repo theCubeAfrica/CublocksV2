@@ -3,7 +3,11 @@ directories:
     output: dist
 appId: com.thecubeafrica.cublocks
 productName: "Cublocks"
-publish: # empty provider list = don't publish
+
+publish:
+    - provider: generic
+      url: "https://updates.cublocks.thecubeafrica.com/"
+
 files:
     - dist/main/
     - dist/renderer/
