@@ -20,7 +20,7 @@ export default function useTextPrompt() {
         },
         onCancel: () => {
           setModalProps(null);
-          reject(new Error('User cancelled'));
+          resolve(null); // Resolve with null instead of rejecting to avoid unhandled rejection
         }
       });
     });
