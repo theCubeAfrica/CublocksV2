@@ -100,9 +100,9 @@ const Robotics = () => {
                 return;
             }
 
-            const fileName = name.toLowerCase().endsWith(".json")
+            const fileName = name.toLowerCase().endsWith(".cube")
                 ? name
-                : `${name}.json`;
+                : `${name}.cube`;
             setProjectName(name);
             setLastSavedFileName(fileName);
             saveToFile(fileName);
@@ -130,7 +130,7 @@ const Robotics = () => {
                         true
                     );
                     updateCodeFromBlockly();
-                    setProjectName(file.name.replace(/\.json$/i, ""));
+                    setProjectName(file.name.replace(/\.cube$/i, ""));
                     setLastSavedFileName(file.name);
                     setIsDirty(false);
                     showToast(`Loaded project "${file.name}"`);
@@ -191,6 +191,39 @@ const Robotics = () => {
                     saveToLocalStorage(workspaceRef.current);
                 }
             });
+
+            // Notify main process that robotics page is ready
+            const { ipcRenderer } = window.require("electron");
+            ipcRenderer.send('robotics-ready');
+
+            // Listen for .cube file loading from main process
+            const handleLoadCubeFile = (_event, { filePath, data }) => {
+                try {
+                    const json = JSON.parse(data);
+                    if (workspaceRef.current) {
+                        Blockly.serialization.workspaces.load(
+                            json,
+                            workspaceRef.current,
+                            true
+                        );
+                        updateCodeFromBlockly();
+                        setProjectName(filePath.split(/[\\/]/).pop().replace(/\.cube$/i, ""));
+                        setLastSavedFileName(filePath.split(/[\\/]/).pop());
+                        setIsDirty(false);
+                        showToast(`Loaded project "${filePath.split(/[\\/]/).pop()}"`);
+                    }
+                } catch (error) {
+                    console.error("Failed to load .cube file:", error);
+                    showToast("Failed to load project file");
+                }
+            };
+
+            ipcRenderer.on('load-cube-file', handleLoadCubeFile);
+
+            // Cleanup listener on unmount
+            return () => {
+                ipcRenderer.removeListener('load-cube-file', handleLoadCubeFile);
+            };
         }
 
         return () => {

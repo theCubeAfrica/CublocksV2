@@ -16,7 +16,7 @@ export default function useSelectPrompt() {
         },
         onCancel: () => {
           setModalProps(null);
-          reject();
+          resolve(null); // Resolve with null instead of rejecting to avoid unhandled rejection
         }
       });
     });

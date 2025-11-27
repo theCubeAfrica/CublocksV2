@@ -84,6 +84,15 @@ app.commandLine.appendSwitch(
 // Whether we're in development mode.
 const isDevelopment = process.env.NODE_ENV !== "production";
 
+// Single instance lock - prevent multiple instances of the app
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+    log.info('Another instance is already running. Exiting.');
+    app.quit();
+} else {
+    log.info('Single instance lock acquired');
+}
+
 // In development, disable loading user Chrome extensions to avoid external
 // extension runtime errors interfering with the app during debugging.
 if (isDevelopment) {
@@ -532,6 +541,13 @@ app.on("ready", () => {
     cublocksWin = _windows.main;
     registerIPCHandlers(cublocksWin, ipcMain, app, dialog);
 
+    // Check if a .cube file was passed as argument on startup
+    const cubeFileArg = process.argv.find(arg => arg.toLowerCase().endsWith('.cube'));
+    if (cubeFileArg) {
+        log.info('Startup with .cube file:', cubeFileArg);
+        pendingCubeFile = cubeFileArg;
+    }
+
     // USB Events
     const session = _windows.main.webContents.session;
     session.on("select-usb-device", (e, details, cb) => {
@@ -739,3 +755,84 @@ const initialProjectDataPromise = (async () => {
 })();
 
 ipcMain.handle("get-initial-project-data", () => initialProjectDataPromise);
+
+// === Handle opening .cube files ===
+// Global variable to store the file to be opened
+let pendingCubeFile = null;
+
+// Function to open a .cube file
+const openCubeFile = (filePath) => {
+    if (!filePath || !filePath.toLowerCase().endsWith('.cube')) {
+        log.warn('Not a .cube file:', filePath);
+        return;
+    }
+
+    log.info('Opening .cube file:', filePath);
+    
+    // If main window exists, navigate to robotics and load the file
+    if (_windows.main && !_windows.main.isDestroyed()) {
+        const wc = _windows.main.webContents;
+        if (!wc.isDestroyed()) {
+            // First navigate to robotics playground
+            const event = { sender: wc };
+            ipcMain.emit("go-to", event, "robotics");
+            
+            // Send the file data after a short delay to ensure robotics page is loaded
+            fs.readFile(filePath, 'utf8', (err, data) => {
+                if (err) {
+                    log.error('Failed to read .cube file:', err);
+                    dialog.showMessageBox(_windows.main, {
+                        type: "error",
+                        title: "Load Failed",
+                        message: `Could not load:\n${filePath}`,
+                        detail: err.message,
+                    });
+                    return;
+                }
+                
+                setTimeout(() => {
+                    if (wc && !wc.isDestroyed()) {
+                        wc.send('load-cube-file', { filePath, data });
+                    }
+                }, 500); // Wait for page to load
+            });
+        }
+    } else {
+        // Store for later when app starts
+        pendingCubeFile = filePath;
+    }
+};
+
+// Handle file opening on macOS (via Finder)
+app.on('open-file', (event, filePath) => {
+    event.preventDefault();
+    log.info('open-file event:', filePath);
+    openCubeFile(filePath);
+});
+
+// Handle file opening on Windows (via double-click or command line)
+// Check for .cube file in process.argv when app is already running
+app.on('second-instance', (event, commandLine, workingDirectory) => {
+    log.info('second-instance event:', commandLine);
+    
+    // Focus main window if it exists
+    if (_windows.main) {
+        if (_windows.main.isMinimized()) _windows.main.restore();
+        _windows.main.focus();
+    }
+    
+    // Check for .cube file in command line
+    const cubeFile = commandLine.find(arg => arg.toLowerCase().endsWith('.cube'));
+    if (cubeFile) {
+        openCubeFile(cubeFile);
+    }
+});
+
+// IPC handler for when robotics page is ready to receive the file
+ipcMain.on('robotics-ready', () => {
+    if (pendingCubeFile && _windows.main && !_windows.main.isDestroyed()) {
+        const filePath = pendingCubeFile;
+        pendingCubeFile = null;
+        openCubeFile(filePath);
+    }
+});
