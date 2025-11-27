@@ -64,6 +64,8 @@ const Robotics = () => {
     const [lastSavedFileName, setLastSavedFileName] = useState("");
     const [toastMessage, setToastMessage] = useState("");
     const [code, setCode] = useState("");
+    const [isConnected, setIsConnected] = useState(false);
+    const [lastPort, setLastPort] = useState("");
     const [editorTheme, setEditorTheme] = useState(
         () => localStorage.getItem("robotics.editorTheme") || "monokai"
     );
@@ -293,6 +295,10 @@ const Robotics = () => {
                     lastSavedFileName={lastSavedFileName}
                     code={code}
                     showToast={showToast}
+                    isConnected={isConnected}
+                    onConnectionChange={setIsConnected}
+                    lastPort={lastPort}
+                    onLastPortChange={setLastPort}
                 />
                 <div
                     style={{
@@ -316,6 +322,8 @@ const Robotics = () => {
                             handleThemeChange={handleThemeChange}
                             handleFontSizeChange={handleFontSizeChange}
                             setIsDirty={setIsDirty}
+                            isConnected={isConnected}
+                            lastPort={lastPort}
                         />
                     )}
                 </div>

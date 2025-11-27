@@ -139,7 +139,6 @@ const EditorToolbar = ({
         <label htmlFor="font-select" style={styles.editorLabel}>
             Font
         </label>
-        { handleFontSizeChange(20)}
     </div>
 );
 
@@ -152,17 +151,64 @@ const PythonEditor = ({
     handleThemeChange,
     handleFontSizeChange,
     setIsDirty,
+    isConnected = false,
+    lastPort = "",
 }) => {
     const terminalDiv = useRef(null);
     const aceEditorRef = useRef(null);
+    const resizerRef = useRef(null);
+    const containerRef = useRef(null);
+    
+    // Terminal height state (default 30% of container)
+    const [terminalHeight, setTerminalHeight] = React.useState(300);
+    const [isResizing, setIsResizing] = React.useState(false);
 
-    // Force AceEditor to resize on mount
+    // Force AceEditor to resize on mount and when terminal height changes
     useEffect(() => {
         if (aceEditorRef.current) {
             aceEditorRef.current.editor.resize();
             console.log("Ace editor resized on mount");
         }
-    }, []);
+    }, [terminalHeight]);
+
+    // Handle mouse down on resizer
+    const handleMouseDown = (e) => {
+        e.preventDefault();
+        setIsResizing(true);
+    };
+
+    // Handle mouse move during resize
+    useEffect(() => {
+        const handleMouseMove = (e) => {
+            if (!isResizing || !containerRef.current) return;
+            
+            const containerRect = containerRef.current.getBoundingClientRect();
+            const newHeight = containerRect.bottom - e.clientY;
+            
+            // Constrain terminal height between 100px and 80% of container
+            const minHeight = 100;
+            const maxHeight = containerRect.height * 0.8;
+            const clampedHeight = Math.max(minHeight, Math.min(newHeight, maxHeight));
+            
+            setTerminalHeight(clampedHeight);
+        };
+
+        const handleMouseUp = () => {
+            if (isResizing) {
+                setIsResizing(false);
+            }
+        };
+
+        if (isResizing) {
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+        }
+
+        return () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+        };
+    }, [isResizing]);
 
     return (
         <div style={styles.editorContainer}>
@@ -172,7 +218,7 @@ const PythonEditor = ({
                 handleThemeChange={handleThemeChange}
                 handleFontSizeChange={handleFontSizeChange}
             />
-            <div style={styles.editorContent}>
+            <div ref={containerRef} style={styles.editorContent}>
                 <AceEditor
                     mode="python"
                     theme={editorTheme}
@@ -192,12 +238,42 @@ const PythonEditor = ({
                         tabSize: 4,
                         useWorker: false,
                         showPrintMargin: false,
-                        enableBasicAutocompletion: true,
-                        enableLiveAutocompletion: true,
+                        enableBasicAutocompletion: false,
+                        enableLiveAutocompletion: false,
                     }}
-                    style={styles.aceEditor}
+                    style={{
+                        width: "100%",
+                        height: `calc(100% - ${terminalHeight}px)`,
+                        minHeight: "100px",
+                    }}
                 />
-                <ReplTerminal ref={terminalDiv} />
+                {/* Resizer bar */}
+                <div
+                    ref={resizerRef}
+                    onMouseDown={handleMouseDown}
+                    style={{
+                        height: "4px",
+                        backgroundColor: isResizing ? "#007acc" : "#dfdbd6ff",
+                        cursor: "ns-resize",
+                        transition: isResizing ? "none" : "background-color 0.2s",
+                        position: "relative",
+                        zIndex: 10,
+                    }}
+                    onMouseEnter={(e) => {
+                        if (!isResizing) e.currentTarget.style.backgroundColor = "#007acc";
+                    }}
+                    onMouseLeave={(e) => {
+                        if (!isResizing) e.currentTarget.style.backgroundColor = "#dfdbd6ff";
+                    }}
+                />
+                <div style={{ height: `${terminalHeight}px`, overflow: "hidden" }}>
+                    <ReplTerminal 
+                        ref={terminalDiv} 
+                        height={terminalHeight}
+                        isConnected={isConnected}
+                        defaultPortPath={lastPort}
+                    />
+                </div>
             </div>
         </div>
     );

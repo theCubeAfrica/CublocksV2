@@ -84,7 +84,11 @@ const TabNavigation = ({ view, setView }) => {
       aria-label="Coding view tabs"
       style={{ display: "flex", alignItems: "center" }}
     >
-      {tabs.map(renderTab)}
+      {tabs.map((tab) => (
+        <React.Fragment key={tab.key}>
+          {renderTab(tab)}
+        </React.Fragment>
+      ))}
     </div>
   );
 };

@@ -104,14 +104,38 @@ const Controls = ({
             showToast("No serial ports found. Please connect the board.");
             return;
         }
+        
+        // Auto-detect ESP32/Arduino boards
+        const esp32Keywords = ['CP210', 'CH340', 'FTDI', 'USB-SERIAL', 'USB SERIAL', 'Silicon Labs'];
+        const autoPort = ports.find(p => 
+            esp32Keywords.some(keyword => 
+                (p.manufacturer && p.manufacturer.toUpperCase().includes(keyword)) ||
+                (p.serialNumber && p.serialNumber.toUpperCase().includes(keyword)) ||
+                (p.pnpId && p.pnpId.toUpperCase().includes(keyword))
+            )
+        );
+        
+        // If ESP32/Arduino detected, connect automatically
+        if (autoPort) {
+            showToast(`Auto-detected ${autoPort.manufacturer || 'board'} on ${autoPort.path}`);
+            await connect(autoPort.path);
+            return;
+        }
+        
+        // Otherwise, let user select
         const selected = await selectPrompt({
             title: "Select a port to connect",
-            options: ports.map((p) => p.path),
+            options: ports.map((p) => `${p.path} ${p.manufacturer || ''}`).map(s => s.trim()),
         });
-        if (selected && ports.some((p) => p.path === selected)) {
-            await connect(selected);
+        if (selected) {
+            const portPath = selected.split(' ')[0]; // Extract port path
+            if (ports.some((p) => p.path === portPath)) {
+                await connect(portPath);
+            } else {
+                showToast("Port not found.");
+            }
         } else {
-            showToast("Port not found or cancelled.");
+            showToast("Connection cancelled.");
         }
     };
 

@@ -168,6 +168,13 @@ const handlePermissionRequest = async (
         log.warn("Permission request not from main frame, denying");
         return callback(false);
     }
+    
+    // Allow clipboard permissions without warning
+    if (permission === "clipboard-read" || permission === "clipboard-sanitized-write") {
+        log.info(`Granting clipboard permission: ${permission}`);
+        return callback(true);
+    }
+    
     if (permission !== "media") {
         log.warn(`Unsupported permission: ${permission}`);
         return callback(false);

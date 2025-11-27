@@ -166,7 +166,7 @@ const About = ({ label = "?", style = {} }) => {
             )}
 
             {/* ---- Inline CSS (kept for easy tweaking) ---- */}
-            <style jsx>{`
+            <style>{`
                 .dropdown-icon {
                     width: 18px;
                     height: 18px;

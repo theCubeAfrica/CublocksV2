@@ -26,8 +26,13 @@ const ReplTerminal = ({
     visible = true,
 }) => {
     const terminalRef = useRef(null);
-    const [output, setOutput] = useState(">>> ");
+    const [output, setOutput] = useState("$ ");
     const [inputValue, setInputValue] = useState("");
+    const [commandHistory, setCommandHistory] = useState([]);
+    const [historyIndex, setHistoryIndex] = useState(-1);
+    const [cursorPosition, setCursorPosition] = useState(0);
+    const [multiLineBuffer, setMultiLineBuffer] = useState([]);
+    const [isMultiLine, setIsMultiLine] = useState(false);
     const ipc = getIPC();
 
     // Keep latest isConnected value for status display
@@ -36,24 +41,78 @@ const ReplTerminal = ({
         connectedRef.current = isConnected;
     }, [isConnected]);
 
+    // Syntax highlighting helper
+    const highlightPython = (code) => {
+        // Basic Python syntax highlighting
+        const keywords = /\b(def|class|import|from|if|elif|else|for|while|return|yield|try|except|finally|with|as|pass|break|continue|and|or|not|in|is|None|True|False|lambda|async|await)\b/g;
+        const strings = /(["'])(?:(?=(\\?))\2.)*?\1/g;
+        const comments = /#.*/g;
+        const numbers = /\b\d+\.?\d*\b/g;
+        const builtins = /\b(print|len|range|list|dict|set|tuple|str|int|float|bool|type|open|input|enumerate|zip|map|filter|sorted|sum|min|max|abs|round|pow|help|dir)\b/g;
+        
+        return code
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(keywords, '<span style="color: #569CD6">$1</span>')
+            .replace(strings, '<span style="color: #CE9178">$&</span>')
+            .replace(comments, '<span style="color: #6A9955">$&</span>')
+            .replace(numbers, '<span style="color: #B5CEA8">$&</span>')
+            .replace(builtins, '<span style="color: #DCDCAA">$1</span>');
+    };
+
     // Handle input changes (local echo)
     const handleInputChange = (e) => {
         const newValue = e.target.value;
-        // Extract input after the last prompt
-        const promptIndex = newValue.lastIndexOf(">>> ");
-        const currentInput =
-            promptIndex !== -1 ? newValue.slice(promptIndex + 4) : newValue;
+        const promptChar = isMultiLine ? "... " : "$ ";
+        const promptLen = isMultiLine ? 4 : 2;
+        
+        // Find where the current line starts
+        const lines = newValue.split('\n');
+        const lastLine = lines[lines.length - 1];
+        
+        // Prevent deleting the prompt
+        if (!lastLine.startsWith(promptChar)) {
+            // Restore the prompt if it was deleted
+            lines[lines.length - 1] = promptChar + lastLine;
+            const restoredValue = lines.join('\n');
+            setOutput(restoredValue);
+            
+            // Move cursor after prompt
+            setTimeout(() => {
+                if (terminalRef.current) {
+                    const newPos = restoredValue.length - lastLine.length;
+                    terminalRef.current.setSelectionRange(newPos, newPos);
+                }
+            }, 0);
+            return;
+        }
+        
+        // Extract input after the prompt
+        const currentInput = lastLine.slice(promptLen);
         setInputValue(currentInput);
         setOutput(newValue);
+        
+        // Update cursor position
+        const textarea = terminalRef.current;
+        if (textarea) {
+            setCursorPosition(textarea.selectionStart);
+        }
     };
 
     // Send command to serial_run
     const sendCommand = async (command) => {
         if (!command.trim()) return; // Ignore empty command
+        
+        // Add to command history
+        if (command.trim()) {
+            setCommandHistory(prev => [...prev, command]);
+        }
+        setHistoryIndex(-1);
+        
         console.log("Sending command:", { command, port: defaultPortPath });
 
         if (!ipc) {
-            setOutput((prev) => prev + `[Error: No IPC available]\n>>> `);
+            setOutput((prev) => prev + `[Error: No IPC available]\n `);
         } else {
             try {
                 const result = await ipc.invoke(
@@ -66,7 +125,7 @@ const ReplTerminal = ({
                     setOutput(
                         (prev) =>
                             prev +
-                            `[Error: ${result.error}. Try reconnecting or checking the port.]\n>>> `
+                            `Error: ${result.error}\n$ `
                     );
                 }
             } catch (err) {
@@ -74,44 +133,299 @@ const ReplTerminal = ({
                 setOutput(
                     (prev) =>
                         prev +
-                        `[Error: ${err.message}. Try reconnecting or checking the port.]\n>>> `
+                        `Error: ${err.message}\n$ `
                 );
             }
         }
         setInputValue("");
+        setMultiLineBuffer([]);
+        setIsMultiLine(false);
     };
 
     // Handle key events
     const handleKeyDown = async (e) => {
+        // Prevent backspace/delete from deleting prompt
+        if (e.key === "Backspace" || e.key === "Delete") {
+            const textarea = terminalRef.current;
+            if (textarea) {
+                const cursorPos = textarea.selectionStart;
+                const lines = output.split('\n');
+                const lastLine = lines[lines.length - 1];
+                const promptChar = isMultiLine ? "... " : "$ ";
+                const promptLen = promptChar.length;
+                const lineStart = output.length - lastLine.length;
+                const promptEnd = lineStart + promptLen;
+                
+                // If cursor is at or before the prompt, prevent deletion
+                if (e.key === "Backspace" && cursorPos <= promptEnd) {
+                    e.preventDefault();
+                    return;
+                }
+                
+                // For Delete key, check if we're trying to delete the prompt
+                if (e.key === "Delete" && cursorPos < promptEnd) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+        }
+        
+        // Prevent arrow left from moving before prompt
+        if (e.key === "ArrowLeft") {
+            const textarea = terminalRef.current;
+            if (textarea) {
+                const cursorPos = textarea.selectionStart;
+                const lines = output.split('\n');
+                const lastLine = lines[lines.length - 1];
+                const promptChar = isMultiLine ? "... " : "$ ";
+                const promptLen = promptChar.length;
+                const lineStart = output.length - lastLine.length;
+                const promptEnd = lineStart + promptLen;
+                
+                if (cursorPos <= promptEnd) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+        }
+        
+        // Ctrl+Shift+C - Copy selection
+        if (e.ctrlKey && e.shiftKey && e.key === "C") {
+            e.preventDefault();
+            const textarea = terminalRef.current;
+            if (textarea) {
+                const selectedText = textarea.value.substring(
+                    textarea.selectionStart,
+                    textarea.selectionEnd
+                );
+                if (selectedText) {
+                    navigator.clipboard.writeText(selectedText).then(() => {
+                        console.log("Copied to clipboard:", selectedText);
+                    }).catch(err => {
+                        console.error("Failed to copy:", err);
+                    });
+                }
+            }
+            return;
+        }
+        
+        // Ctrl+Shift+V - Paste from clipboard
+        if (e.ctrlKey && e.shiftKey && e.key === "V") {
+            e.preventDefault();
+            navigator.clipboard.readText().then(text => {
+                if (text) {
+                    const textarea = terminalRef.current;
+                    if (textarea) {
+                        const start = textarea.selectionStart;
+                        const end = textarea.selectionEnd;
+                        const currentOutput = output;
+                        const newOutput = 
+                            currentOutput.substring(0, start) +
+                            text +
+                            currentOutput.substring(end);
+                        setOutput(newOutput);
+                        
+                        // Update input value
+                        const lines = newOutput.split('\n');
+                        const lastLine = lines[lines.length - 1];
+                        const promptLength = (isMultiLine ? "... " : "$ ").length;
+                        const newInput = lastLine.substring(promptLength);
+                        setInputValue(newInput);
+                        
+                        // Set cursor position after pasted text
+                        setTimeout(() => {
+                            const newPos = start + text.length;
+                            textarea.setSelectionRange(newPos, newPos);
+                        }, 0);
+                    }
+                }
+            }).catch(err => {
+                console.error("Failed to paste:", err);
+            });
+            return;
+        }
+        
+        // Command history navigation (Up/Down arrows)
+        if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (commandHistory.length > 0) {
+                const newIndex = historyIndex === -1 
+                    ? commandHistory.length - 1 
+                    : Math.max(0, historyIndex - 1);
+                setHistoryIndex(newIndex);
+                const command = commandHistory[newIndex];
+                setInputValue(command);
+                const promptChar = isMultiLine ? "... " : "$ ";
+                setOutput(prev => {
+                    const lines = prev.split('\n');
+                    lines[lines.length - 1] = promptChar + command;
+                    return lines.join('\n');
+                });
+            }
+            return;
+        }
+        
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (historyIndex !== -1) {
+                const newIndex = historyIndex + 1;
+                if (newIndex >= commandHistory.length) {
+                    setHistoryIndex(-1);
+                    setInputValue("");
+                    const promptChar = isMultiLine ? "... " : "$ ";
+                    setOutput(prev => {
+                        const lines = prev.split('\n');
+                        lines[lines.length - 1] = promptChar;
+                        return lines.join('\n');
+                    });
+                } else {
+                    setHistoryIndex(newIndex);
+                    const command = commandHistory[newIndex];
+                    setInputValue(command);
+                    const promptChar = isMultiLine ? "... " : "$ ";
+                    setOutput(prev => {
+                        const lines = prev.split('\n');
+                        lines[lines.length - 1] = promptChar + command;
+                        return lines.join('\n');
+                    });
+                }
+            }
+            return;
+        }
+        
+        // Ctrl+L - Clear screen
+        if (e.ctrlKey && e.key === "l") {
+            e.preventDefault();
+            setOutput("$ ");
+            setInputValue("");
+            setMultiLineBuffer([]);
+            setIsMultiLine(false);
+            return;
+        }
+        
+        // Ctrl+A - Move to beginning of line
+        if (e.ctrlKey && e.key === "a") {
+            e.preventDefault();
+            const textarea = terminalRef.current;
+            if (textarea) {
+                const lines = output.split('\n');
+                const lastLine = lines[lines.length - 1];
+                const promptLength = (isMultiLine ? "... " : "$ ").length;
+                const newPos = output.length - lastLine.length + promptLength;
+                textarea.setSelectionRange(newPos, newPos);
+            }
+            return;
+        }
+        
+        // Ctrl+E - Move to end of line
+        if (e.ctrlKey && e.key === "e") {
+            e.preventDefault();
+            const textarea = terminalRef.current;
+            if (textarea) {
+                textarea.setSelectionRange(output.length, output.length);
+            }
+            return;
+        }
+        
+        // Ctrl+K - Kill to end of line
+        if (e.ctrlKey && e.key === "k") {
+            e.preventDefault();
+            const textarea = terminalRef.current;
+            if (textarea) {
+                const pos = textarea.selectionStart;
+                const lines = output.split('\n');
+                const lastLine = lines[lines.length - 1];
+                const promptLength = (isMultiLine ? "... " : "$ ").length;
+                const lineStart = output.length - lastLine.length + promptLength;
+                
+                if (pos >= lineStart) {
+                    const newOutput = output.substring(0, pos);
+                    setOutput(newOutput);
+                    setInputValue(newOutput.substring(lineStart));
+                }
+            }
+            return;
+        }
+        
+        // Ctrl+U - Kill to beginning of line
+        if (e.ctrlKey && e.key === "u") {
+            e.preventDefault();
+            const promptChar = isMultiLine ? "... " : "$ ";
+            setOutput(prev => {
+                const lines = prev.split('\n');
+                lines[lines.length - 1] = promptChar;
+                return lines.join('\n');
+            });
+            setInputValue("");
+            return;
+        }
+        
         if (e.key === "Enter") {
             e.preventDefault();
             const command = inputValue.trim();
             setOutput((prev) => prev + "\n");
+            
+            // Check for multi-line input (ends with : or \)
+            if (command.endsWith(':') || command.endsWith('\\')) {
+                setIsMultiLine(true);
+                setMultiLineBuffer(prev => [...prev, inputValue]);
+                setOutput(prev => prev + "... ");
+                setInputValue("");
+                return;
+            }
+            
+            // If in multi-line mode and empty line, execute
+            if (isMultiLine && !command) {
+                const fullCommand = multiLineBuffer.join('\n');
+                await sendCommand(fullCommand);
+                setMultiLineBuffer([]);
+                setIsMultiLine(false);
+                return;
+            }
+            
+            // If in multi-line mode, add to buffer
+            if (isMultiLine) {
+                setMultiLineBuffer(prev => [...prev, inputValue]);
+                setOutput(prev => prev + "... ");
+                setInputValue("");
+                return;
+            }
+            
+            // Execute single line command
             if (command) {
                 await sendCommand(command);
             } else {
-                setOutput((prev) => prev + ">>> ");
+                setOutput((prev) => prev + "$ ");
             }
             setInputValue("");
         } else if (e.ctrlKey && e.key === "c") {
             e.preventDefault();
+            // Cancel multi-line input or interrupt
+            if (isMultiLine) {
+                setIsMultiLine(false);
+                setMultiLineBuffer([]);
+                setOutput((prev) => prev + "\n[Cancelled]\n$ ");
+                setInputValue("");
+                return;
+            }
+            
             if (ipc) {
                 ipc.invoke("serial_stop").then((result) => {
                     console.log("serial_stop result:", result);
                     if (result.success) {
-                        setOutput((prev) => prev + "\n[Interrupted]\n>>> ");
+                        setOutput((prev) => prev + "\n[Interrupted]\n$ ");
                     } else {
                         setOutput(
                             (prev) =>
                                 prev +
-                                `\n[Error: ${result.error}. Try reconnecting.]\n>>> `
+                                `\n[Error: ${result.error}]\n$ `
                         );
                     }
                 });
             } else {
                 setOutput(
                     (prev) =>
-                        prev + "\n[Error: No IPC available for stop]\n>>> "
+                        prev + "\n[Error: No IPC available]\n$ "
                 );
             }
             setInputValue("");
@@ -121,19 +435,19 @@ const ReplTerminal = ({
                 ipc.invoke("serial_reset").then((result) => {
                     console.log("serial_reset result:", result);
                     if (result.success) {
-                        setOutput((prev) => prev + "\n[Soft Reset]\n>>> ");
+                        setOutput((prev) => prev + "\n[Soft Reset]\n$ ");
                     } else {
                         setOutput(
                             (prev) =>
                                 prev +
-                                `\n[Error: ${result.error}. Try reconnecting.]\n>>> `
+                                `\n[Error: ${result.error}]\n$ `
                         );
                     }
                 });
             } else {
                 setOutput(
                     (prev) =>
-                        prev + "\n[Error: No IPC available for reset]\n>>> "
+                        prev + "\n[Error: No IPC available]\n$ "
                 );
             }
             setInputValue("");
@@ -145,14 +459,88 @@ const ReplTerminal = ({
         if (!ipc) return;
 
         const onSerial = (_e, payload) => {
-            const chunk = payload?.data ?? "";
-            if (chunk) {
-                setOutput((prev) => prev + chunk);
-                console.log("Received serial_data:", chunk);
-                if (terminalRef.current) {
-                    terminalRef.current.scrollTop =
-                        terminalRef.current.scrollHeight;
+            let chunk = payload?.data ?? "";
+            if (!chunk) return;
+            
+            const originalChunk = chunk;
+            
+            // Step 1: Normalize all line endings to \n
+            chunk = chunk.replace(/\r\n/g, '\n');
+            chunk = chunk.replace(/\r/g, '\n');
+            
+            // Step 2: Remove ENTIRE MicroPython banner - all variations and fragments
+            chunk = chunk.replace(/MicroPython v[\d\.\-\w]+/gi, '');
+            chunk = chunk.replace(/preview\.[\d\.\-\w]+/gi, '');
+            chunk = chunk.replace(/g[\da-f]+\.dirty/gi, '');
+            chunk = chunk.replace(/on \d{4}-\d{2}-\d{2}/gi, '');
+            chunk = chunk.replace(/\d{4}-\d{2}-\d{2};?/g, '');
+            chunk = chunk.replace(/\d+-\s*on/gi, ''); // Remove "0- on" fragments
+            chunk = chunk.replace(/Generic ESP32 module/gi, '');
+            chunk = chunk.replace(/with ESP32/gi, '');
+            chunk = chunk.replace(/Type "help\(\)" for more information\./gi, '');
+            chunk = chunk.replace(/Type "help\(\)" for m/gi, '');
+            chunk = chunk.replace(/ore information\./gi, '');
+            chunk = chunk.replace(/ore informat/gi, '');
+            chunk = chunk.replace(/ion\./gi, '');
+            
+            // Step 3: Remove raw REPL control sequences
+            chunk = chunk.replace(/raw REPL; CTRL-B to exit/gi, '');
+            chunk = chunk.replace(/OK\n?/g, '');
+            
+            // Step 4: Remove all >>> and > prompts (including standalone > lines)
+            chunk = chunk.replace(/^>>>[\s]*$/gm, '');
+            chunk = chunk.replace(/^>>[\s]*$/gm, '');
+            chunk = chunk.replace(/^>[\s]*$/gm, '');
+            chunk = chunk.replace(/\n>>>[\s]*\n/g, '\n');
+            chunk = chunk.replace(/\n>>[\s]*\n/g, '\n');
+            chunk = chunk.replace(/\n>[\s]*\n/g, '\n');
+            chunk = chunk.replace(/\n>[\s]*$/g, ''); // Remove trailing >
+            chunk = chunk.replace(/^>[\s]*/gm, ''); // Remove leading > from any line
+            
+            // Step 5: Clean up artifacts and fragments
+            chunk = chunk.replace(/^;[\s]*/gm, ''); // Remove standalone semicolons
+            chunk = chunk.replace(/^\s*\n/gm, '\n'); // Remove lines with only whitespace
+            
+            // Step 6: Clean up excessive whitespace and newlines
+            chunk = chunk.replace(/\n\n\n+/g, '\n');
+            chunk = chunk.replace(/^\n+/, ''); // Remove leading newlines
+            chunk = chunk.replace(/\n+$/, ''); // Remove trailing newlines
+            chunk = chunk.trim();
+            
+            if (!chunk) return;
+            
+            // Skip if only whitespace, control characters, or single char punctuation
+            if (/^[\s>;]+$/.test(chunk)) return;
+            if (chunk.length <= 2 && !/[a-zA-Z0-9]/.test(chunk)) return;
+            
+            // Skip if it's just banner fragments or single words
+            const bannerFragments = ['on', 'with', 'module', 'dirty', 'preview', 'ore', 'ion', '0-'];
+            if (bannerFragments.some(frag => chunk.toLowerCase().trim() === frag)) return;
+            
+            console.log("Raw:", originalChunk);
+            console.log("Filtered:", chunk);
+            
+            setOutput((prev) => {
+                // Don't add duplicates
+                if (prev.endsWith(chunk)) return prev;
+                
+                let newOutput = prev + chunk;
+                
+                // Add newline if chunk doesn't end with one
+                if (!chunk.endsWith('\n')) {
+                    newOutput += '\n';
                 }
+                
+                // Always add prompt after complete output
+                if (!newOutput.endsWith('$ ')) {
+                    newOutput += '$ ';
+                }
+                
+                return newOutput;
+            });
+            
+            if (terminalRef.current) {
+                terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
             }
         };
         ipc.on("serial_data", onSerial);
@@ -165,15 +553,11 @@ const ReplTerminal = ({
     // Show connection status
     useEffect(() => {
         if (isConnected) {
-            setOutput(
-                (prev) =>
-                    prev +
-                    `\n[connected to ${
-                        defaultPortPath || "unknown port"
-                    }]\n>>> `
-            );
+            // Clear terminal and show only connection message
+            setOutput(`Connected to ${defaultPortPath || "device"}\n$ `);
         } else {
-            setOutput((prev) => prev + `\n[disconnected]\n>>> `);
+            // Clear terminal on disconnect
+            setOutput("Disconnected\n$ ");
         }
         if (terminalRef.current) {
             terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
@@ -191,35 +575,96 @@ const ReplTerminal = ({
         <div
             style={{
                 flex: 1,
-
-                display: visible ? "block" : "none",
+                display: visible ? "flex" : "none",
+                flexDirection: "column",
                 height,
                 width: "100%",
                 overflow: "hidden",
+                backgroundColor: "#1E1E1E",
             }}
-            onClick={() => terminalRef.current?.focus()}
         >
-            <textarea
-                ref={terminalRef}
-                value={output}
-                onChange={handleInputChange}
-                onKeyDown={handleKeyDown}
+            {/* Terminal header with shortcuts info */}
+            <div
                 style={{
-                    height: "100%",
-                    width: "100%",
-                    backgroundColor: "#2B2B2B",
-                    color: "#ffffff",
+                    backgroundColor: "#2D2D30",
+                    color: "#CCCCCC",
+                    padding: "4px 10px",
+                    fontSize: 11,
                     fontFamily: "monospace",
-                    fontSize: 14,
-                    overflowY: "auto",
-                    whiteSpace: "pre",
-                    padding: 10,
-                    border: "none",
-                    outline: "none",
-                    resize: "none",
+                    borderBottom: "1px solid #3E3E42",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
                 }}
-                autoFocus
-            />
+            >
+                <span>
+                    MicroPython REPL
+                    {isConnected && (
+                        <span style={{ color: "#4EC9B0" }}>
+                            {" "}● {defaultPortPath}
+                        </span>
+                    )}
+                </span>
+                <span style={{ opacity: 0.6 }}>
+                    ↑↓: History | Ctrl+Shift+C: Copy | Ctrl+Shift+V: Paste | Ctrl+C: Interrupt | Ctrl+D: Reset | Ctrl+L: Clear
+                </span>
+            </div>
+            
+            <div
+                style={{
+                    flex: 1,
+                    overflow: "hidden",
+                    position: "relative",
+                }}
+                onClick={() => terminalRef.current?.focus()}
+            >
+                <textarea
+                    ref={terminalRef}
+                    value={output}
+                    onChange={handleInputChange}
+                    onKeyDown={handleKeyDown}
+                    spellCheck={false}
+                    style={{
+                        height: "100%",
+                        width: "100%",
+                        backgroundColor: "#012456",
+                        color: "#F0F0F0",
+                        fontFamily: "'Cascadia Code', 'Consolas', 'Monaco', monospace",
+                        fontSize: 14,
+                        lineHeight: "1.6",
+                        overflowY: "auto",
+                        overflowX: "auto",
+                        whiteSpace: "pre",
+                        padding: 10,
+                        border: "none",
+                        outline: "none",
+                        resize: "none",
+                        caretColor: "#FFFFFF",
+                    }}
+                    autoFocus
+                />
+            </div>
+            
+            {/* Status bar */}
+            <div
+                style={{
+                    backgroundColor: "#1E3A5F",
+                    color: "#CCCCCC",
+                    padding: "2px 10px",
+                    fontSize: 11,
+                    fontFamily: "monospace",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    borderTop: "1px solid #2C5282",
+                }}
+            >
+                <span>
+                    {isMultiLine ? "Multi-line mode" : "Ready"}
+                </span>
+                <span>
+                    History: {commandHistory.length}
+                </span>
+            </div>
         </div>
     );
 };

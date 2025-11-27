@@ -12,6 +12,22 @@ if (typeof window !== 'undefined' && typeof window.__REACT_DEVTOOLS_GLOBAL_HOOK_
     window.__REACT_DEVTOOLS_GLOBAL_HOOK__.inject = function() {};
 }
 
+// Global error handler for unhandled promise rejections
+window.addEventListener('unhandledrejection', (event) => {
+    // Suppress Expo/Scratch LinkWeb promise rejections (benign)
+    if (event.reason && typeof event.reason === 'object') {
+        const reasonStr = event.reason.toString();
+        if (reasonStr.includes('Share is not supported') || 
+            reasonStr.includes('Asset') ||
+            reasonStr.includes('Linking')) {
+            event.preventDefault();
+            console.debug('Suppressed benign promise rejection:', event.reason);
+            return;
+        }
+    }
+    console.error('Unhandled promise rejection:', event.reason);
+});
+
 ipcRenderer.on("ready-to-show", () => {
     document.activeElement.blur();
 });

@@ -43,19 +43,37 @@ const useSerialActions = (showToast, setConnected, setLastPortSafe) => {
                             showToast(result.message);
                         }
                     } else {
-                        showToast(`Error: ${result.error || "Unknown error"}`);
+                        // Enhanced error messages for Linux serial port issues
                         if (
                             result.error?.includes("Access denied") ||
-                            result.error?.includes("Port is busy")
+                            result.error?.includes("Permission denied") ||
+                            result.error?.includes("EACCES")
                         ) {
                             showToast(
-                                "Port is busy. Try unplugging/replugging ESP32 or restarting the app."
+                                "❌ Permission Denied!\n\n" +
+                                "Fix: Run these commands in terminal:\n" +
+                                "1. sudo usermod -a -G dialout $USER\n" +
+                                "2. Log out and log back in\n" +
+                                "3. Restart the app"
+                            );
+                            setConnected(false);
+                        } else if (
+                            result.error?.includes("Port is busy") ||
+                            result.error?.includes("EBUSY")
+                        ) {
+                            showToast(
+                                "Port is busy. Try:\n" +
+                                "1. Close other serial monitors\n" +
+                                "2. Unplug/replug the board\n" +
+                                "3. Restart the app"
                             );
                             setConnected(false);
                         } else if (result.error?.includes("timed out")) {
                             showToast(
                                 "Operation timed out. Check the board connection and try again."
                             );
+                        } else {
+                            showToast(`Error: ${result.error || "Unknown error"}`);
                         }
                     }
                     return result;
