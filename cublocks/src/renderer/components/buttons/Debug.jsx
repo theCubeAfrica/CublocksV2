@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { shell } from "electron";
 import IconButton from "./IconButton";
 import bugicon from "../../../../public/icons8-bug-64.png"; // Adjust path based on file location
 import messageicon from "../../../../public/message.png"; // Adjust path based on file location
@@ -95,10 +96,7 @@ const Debug = ({ label = "Debug", style = {}, buttonClick }) => {
                         alt="Feedback"
                         onClick={() => {
                             setOpen(false);
-                            window.open(
-                                "mailto:contact@mitzkits.co.tz",
-                                "_blank"
-                            );
+                            shell.openExternal("mailto:contact@mitzkits.co.tz");
                         }}
                         style={{
                             backgroundColor: "#007aff",
@@ -111,10 +109,7 @@ const Debug = ({ label = "Debug", style = {}, buttonClick }) => {
                         alt="GitHub"
                         onClick={() => {
                             setOpen(false);
-                            window.open(
-                                "https://github.com/theCubeAfrica/CublocksV2/issues",
-                                "_blank"
-                            );
+                            shell.openExternal("https://github.com/theCubeAfrica/CublocksV2/issues");
                         }}
                         style={{
                             backgroundColor: "#24292f", // GitHub dark background
