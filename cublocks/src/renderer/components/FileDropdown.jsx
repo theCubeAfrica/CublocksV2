@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { t, getCurrentLocale } from "../i18n/roboticsTranslations";
 
 const FileDropdown = ({
   onRequestSave,
@@ -7,7 +8,19 @@ const FileDropdown = ({
   isDirty,
 }) => {
   const [isFileDropDownOpen, setIsFileDropDownOpen] = useState(false);
+  const [locale, setLocale] = useState(getCurrentLocale());
   const fileDropdownRef = useRef(null);
+
+  const { ipcRenderer } = window.require("electron");
+
+  useEffect(() => {
+    const handleLocaleChange = (_event, localeCode) => {
+      console.log('FileDropdown: locale changed to', localeCode);
+      setLocale(localeCode);
+    };
+    ipcRenderer.on('locale-changed', handleLocaleChange);
+    return () => ipcRenderer.removeListener('locale-changed', handleLocaleChange);
+  }, []);
 
   const selectStyle = {
     borderRadius: "12px",
@@ -64,7 +77,7 @@ const FileDropdown = ({
       style={{ position: "relative", display: "inline-block" }}
     >
       <button onClick={toggleFileDropDown} style={selectStyle}>
-        File
+        {t('button.file', locale)}
         <span
           style={{
             display: "inline-block",
@@ -99,10 +112,10 @@ const FileDropdown = ({
             disabled={!isDirty}
             style={selectStyle}
           >
-            Save
+            {t('button.save', locale)}
           </button>
           <button onClick={handleLoadClickInternal} style={selectStyle}>
-            Load
+            {t('button.load', locale)}
           </button>
         </div>
       )}

@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import { t, getCurrentLocale } from "../i18n/roboticsTranslations";
 import playicon from "../../../public/icons8-play-button-48.png"; // Adjust path based on file location
 import stopicon from "../../../public/icons8-stop-button-48.png"; // Adjust path based on file location
 import uploadicon from "../../../public/icons8-upload-to-cloud-48.png"; // Adjust path based on file location
 import reseticon from "../../../public/icons8-reset-48.png"; // Adjust path based on file location
+
 const SerialControls = ({
     isConnected,
     lastPort,
@@ -16,6 +18,17 @@ const SerialControls = ({
     handleStop,
     handleReset,
 }) => {
+    const [locale, setLocale] = useState(getCurrentLocale());
+    const { ipcRenderer } = window.require("electron");
+
+    useEffect(() => {
+        const handleLocaleChange = (_event, localeCode) => {
+            console.log('SerialControls: locale changed to', localeCode);
+            setLocale(localeCode);
+        };
+        ipcRenderer.on('locale-changed', handleLocaleChange);
+        return () => ipcRenderer.removeListener('locale-changed', handleLocaleChange);
+    }, []);
     const selectStyle = {
         borderRadius: "12px",
         padding: "8px 12px",
@@ -57,7 +70,7 @@ const SerialControls = ({
                 }}
             >
                 <img src={playicon} alt="Run" style={{width: 18, height:18}} />
-                {isRunning ? "Running..." : "Run"}
+                {isRunning ? t('button.running', locale) : t('button.run', locale)}
             </button>
             
             <button
@@ -74,7 +87,7 @@ const SerialControls = ({
                 }}
             >
                 <img src={stopicon} alt="Stop" style={{width: 18, height:18}} />
-                {isStopping ? "Stopping..." : "Stop"}
+                {isStopping ? t('button.stopping', locale) : t('button.stop', locale)}
             </button>
             <button
                 onClick={handleUpload}
@@ -90,7 +103,7 @@ const SerialControls = ({
                 }}
             >
                 <img src={uploadicon} alt="Upload" style={{width: 18, height:18}} />
-                {isUploading ? "Uploading..." : "Upload"}
+                {isUploading ? t('button.uploading', locale) : t('button.upload', locale)}
             </button>
             <button
                 onClick={handleReset}
@@ -106,7 +119,7 @@ const SerialControls = ({
                 }}
             >
                 <img src={reseticon} alt="Stop" style={{width: 18, height:18}} />
-                {isResetting ? "Resetting..." : "Reset"}
+                {isResetting ? t('button.resetting', locale) : t('button.reset', locale)}
             </button>
         </div>
     );

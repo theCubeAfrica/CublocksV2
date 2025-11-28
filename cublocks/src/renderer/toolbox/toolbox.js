@@ -12,43 +12,48 @@ your toolbox from scratch, or carefully choosing whether you need each block
 listed here.
 */
 
-export const toolbox = {
-    kind: "categoryToolbox",
-    contents: [
-        {
-            kind: "category",
-            name: "Esp32",
-            cssConfig: {
-                container: "my-custom-container",
-                row: "my-custom-row",
-                icon: "esp32-icon",
-                label: "Font-color",
+import { t, getCurrentLocale } from "../i18n/roboticsTranslations";
+
+export const getToolbox = (locale) => {
+    const currentLocale = locale || getCurrentLocale();
+    
+    return {
+        kind: "categoryToolbox",
+        contents: [
+            {
+                kind: "category",
+                name: t('category.esp32', currentLocale),
+                cssConfig: {
+                    container: "my-custom-container",
+                    row: "my-custom-row",
+                    icon: "esp32-icon",
+                    label: "Font-color",
+                },
+                contents: [
+                  { kind: "block", type: "digital_write" },
+                  { kind: "block", type: "digital_read" },
+                  { kind: "block", type: "analog_write" },
+                  { kind: "block", type: "analog_read" },
+                  { kind: "block", type: "set_led_pin" },
+                  { kind: "block", type: "led_on" },
+                  { kind: "block", type: "led_off" },
+                ]
             },
-            contents: [
-              { kind: "block", type: "digital_write" },
-              { kind: "block", type: "digital_read" },
-              { kind: "block", type: "analog_write" },
-              { kind: "block", type: "analog_read" },
-              { kind: "block", type: "set_led_pin" },
-              { kind: "block", type: "led_on" },
-              { kind: "block", type: "led_off" },
-            ]
-        },
-        {
-            kind: "category",
-            name: "Controls",
-            cssConfig: {
-                container: "my-custom-container",
-                row: "my-custom-row",
-                icon: "control-icon",
-                label: "Font-color",
-            },
-            contents: [
-              { kind: "block", type: "delay" },
-              { kind: "block", type: "forever_block" },
-              { kind: "block", type: "controls_repeat_ext" },
-              { kind: "block", type: "controls_whileUntil" },
-              { kind: "block", type: "controls_for" },
+            {
+                kind: "category",
+                name: t('category.controls', currentLocale),
+                cssConfig: {
+                    container: "my-custom-container",
+                    row: "my-custom-row",
+                    icon: "control-icon",
+                    label: "Font-color",
+                },
+                contents: [
+                  { kind: "block", type: "delay" },
+                  { kind: "block", type: "forever_block" },
+                  { kind: "block", type: "controls_repeat_ext" },
+                  { kind: "block", type: "controls_whileUntil" },
+                  { kind: "block", type: "controls_for" },
               { kind: "block", type: "controls_forEach" },
               { kind: "block", type: "controls_flow_statements" },
               { kind: "block", type: "controls_if" }
@@ -56,7 +61,7 @@ export const toolbox = {
         },
         {
             kind: "category",
-            name: "Operators",
+            name: t('category.operators', currentLocale),
             cssConfig: {
                 container: "my-custom-container",
                 row: "my-custom-row",
@@ -119,7 +124,7 @@ export const toolbox = {
         },
         {
             kind: "category",
-            name: "Variables",
+            name: t('category.variables', currentLocale),
             cssConfig: {
                 container: "my-custom-container",
                 row: "my-custom-row",
@@ -143,7 +148,7 @@ export const toolbox = {
         },
         {
             kind: "category",
-            name: "Functions",
+            name: t('category.functions', currentLocale),
             cssConfig: {
                 container: "my-custom-container",
                 row: "my-custom-row",
@@ -154,7 +159,7 @@ export const toolbox = {
         },
     {
         kind: "category",
-        name: "Actuators",
+        name: t('category.actuators', currentLocale),
         cssConfig: {
             container: "my-custom-container",
             row: "my-custom-row",
@@ -178,7 +183,7 @@ export const toolbox = {
     },
     {
         kind: "category",
-        name: "Comms",
+        name: t('category.communication', currentLocale),
         cssConfig: {
             container: "my-custom-container",
             row: "my-custom-row",
@@ -289,15 +294,15 @@ export const toolbox = {
         kind: "sep",
     },
     {
-      "kind": "category",
-      "name": "ESP Sensors",
-      "cssConfig": {
-        "container": "my-custom-container",
-        "row": "my-custom-row",
-        "icon": "esp32-icon",
-        "label": "Font-color"
+      kind: "category",
+      name: t('category.modules', currentLocale),
+      cssConfig: {
+        container: "my-custom-container",
+        row: "my-custom-row",
+        icon: "esp32-icon",
+        label: "Font-color"
       },
-      "contents": [
+      contents: [
         { "kind": "block", "type": "init_dfplayer" },
         { "kind": "block", "type": "set_volume" },
         { "kind": "block", "type": "play_track_number" },
@@ -320,8 +325,13 @@ export const toolbox = {
         { "kind": "block", "type": "serial_write" },
         { "kind": "block", "type": "digital_sensor"},
         { "kind": "block", "type": "analog_sensor" },
-        { "kind": "block", "type": "touch_sensor" },
+        { kind: "block", type: "touch_sensor" },
       ]
     }
     ],
+    };
 };
+
+// Legacy export for backward compatibility
+export const toolbox = getToolbox();
+

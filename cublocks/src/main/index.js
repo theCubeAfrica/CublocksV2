@@ -692,6 +692,17 @@ ipcMain.on("clear-navigation-history", () => {
     log.info("Navigation history cleared");
 });
 
+ipcMain.on("change-locale", (_event, localeCode) => {
+    log.info(`Changing application locale to: ${localeCode}`);
+    
+    // Send to all windows to update their locale
+    BrowserWindow.getAllWindows().forEach(window => {
+        if (!window.isDestroyed()) {
+            window.webContents.send('locale-changed', localeCode);
+        }
+    });
+});
+
 ipcMain.on("open-privacy-policy-window", () => {
     if (!_windows.main?.isDestroyed()) {
         _windows.privacy = createPrivacyWindow();

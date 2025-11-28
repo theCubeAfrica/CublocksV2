@@ -1,6 +1,9 @@
 import {ipcRenderer} from 'electron';
 import bindAll from 'lodash.bindall';
+import PropTypes from 'prop-types';
 import React from 'react';
+
+const SELECT_LOCALE = 'scratch-gui/locales/SELECT_LOCALE';
 
 /**
  * Higher-order component to add desktop logic to AppStateHOC.
@@ -13,12 +16,38 @@ const ScratchDesktopAppStateHOC = function (WrappedComponent) {
             super(props);
             bindAll(this, [
                 'handleTelemetryModalOptIn',
-                'handleTelemetryModalOptOut'
+                'handleTelemetryModalOptOut',
+                'handleLocaleChange'
             ]);
             this.state = {
                 // use `sendSync` because this should be set before first render
                 telemetryDidOptIn: ipcRenderer.sendSync('getTelemetryDidOptIn')
             };
+        }
+        componentDidMount() {
+            // Listen for locale changes from Settings button
+            ipcRenderer.on('locale-changed', this.handleLocaleChange);
+            
+            // Load saved locale on startup - dispatch directly to store
+            const savedLocale = localStorage.getItem('cublocks.locale');
+            if (savedLocale && this.context && this.context.store) {
+                this.context.store.dispatch({
+                    type: SELECT_LOCALE,
+                    locale: savedLocale
+                });
+            }
+        }
+        componentWillUnmount() {
+            ipcRenderer.removeListener('locale-changed', this.handleLocaleChange);
+        }
+        handleLocaleChange(_event, localeCode) {
+            // Dispatch directly to Redux store
+            if (this.context && this.context.store) {
+                this.context.store.dispatch({
+                    type: SELECT_LOCALE,
+                    locale: localeCode
+                });
+            }
         }
         handleTelemetryModalOptIn () {
             ipcRenderer.send('setTelemetryDidOptIn', true);
@@ -46,6 +75,10 @@ const ScratchDesktopAppStateHOC = function (WrappedComponent) {
             />);
         }
     }
+
+    ScratchDesktopAppStateComponent.contextTypes = {
+        store: PropTypes.object
+    };
 
     return ScratchDesktopAppStateComponent;
 };

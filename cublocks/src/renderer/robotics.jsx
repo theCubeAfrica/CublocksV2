@@ -5,6 +5,9 @@ import Controls from "./components/Controls";
 import Toast from "./components/Toast";
 import * as Blockly from "../../node_modules/blockly/dist/blockly_compressed.js";
 import "./style/robotics.css"; // Import robotics styles
+import { t, getCurrentLocale } from "./i18n/roboticsTranslations";
+
+const { ipcRenderer } = window.require("electron");
 
 // Create a Proxy for Blockly.Msg before loading built-in blocks so that
 // when `blockly/blocks` registers the standard blocks (which validate
@@ -26,7 +29,7 @@ Blockly.Msg = new Proxy(_origMsg, {
 });
 
 import "../../node_modules/blockly/dist/blocks_compressed.js";
-import { toolbox } from "./toolbox/toolbox";
+import { getToolbox } from "./toolbox/toolbox";
 import { blocks } from "./blocks/text";
 
 import "./blocks/esp32";
@@ -50,6 +53,146 @@ import {
 
 Blockly.common.defineBlocks(blocks);
 Object.assign(pythonGenerator.forBlock, forBlock);
+
+// Basic Blockly UI translations for common locales
+const blocklyTranslations = {
+    es: {
+        DELETE_BLOCK: "Eliminar bloque",
+        DELETE_X_BLOCKS: "Eliminar %1 bloques",
+        DUPLICATE_BLOCK: "Duplicar",
+        ADD_COMMENT: "Añadir comentario",
+        REMOVE_COMMENT: "Eliminar comentario",
+        COLLAPSE_BLOCK: "Contraer bloque",
+        EXPAND_BLOCK: "Expandir bloque",
+        DISABLE_BLOCK: "Desactivar bloque",
+        ENABLE_BLOCK: "Activar bloque",
+        HELP: "Ayuda",
+        UNDO: "Deshacer",
+        REDO: "Rehacer",
+        DELETE_ALL: "¿Eliminar todos los %1 bloques?"
+    },
+    fr: {
+        DELETE_BLOCK: "Supprimer le bloc",
+        DELETE_X_BLOCKS: "Supprimer %1 blocs",
+        DUPLICATE_BLOCK: "Dupliquer",
+        ADD_COMMENT: "Ajouter un commentaire",
+        REMOVE_COMMENT: "Supprimer le commentaire",
+        COLLAPSE_BLOCK: "Réduire le bloc",
+        EXPAND_BLOCK: "Développer le bloc",
+        DISABLE_BLOCK: "Désactiver le bloc",
+        ENABLE_BLOCK: "Activer le bloc",
+        HELP: "Aide",
+        UNDO: "Annuler",
+        REDO: "Refaire",
+        DELETE_ALL: "Supprimer tous les %1 blocs ?"
+    },
+    de: {
+        DELETE_BLOCK: "Block löschen",
+        DELETE_X_BLOCKS: "%1 Blöcke löschen",
+        DUPLICATE_BLOCK: "Duplizieren",
+        ADD_COMMENT: "Kommentar hinzufügen",
+        REMOVE_COMMENT: "Kommentar entfernen",
+        COLLAPSE_BLOCK: "Block einklappen",
+        EXPAND_BLOCK: "Block ausklappen",
+        DISABLE_BLOCK: "Block deaktivieren",
+        ENABLE_BLOCK: "Block aktivieren",
+        HELP: "Hilfe",
+        UNDO: "Rückgängig",
+        REDO: "Wiederholen",
+        DELETE_ALL: "Alle %1 Blöcke löschen?"
+    },
+    ja: {
+        DELETE_BLOCK: "ブロックを削除",
+        DELETE_X_BLOCKS: "%1 ブロックを削除",
+        DUPLICATE_BLOCK: "複製",
+        ADD_COMMENT: "コメントを追加",
+        REMOVE_COMMENT: "コメントを削除",
+        COLLAPSE_BLOCK: "ブロックを折りたたむ",
+        EXPAND_BLOCK: "ブロックを展開",
+        DISABLE_BLOCK: "ブロックを無効化",
+        ENABLE_BLOCK: "ブロックを有効化",
+        HELP: "ヘルプ",
+        UNDO: "元に戻す",
+        REDO: "やり直し",
+        DELETE_ALL: "%1 ブロックをすべて削除しますか？"
+    },
+    'zh-cn': {
+        DELETE_BLOCK: "删除块",
+        DELETE_X_BLOCKS: "删除 %1 块",
+        DUPLICATE_BLOCK: "复制",
+        ADD_COMMENT: "添加注释",
+        REMOVE_COMMENT: "删除注释",
+        COLLAPSE_BLOCK: "折叠块",
+        EXPAND_BLOCK: "展开块",
+        DISABLE_BLOCK: "禁用块",
+        ENABLE_BLOCK: "启用块",
+        HELP: "帮助",
+        UNDO: "撤销",
+        REDO: "重做",
+        DELETE_ALL: "删除所有 %1 块？"
+    },
+    pt: {
+        DELETE_BLOCK: "Excluir bloco",
+        DELETE_X_BLOCKS: "Excluir %1 blocos",
+        DUPLICATE_BLOCK: "Duplicar",
+        ADD_COMMENT: "Adicionar comentário",
+        REMOVE_COMMENT: "Remover comentário",
+        COLLAPSE_BLOCK: "Recolher bloco",
+        EXPAND_BLOCK: "Expandir bloco",
+        DISABLE_BLOCK: "Desativar bloco",
+        ENABLE_BLOCK: "Ativar bloco",
+        HELP: "Ajuda",
+        UNDO: "Desfazer",
+        REDO: "Refazer",
+        DELETE_ALL: "Excluir todos os %1 blocos?"
+    },
+    ar: {
+        DELETE_BLOCK: "حذف الكتلة",
+        DELETE_X_BLOCKS: "حذف %1 كتل",
+        DUPLICATE_BLOCK: "تكرار",
+        ADD_COMMENT: "إضافة تعليق",
+        REMOVE_COMMENT: "إزالة التعليق",
+        COLLAPSE_BLOCK: "طي الكتلة",
+        EXPAND_BLOCK: "توسيع الكتلة",
+        DISABLE_BLOCK: "تعطيل الكتلة",
+        ENABLE_BLOCK: "تفعيل الكتلة",
+        HELP: "مساعدة",
+        UNDO: "تراجع",
+        REDO: "إعادة",
+        DELETE_ALL: "حذف جميع الكتل %1؟"
+    },
+    ru: {
+        DELETE_BLOCK: "Удалить блок",
+        DELETE_X_BLOCKS: "Удалить %1 блоков",
+        DUPLICATE_BLOCK: "Дублировать",
+        ADD_COMMENT: "Добавить комментарий",
+        REMOVE_COMMENT: "Удалить комментарий",
+        COLLAPSE_BLOCK: "Свернуть блок",
+        EXPAND_BLOCK: "Развернуть блок",
+        DISABLE_BLOCK: "Отключить блок",
+        ENABLE_BLOCK: "Включить блок",
+        HELP: "Помощь",
+        UNDO: "Отменить",
+        REDO: "Повторить",
+        DELETE_ALL: "Удалить все %1 блоков?"
+    }
+};
+
+// Blockly locale loader
+const loadBlocklyLocale = (localeCode) => {
+    // Normalize locale code
+    const normalizedLocale = localeCode.toLowerCase();
+    const translations = blocklyTranslations[normalizedLocale] || 
+                        blocklyTranslations[normalizedLocale.split('-')[0]];
+    
+    if (translations) {
+        // Apply translations to Blockly.Msg
+        Object.assign(Blockly.Msg, translations);
+        console.log(`Applied Blockly translations for: ${localeCode}`);
+    } else {
+        console.warn(`No Blockly translations available for: ${localeCode}`);
+    }
+};
 
 const Robotics = () => {
     const blocklyDiv = useRef(null);
@@ -178,6 +321,29 @@ const Robotics = () => {
 
     useEffect(() => {
         if (blocklyDiv.current) {
+            // Listen for locale changes from Settings
+            const handleLocaleChange = (_event, localeCode) => {
+                // Load Blockly messages for the selected locale
+                loadBlocklyLocale(localeCode);
+                
+                // Reload toolbox with new translations
+                if (workspaceRef.current) {
+                    workspaceRef.current.updateToolbox(getToolbox(localeCode));
+                }
+                
+                // Show toast notification
+                showToast(`Language changed to ${localeCode}`);
+                localStorage.setItem('blockly.locale', localeCode);
+            };
+            
+            ipcRenderer.on('locale-changed', handleLocaleChange);
+            
+            // Load saved locale on startup
+            const savedLocale = localStorage.getItem('cublocks.locale') || 'en';
+            if (savedLocale !== 'en') {
+                loadBlocklyLocale(savedLocale);
+            }
+            
             // Patch Blockly to handle missing dropdown elements safely
             if (Blockly.DropDownDiv && Blockly.DropDownDiv.hide) {
                 const originalHide = Blockly.DropDownDiv.hide;
@@ -218,7 +384,7 @@ const Robotics = () => {
             }
 
             workspaceRef.current = Blockly.inject(blocklyDiv.current, {
-                toolbox,
+                toolbox: getToolbox(getCurrentLocale()),
                 media: "./media",
                 comments: true,
                 css: true,
@@ -256,7 +422,6 @@ const Robotics = () => {
             });
 
             // Notify main process that robotics page is ready
-            const { ipcRenderer } = window.require("electron");
             ipcRenderer.send('robotics-ready');
 
             // Listen for .cube file loading from main process

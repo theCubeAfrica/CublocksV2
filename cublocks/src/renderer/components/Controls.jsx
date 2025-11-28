@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { t, getCurrentLocale } from "../i18n/roboticsTranslations";
 import useTextPrompt from "../hooks/useTextPrompt";
 import useSelectPrompt from "../hooks/useSelectPrompt";
 import useSerialActions from "../hooks/useSerialActions";
@@ -36,6 +37,7 @@ const Controls = ({
     view,
     setView,
 }) => {
+    const [locale, setLocale] = useState(getCurrentLocale());
     const [internalConnected, setInternalConnected] = useState(
         !!isConnectedProp
     );
@@ -43,6 +45,15 @@ const Controls = ({
         lastPortProp ?? localStorage.getItem("lastPort") ?? ""
     );
     const [isChangingMode, setIsChangingMode] = useState(false);
+
+    useEffect(() => {
+        const handleLocaleChange = (_event, localeCode) => {
+            console.log('Controls: locale changed to', localeCode);
+            setLocale(localeCode);
+        };
+        ipcRenderer.on('locale-changed', handleLocaleChange);
+        return () => ipcRenderer.removeListener('locale-changed', handleLocaleChange);
+    }, []);
 
     const isConnected =
         typeof isConnectedProp === "boolean"
@@ -279,19 +290,19 @@ const Controls = ({
                         }}
                     />
                     {isConnecting
-                        ? "Connecting..."
+                        ? t('button.connecting', locale)
                         : isDisconnecting
-                        ? "Disconnecting..."
+                        ? t('button.disconnecting', locale)
                         : isConnected
-                        ? `Disconnect (${lastPort})`
-                        : "Connect"}
+                        ? `${t('button.disconnect', locale)} (${lastPort})`
+                        : t('button.connect', locale)}
                 </button>
                 <Tutorials
-                    label="Tutorials"
+                    label={t('button.tutorials', locale)}
                     onClick={() => setView("tutorials")}
                     style={{ ...selectStyle }}
                 />
-                <Debug label="Debug" onClick={() => setView("debug")} />
+                <Debug label={t('button.debug', locale)} onClick={() => setView("debug")} />
                 <Settings onClick={() => setView("settings")} />
                 <input
                     ref={fileInputRef}
