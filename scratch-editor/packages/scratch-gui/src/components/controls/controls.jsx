@@ -29,7 +29,7 @@ const Controls = function (props) {
         intl,
         onGreenFlagClick,
         onStopAllClick,
-        //turbo,
+        turbo,
         ...componentProps
     } = props;
     return (
@@ -49,7 +49,7 @@ const Controls = function (props) {
                     onClick={onStopAllClick}
                 />
 
-                {/*turbo ? <TurboMode /> : null*/}
+                {/* turbo ? <TurboMode /> : null */}
             </div>
             <h3 className={styles.stagetitle}><i>Stage Area</i></h3>
         </>
