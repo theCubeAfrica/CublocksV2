@@ -172,7 +172,7 @@ const RoboticsElement = () => {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
                     dragShadowOpacity: 0.6,
                 },
-                renderer: "liah",
+                //renderer: "liah",
             });
 
             // 🔴 Override Blockly's dialog prompt to use your React prompt modal
