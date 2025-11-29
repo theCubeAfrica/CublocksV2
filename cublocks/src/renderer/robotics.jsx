@@ -215,20 +215,45 @@ const Robotics = () => {
     const [fontSize, setFontSize] = useState(() =>
         Number(localStorage.getItem("robotics.fontSize"))
     );
+    const [isUpdatingCode, setIsUpdatingCode] = useState(false);
+    const updateTimeoutRef = useRef(null);
 
     const showToast = (msg) => {
         setToastMessage(msg);
         setTimeout(() => setToastMessage(""), 3000);
     };
 
-    const updateCodeFromBlockly = () => {
+    const updateCodeFromBlockly = useCallback(() => {
         if (workspaceRef.current) {
-            const generated = pythonGenerator.workspaceToCode(
-                workspaceRef.current
-            );
-            setCode(generated);
+            // Clear existing timeout
+            if (updateTimeoutRef.current) {
+                clearTimeout(updateTimeoutRef.current);
+            }
+            
+            // Show updating indicator
+            setIsUpdatingCode(true);
+            
+            // Debounced update for smooth hot reloading
+            updateTimeoutRef.current = setTimeout(() => {
+                // If workspace is empty, clear the code editor
+                const topBlocks = workspaceRef.current.getTopBlocks(false);
+                if (topBlocks.length === 0) {
+                    console.log("[updateCodeFromBlockly] Workspace empty, clearing code");
+                    setCode("");
+                    setIsUpdatingCode(false);
+                    return;
+                }
+                const generated = pythonGenerator.workspaceToCode(
+                    workspaceRef.current
+                );
+                console.log("[updateCodeFromBlockly] Generated code:", generated);
+                setCode(generated);
+                
+                // Hide updating indicator after a brief moment
+                setTimeout(() => setIsUpdatingCode(false), 150);
+            }, 100); // 100ms debounce for smooth updates
         }
-    };
+    }, []);
 
     const saveToFile = (fileName) => {
         if (!workspaceRef.current) return;
@@ -405,13 +430,21 @@ const Robotics = () => {
                 },
                 // renderer: "zelos",
             });
+            
+            // Initialize Blockly's dropdown div container (fixes "Cannot read properties of undefined (reading 'remove')" error)
+            if (Blockly.DropDownDiv) {
+                Blockly.DropDownDiv.createDom();
+            }
+            
             window.workspaceRef = workspaceRef.current;
             window.updateCodeFromBlockly = updateCodeFromBlockly;
 
             Blockly.dialog.setPrompt((msg, def, cb) =>
                 showPrompt(msg, def).then(cb)
             );
+            
             loadFromLocalStorage(workspaceRef.current);
+            
             updateCodeFromBlockly();
             workspaceRef.current.addChangeListener((e) => {
                 if (!e.isUiEvent) {
@@ -423,6 +456,8 @@ const Robotics = () => {
 
             // Notify main process that robotics page is ready
             ipcRenderer.send('robotics-ready');
+            
+
 
             // Listen for .cube file loading from main process
             const handleLoadCubeFile = (_event, { filePath, data }) => {
@@ -451,10 +486,20 @@ const Robotics = () => {
             // Cleanup listener on unmount
             return () => {
                 ipcRenderer.removeListener('load-cube-file', handleLoadCubeFile);
+                ipcRenderer.removeListener('locale-changed', handleLocaleChange);
             };
         }
 
         return () => {
+            if (updateTimeoutRef.current) {
+                clearTimeout(updateTimeoutRef.current);
+            }
+            if (Blockly.DropDownDiv) {
+                Blockly.DropDownDiv.hideWithoutAnimation();
+            }
+            if (Blockly.WidgetDiv) {
+                Blockly.WidgetDiv.hide();
+            }
             workspaceRef.current?.dispose();
         };
     }, []);
@@ -528,6 +573,7 @@ const Robotics = () => {
                             handleFontSizeChange={handleFontSizeChange}
                             setIsDirty={setIsDirty}
                             isConnected={isConnected}
+                            isUpdatingCode={isUpdatingCode}
                             lastPort={lastPort}
                         />
                     </div>

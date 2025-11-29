@@ -19,13 +19,13 @@ function getIPC() {
     return null;
 }
 
-const ReplTerminal = ({
+const ReplTerminal = React.forwardRef(({
     isConnected, // from parent
     defaultPortPath, // for serial_run
     defaultBaud = 115200,
     height = 420,
     visible = true,
-}) => {
+}, ref) => {
     const terminalRef = useRef(null);
     const [output, setOutput] = useState("$ ");
     const [inputValue, setInputValue] = useState("");
@@ -732,6 +732,8 @@ $ `
             </div>
         </div>
     );
-};
+});
+
+ReplTerminal.displayName = 'ReplTerminal';
 
 export default ReplTerminal;

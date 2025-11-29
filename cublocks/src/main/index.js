@@ -161,9 +161,12 @@ const makeFullUrl = (url, search = null) => {
 };
 
 const askForMediaAccess = (mediaType) => {
-    return systemPreferences.askForMediaAccess
-        ? systemPreferences.askForMediaAccess(mediaType)
-        : true;
+    // Return a Promise to ensure consistent async behavior across platforms
+    if (systemPreferences.askForMediaAccess) {
+        return systemPreferences.askForMediaAccess(mediaType);
+    }
+    // On Windows/Linux, media access doesn't require permission
+    return Promise.resolve(true);
 };
 
 const handlePermissionRequest = async (

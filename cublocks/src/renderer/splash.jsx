@@ -14,6 +14,7 @@ const SplashElement = () => {
         "Pick where you want to play today!"
     );
     const [isNavigating, setIsNavigating] = useState(false);
+    const timeoutsRef = React.useRef([]);
 
     const messages = [
         "Let's have some fun!",
@@ -30,12 +31,9 @@ const SplashElement = () => {
             console.log("Navigation already in progress");
             return;
         }
-        
         setIsNavigating(true);
-        
         // Add fade-out effect
         document.body.classList.add(styles["fade-out"]);
-
         // Create confetti explosion
         const colors =
             mode === "G"
@@ -54,9 +52,8 @@ const SplashElement = () => {
                 : Array(10)
                       .fill()
                       .map(() => `hsl(${Math.random() * 60 + 180}, 70%, 60%)`);
-
         for (let i = 0; i < 100; i++) {
-            setTimeout(() => {
+            const confettiTimeout = setTimeout(() => {
                 const confetti = document.createElement("div");
                 confetti.className = styles.confetti;
                 confetti.style.left = `${Math.random() * 100}%`;
@@ -67,20 +64,31 @@ const SplashElement = () => {
                 confetti.style.height = confetti.style.width;
                 confetti.style.borderRadius = Math.random() > 0.5 ? "50%" : "0";
                 document.body.appendChild(confetti);
-                setTimeout(() => confetti.remove(), 500);
+                const removeTimeout = setTimeout(() => confetti.remove(), 500);
+                timeoutsRef.current.push(removeTimeout);
             }, i * 30);
+            timeoutsRef.current.push(confettiTimeout);
         }
-
         // Navigate after animation - now instant with no page reload!
-        setTimeout(() => {
+        const navTimeout = setTimeout(() => {
             navigateTo(mode);
             // Cleanup after animation
-            setTimeout(() => {
+            const cleanupTimeout = setTimeout(() => {
                 setIsNavigating(false);
                 document.body.classList.remove(styles["fade-out"]);
             }, 500);
+            timeoutsRef.current.push(cleanupTimeout);
         }, 500);
+        timeoutsRef.current.push(navTimeout);
     }, [isNavigating]);
+
+    // Cleanup all timeouts on unmount
+    useEffect(() => {
+        return () => {
+            timeoutsRef.current.forEach(clearTimeout);
+            timeoutsRef.current = [];
+        };
+    }, []);
 
     // Initialize stars
     useEffect(() => {

@@ -95,6 +95,27 @@ const styles = {
         height: "70%",
         minHeight: "100px",
     },
+    hotReloadIndicator: {
+        position: "absolute",
+        top: "10px",
+        right: "10px",
+        background: "linear-gradient(45deg, #00ff88, #00cc66)",
+        color: "white",
+        padding: "4px 8px",
+        borderRadius: "12px",
+        fontSize: "11px",
+        fontWeight: "600",
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        zIndex: 1000,
+        opacity: 0,
+        transition: "opacity 0.2s ease-in-out",
+        boxShadow: "0 2px 8px rgba(0,255,136,0.3)",
+    },
+    hotReloadIndicatorVisible: {
+        opacity: 1,
+    },
 };
 
 // Editor toolbar component (now for left column)
@@ -153,6 +174,7 @@ const PythonEditor = ({
     setIsDirty,
     isConnected = false,
     lastPort = "",
+    isUpdatingCode = false,
 }) => {
     const terminalDiv = useRef(null);
     const aceEditorRef = useRef(null);
@@ -210,6 +232,71 @@ const PythonEditor = ({
         };
     }, [isResizing]);
 
+    // Force AceEditor to update when code prop changes
+    useEffect(() => {
+        if (aceEditorRef.current && aceEditorRef.current.editor) {
+            const editor = aceEditorRef.current.editor;
+            if (editor.getValue() !== code) {
+                console.log("[PythonEditor] Updating AceEditor value:", code);
+                const cursor = editor.getCursorPosition();
+                editor.setValue(code || "", -1); // -1 keeps cursor position at start
+                editor.moveCursorToPosition(cursor);
+                // Force refresh to ensure the editor displays the new content
+                setTimeout(() => {
+                    editor.resize();
+                    editor.renderer.updateFull();
+                }, 0);
+            }
+        }
+    }, [code]);
+
+    // Force AceEditor to sync when component becomes visible
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (aceEditorRef.current && aceEditorRef.current.editor && !document.hidden) {
+                const editor = aceEditorRef.current.editor;
+                // Small delay to ensure the container is properly sized
+                setTimeout(() => {
+                    if (editor.getValue() !== code) {
+                        console.log("[PythonEditor] Syncing on visibility change:", code);
+                        editor.setValue(code || "", -1);
+                    }
+                    editor.resize();
+                    editor.renderer.updateFull();
+                }, 100);
+            }
+        };
+
+        // Listen for visibility changes (tab switches)
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        
+        // Also check when component mounts/updates
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting && aceEditorRef.current && aceEditorRef.current.editor) {
+                    const editor = aceEditorRef.current.editor;
+                    setTimeout(() => {
+                        if (editor.getValue() !== code) {
+                            console.log("[PythonEditor] Syncing on intersection:", code);
+                            editor.setValue(code || "", -1);
+                        }
+                        editor.resize();
+                        editor.renderer.updateFull();
+                    }, 100);
+                }
+            });
+        }, { threshold: 0.1 });
+
+        if (containerRef.current) {
+            observer.observe(containerRef.current);
+        }
+
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            observer.disconnect();
+        };
+    }, [code]);
+
     return (
         <div style={styles.editorContainer}>
             <EditorToolbar
@@ -218,7 +305,25 @@ const PythonEditor = ({
                 handleThemeChange={handleThemeChange}
                 handleFontSizeChange={handleFontSizeChange}
             />
-            <div ref={containerRef} style={styles.editorContent}>
+            <div ref={containerRef} style={{...styles.editorContent, position: 'relative'}}>
+                {/* Hot Reload Indicator */}
+                <div 
+                    style={{
+                        ...styles.hotReloadIndicator,
+                        ...(isUpdatingCode ? styles.hotReloadIndicatorVisible : {})
+                    }}
+                >
+                    <span style={{display: 'inline-block', animation: 'spin 1s linear infinite'}}>⚡</span>
+                    Hot Reloading...
+                </div>
+                <style>
+                    {`
+                        @keyframes spin {
+                            from { transform: rotate(0deg); }
+                            to { transform: rotate(360deg); }
+                        }
+                    `}
+                </style>
                 <AceEditor
                     mode="python"
                     theme={editorTheme}
@@ -227,10 +332,7 @@ const PythonEditor = ({
                     showGutter
                     highlightActiveLine
                     value={code}
-                    onChange={(value) => {
-                        setCode(value);
-                        setIsDirty(true);
-                    }}
+                    readOnly={true}
                     onLoad={(editor) => {
                         aceEditorRef.current = { editor };
                     }}
@@ -238,13 +340,18 @@ const PythonEditor = ({
                         tabSize: 4,
                         useWorker: false,
                         showPrintMargin: false,
-                        enableBasicAutocompletion: false,
-                        enableLiveAutocompletion: false,
+                        basicAutocompletion: false,
+                        liveAutocompletion: false,
+                        readOnly: true,
+                        highlightGutterLine: false,
+                        highlightActiveLine: false,
                     }}
                     style={{
                         width: "100%",
                         height: `calc(100% - ${terminalHeight}px)`,
                         minHeight: "100px",
+                        transition: "opacity 0.15s ease-in-out",
+                        opacity: isUpdatingCode ? 0.9 : 1,
                     }}
                 />
                 {/* Resizer bar */}
