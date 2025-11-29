@@ -19,6 +19,8 @@ import MacOSMenu from "./MacOSMenu";
 import log from "../common/log.js";
 import packageJson from "../../package.json";
 import registerIPCHandlers from "./backend/ipc.js";
+import { autoUpdater } from "electron-updater";
+
 
 // Suppress deprecation warning
 app.allowRendererProcessReuse = true;
@@ -106,6 +108,86 @@ if (!gotTheLock) {
 if (isDevelopment) {
     app.commandLine.appendSwitch("disable-extensions");
 }
+const initAutoUpdater = () => {
+    // Only run auto-update in production on supported platforms
+    if (isDevelopment) {
+        log.info("Auto-updater: skipped in development mode");
+        return;
+    }
+
+    if (process.platform !== "win32" && process.platform !== "darwin") {
+        log.info("Auto-updater: unsupported platform, skipping");
+        return;
+    }
+
+    // Optional: pipe autoUpdater logs through your logger
+    try {
+        // autoUpdater.logger is a winston-like logger; guard in case format differs
+        autoUpdater.logger = log;
+        // If your log has transports, you can further configure levels here
+    } catch (e) {
+        // Non-fatal
+        log.warn("Failed to attach autoUpdater logger", e);
+    }
+
+    log.info("Auto-updater: initializing…");
+
+    autoUpdater.on("checking-for-update", () => {
+        log.info("Auto-updater: checking for update…");
+    });
+
+    autoUpdater.on("update-available", (info) => {
+        log.info(`Auto-updater: update available ${info.version}`);
+    });
+
+    autoUpdater.on("update-not-available", (info) => {
+        log.info(`Auto-updater: no update available (current ${info.version})`);
+    });
+
+    autoUpdater.on("error", (err) => {
+        log.error("Auto-updater error:", err);
+    });
+
+    autoUpdater.on("download-progress", (progress) => {
+        log.info(
+            `Auto-updater: download ${Math.round(progress.percent)}% ` +
+                `(${Math.round(progress.transferred / 1024 / 1024)}MB / ` +
+                `${Math.round(progress.total / 1024 / 1024)}MB)`
+        );
+    });
+
+    autoUpdater.on("update-downloaded", async (info) => {
+        log.info(`Auto-updater: update ${info.version} downloaded`);
+
+        // Ask the user if they want to restart now
+        if (_windows.main && !_windows.main.isDestroyed()) {
+            const choice = await dialog.showMessageBox(_windows.main, {
+                type: "question",
+                buttons: ["Restart now", "Later"],
+                defaultId: 0,
+                cancelId: 1,
+                title: "Update ready",
+                message: `A new version of ${packageJson.productName} is ready to install.`,
+                detail: "Restart now to apply the update, or choose Later and it will install the next time you open the app.",
+            });
+
+            if (choice.response === 0) {
+                log.info("Auto-updater: quitting and installing update");
+                autoUpdater.quitAndInstall();
+            } else {
+                log.info("Auto-updater: user chose to update later");
+            }
+        } else {
+            // If no window, just install immediately
+            autoUpdater.quitAndInstall();
+        }
+    });
+
+    // With `publish` configured in electron-builder.yml (generic provider),
+    // autoUpdater will read app-update.yml and know where to check.
+    autoUpdater.checkForUpdatesAndNotify();
+};
+
 const defaultSize = { width: 1280, height: 800 };
 const devToolKey =
     process.platform === "darwin"
@@ -551,6 +633,9 @@ app.on("ready", () => {
     _windows.main = createMainWindow();
     cublocksWin = _windows.main;
     registerIPCHandlers(cublocksWin, ipcMain, app, dialog);
+    // Initialize auto-updater
+    
+    initAutoUpdater();
 
     // Check if a .cube file was passed as argument on startup
     const cubeFileArg = process.argv.find(arg => arg.toLowerCase().endsWith('.cube'));
@@ -558,6 +643,7 @@ app.on("ready", () => {
         log.info('Startup with .cube file:', cubeFileArg);
         pendingCubeFile = cubeFileArg;
     }
+
 
     // USB Events
     const session = _windows.main.webContents.session;

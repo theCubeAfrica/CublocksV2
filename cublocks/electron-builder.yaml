@@ -4,9 +4,10 @@ directories:
 
 appId: com.thecubeafrica.cublocks
 productName: Cublocks
-publish: [] # no auto-publish
 
-# File associations - open .cube files with Cublocks
+# ---------------------------------------------
+# File associations (from Updated upstream)
+# ---------------------------------------------
 fileAssociations:
     - ext: cube
       name: Cublocks Project
@@ -14,8 +15,15 @@ fileAssociations:
       role: Editor
       icon: buildResources/cubeicon
 
+# ---------------------------------------------
+# Publish settings (from Stashed changes)
+# ---------------------------------------------
+publish:
+    - provider: generic
+      url: "https://updates.cublocks.thecubeafrica.com/"
+
 # -------------------------------------------------
-# 1. Files that go into the .asar (or unpacked)
+# 1. Files packed into asar / app bundle
 # -------------------------------------------------
 files:
     - dist/main/**/*
@@ -23,16 +31,18 @@ files:
     - package.json
 
 # -------------------------------------------------
-# 2. Extra resources – copy the whole static folder
+# 2. Extra resources
 # -------------------------------------------------
 extraResources:
     - from: static/
       to: static/
       filter:
           - "**/*"
+    - from: drivers/CH341SER/
+      to: CH341SER/
 
 # -------------------------------------------------
-# macOS (unchanged – keep if you ever build for mac)
+# macOS
 # -------------------------------------------------
 mac:
     category: public.app-category.education
@@ -67,19 +77,23 @@ masDev:
     provisioningProfile: build/Development_edu.mit.scratch.scratch-desktop.provisionprofile
 
 # -------------------------------------------------
-# Windows – **64-bit NSIS only**
+# Windows – NSIS
 # -------------------------------------------------
 win:
     icon: buildResources/cubeicon.ico
     target:
-        - nsis # <-- ONLY NSIS
+        - nsis
 
 nsis:
     oneClick: false
-    artifactName: "Cublocks-Setup.${ext}"
+    # Combined artifact settings:
+    artifactName: "Cublocks ${version} Setup.${ext}"
+    include: scripts/installer.nsh
+    perMachine: true
+    allowElevation: true
 
 # -------------------------------------------------
-# Linux – AppImage, Debian (.deb), and RPM (.rpm)
+# Linux – AppImage, Debian, RPM
 # -------------------------------------------------
 linux:
     target:
