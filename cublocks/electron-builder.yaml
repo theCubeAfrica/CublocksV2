@@ -63,7 +63,7 @@ mac:
         - mas
 
 dmg:
-    title: "Cublocks"
+    title: "Cublocks ${version}"
 
 mas:
     category: public.app-category.education
@@ -87,10 +87,11 @@ win:
 nsis:
     oneClick: false
     # Combined artifact settings:
-    artifactName: "Cublocks ${version} Setup.${ext}"
+    artifactName: "Cublocks-${version}-Setup.${ext}"
     include: scripts/installer.nsh
     perMachine: true
     allowElevation: true
+    include: scripts/installer.nsh
 
 # -------------------------------------------------
 # Linux – AppImage, Debian, RPM
