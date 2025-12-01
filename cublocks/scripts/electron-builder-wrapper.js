@@ -105,6 +105,11 @@ const runBuilder = (wrapperConfig, target) => {
         args.push("--dir", "--c.compression=store");
     }
 
+    // Preserve publish config for auto-updater (unless explicitly disabled)
+    if (!wrapperConfig.doPublish) {
+        args.push("--c.publish=never");
+    }
+
     args = args.concat(wrapperConfig.builderArgs);
 
     console.log(`running electron-builder with arguments: ${args.join(" ")}`);
@@ -206,25 +211,30 @@ const parseArgs = () => {
 
     let doPackage = true;
     let doSign = false;
+    let doPublish = false; // New flag for publish config
 
     switch (mode) {
         case "dev":
             doPackage = true;
             doSign = false;
+            doPublish = true; // ← Enable publish in dev mode (for auto-updater)
             break;
         case "dir":
             doPackage = false;
             doSign = false;
+            doPublish = false;
             break;
         case "dist":
             doPackage = true;
             doSign = true;
+            doPublish = true; // ← Always publish in dist mode
             break;
         default:
             throw new Error(`Invalid mode: ${mode}`);
     }
 
-    return { builderArgs, doPackage, doSign, mode };
+    return { builderArgs, doPackage, doSign, doPublish, mode };
+
 };
 
 /**
