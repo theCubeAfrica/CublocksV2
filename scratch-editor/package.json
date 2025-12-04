@@ -29,7 +29,8 @@
         "packages/scratch-vm",
         "packages/scratch-storage",
         "packages/scratch-gui",
-        "packages/scratch-l10n"
+        "packages/scratch-l10n",
+        "packages/cublocks-gui"
     ],
     "devDependencies": {
         "@commitlint/cli": "17.8.1",
