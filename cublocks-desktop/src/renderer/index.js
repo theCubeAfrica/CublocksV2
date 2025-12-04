@@ -4,6 +4,7 @@ import ReactDOM from "react-dom";
 import log from "../common/log.js";
 
 import AppElement from "./app.jsx";
+import AppRoboticsElement from "./appRobotics.jsx";
 //import AboutElement from "./about.jsx";
 //  import PrivacyElement from "./privacy.jsx";
 // import UsbElement from "./usb.jsx";
@@ -13,11 +14,12 @@ import SplashElement from "./splash.jsx";
 // Mapping routes to components
 const ROUTES = {
     app: AppElement,
+    robotics: AppRoboticsElement,
     //about: AboutElement,
     //  privacy: PrivacyElement,
     // usb: UsbElement,
     splash: SplashElement,
-    robotics: RoboticsElement,
+    //robotics: RoboticsElement,
 };
 
 // Track current route

@@ -1,5 +1,5 @@
 {
-    "name": "@scratch/scratch-gui",
+    "name": "@cublocks/cublocks-gui",
     "version": "11.6.0",
     "description": "Graphical User Interface for creating and running Scratch 3.0 projects",
     "author": "Massachusetts Institute of Technology",
