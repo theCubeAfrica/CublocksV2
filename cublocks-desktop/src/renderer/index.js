@@ -1,13 +1,10 @@
-import React from "react"; // <-- add this
+import React, { useState, useEffect } from "react";
 import { ipcRenderer } from "electron";
 import ReactDOM from "react-dom";
 import log from "../common/log.js";
 
 import AppElement from "./app.jsx";
 import AppRoboticsElement from "./appRobotics.jsx";
-//import AboutElement from "./about.jsx";
-//  import PrivacyElement from "./privacy.jsx";
-// import UsbElement from "./usb.jsx";
 import RoboticsElement from "./robotics.jsx";
 import SplashElement from "./splash.jsx";
 
@@ -15,41 +12,37 @@ import SplashElement from "./splash.jsx";
 const ROUTES = {
     app: AppElement,
     robotics: AppRoboticsElement,
-    //about: AboutElement,
-    //  privacy: PrivacyElement,
-    // usb: UsbElement,
     splash: SplashElement,
-    //robotics: RoboticsElement,
+    // add other routes if needed
 };
 
-// Track current route
-let currentRoute = null;
+const AppRouter = () => {
+    const [route, setRoute] = useState(
+        new URLSearchParams(window.location.search).get("route") || "app"
+    );
 
-const renderRoute = (route) => {
+    useEffect(() => {
+        const listener = (_e, newRoute) => {
+            if (!ROUTES[newRoute]) {
+                log.error(`Unknown route: ${newRoute}`);
+                return;
+            }
+            setRoute(newRoute);
+        };
+        ipcRenderer.on("navigate-to", listener);
+
+        ipcRenderer.on("ready-to-show", () => {
+            document.activeElement.blur();
+        });
+
+        return () => {
+            ipcRenderer.removeListener("navigate-to", listener);
+        };
+    }, []);
+
     const RouteComponent = ROUTES[route];
-    if (!RouteComponent) {
-        log.error(`Unknown route: ${route}`);
-        return;
-    }
-
-    currentRoute = route;
-    const appTarget = document.getElementById("app");
-    ReactDOM.render(<RouteComponent />, appTarget);
+    return <RouteComponent />;
 };
 
-// Initial route
-const initialRoute =
-    new URLSearchParams(window.location.search).get("route") || "app";
-renderRoute(initialRoute);
-
-// Listen for route changes from main
-ipcRenderer.on("navigate-to", (_e, route) => {
-    if (route !== currentRoute) {
-        renderRoute(route);
-    }
-});
-
-// Focus hack for first render (optional)
-ipcRenderer.on("ready-to-show", () => {
-    document.activeElement.blur();
-});
+// Mount the router once
+ReactDOM.render(<AppRouter />, document.getElementById("app"));
