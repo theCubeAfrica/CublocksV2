@@ -449,9 +449,9 @@ const GUIComponent = (props) => {
                                                 </h3>
                                             </Box>
 
-                                            <Box className={styles.watermark}>
+                                            {/* <Box className={styles.watermark}>
                                                 <Watermark />
-                                            </Box>
+                                            </Box> */}
                                         </TabPanel>
                                         {/* <TabPanel
                                             className={tabClassNames.tabPanel}
@@ -492,14 +492,14 @@ const GUIComponent = (props) => {
                                         <Backpack host={backpackHost} />
                                     ) : null}
                                 </Box>
-
+{/* 
                                 <Box
                                     className={classNames(
                                         styles.stageAndTargetWrapper,
                                         styles[stageSize],
                                     )}
                                 >
-                                    <StageWrapper
+                                     <StageWrapper
                                         isFullScreen={isFullScreen}
                                         isRendererSupported={
                                             isRendererSupported
@@ -507,8 +507,8 @@ const GUIComponent = (props) => {
                                         isRtl={isRtl}
                                         stageSize={stageSize}
                                         vm={vm}
-                                    />
-                                    <Box className={styles.targetWrapper}>
+                                    /> 
+                                     <Box className={styles.targetWrapper}>
                                         <TargetPane
                                             stageSize={stageSize}
                                             vm={vm}
@@ -517,8 +517,8 @@ const GUIComponent = (props) => {
                                                 onNewLibraryBackdropClick
                                             }
                                         />
-                                    </Box>
-                                </Box>
+                                    </Box> 
+                                </Box> */}
                             </Box>
                         </Box>
                         <DragLayer />
