@@ -50,6 +50,8 @@ import DebugModal from "../debug-modal/debug-modal.jsx";
 import { setPlatform } from "../../reducers/platform.js";
 import { PLATFORM } from "../../lib/platform.js";
 
+import AceTab from "../AceTab/AceTab.jsx";
+
 const messages = defineMessages({
     addExtension: {
         id: "gui.gui.addExtension",
@@ -153,7 +155,15 @@ const GUIComponent = (props) => {
     if (children) {
         return <Box {...componentProps}>{children}</Box>;
     }
+    // -------------------------------
+    // Add this here, alongside useEffect
+    const [aceCode, setAceCode] = React.useState("# Start coding in Python\n");
+    const handleAceCodeChange = (newCode) => {
+        setAceCode(newCode); // update state
+        console.log("Updated Python code:", newCode); // log to console
+    };
 
+    // -------------------------------
     useEffect(() => {
         if (props.platform) {
             setPlatform(props.platform);
@@ -360,7 +370,6 @@ const GUIComponent = (props) => {
                                                 )}
                                             </Tab>
                                             <Tab
-                                            
                                                 className={tabClassNames.tab}
                                                 onClick={onActivateSoundsTab}
                                             >
@@ -372,6 +381,17 @@ const GUIComponent = (props) => {
                                                     defaultMessage="Sounds"
                                                     description="Button to get to the sounds panel"
                                                     id="gui.gui.soundsTab"
+                                                />
+                                            </Tab>
+                                            <Tab className={tabClassNames.tab}>
+                                                <img
+                                                    draggable={false}
+                                                    src={codeIcon}
+                                                />
+                                                <FormattedMessage
+                                                    defaultMessage="Python"
+                                                    description="Button for Python code editor tab"
+                                                    id="gui.gui.pythonTab"
                                                 />
                                             </Tab>
                                         </TabList>
@@ -424,7 +444,9 @@ const GUIComponent = (props) => {
                                                     styles.scriptingAreaTitleContainer
                                                 }
                                             >
-                                                <h3><i>Scripting Area</i></h3>
+                                                <h3>
+                                                    <i>Scripting Area</i>
+                                                </h3>
                                             </Box>
 
                                             <Box className={styles.watermark}>
@@ -452,6 +474,18 @@ const GUIComponent = (props) => {
                                             {soundsTabVisible ? (
                                                 <SoundTab vm={vm} />
                                             ) : null}
+                                        </TabPanel>
+                                        <TabPanel
+                                            className={tabClassNames.tabPanel}
+                                        >
+                                            <AceTab
+                                                // initialCode={aceCode}
+                                                // onCodeChange={setAceCode}
+                                                initialCode={aceCode}
+                                                onCodeChange={
+                                                    handleAceCodeChange
+                                                }
+                                            />
                                         </TabPanel>
                                     </Tabs>
                                     {backpackVisible ? (
