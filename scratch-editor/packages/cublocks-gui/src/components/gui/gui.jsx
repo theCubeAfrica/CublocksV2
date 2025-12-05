@@ -869,6 +869,7 @@ const GUIComponent = (props) => {
                                             className={tabClassNames.tabPanel}
                                         >
                                             <AceTab
+                                                key={`python-tab-${activeTabIndex}`} // Changes every time tab index changes
                                                 initialCode={aceCode}
                                                 onCodeChange={
                                                     handleAceCodeChange
