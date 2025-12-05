@@ -1,4 +1,6 @@
 // src/lib/blocks-to-python.js
+// Full smart Scratch → Python code generator
+// Only imports modules when blocks are actually used!
 
 const getInputValue = (input, blocks) => {
     if (!input || !input.block) return null;
@@ -30,7 +32,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     let line = "";
 
     switch (block.opcode) {
-        // === Standard Scratch blocks ===
+        // === Standard Scratch ===
         case "event_whenflagclicked":
             line = `${indent}when flag clicked:\n`;
             break;
@@ -38,6 +40,8 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const key = block.fields?.KEY_OPTION?.value || "space";
             line = `${indent}when key "${key}" pressed:\n`;
             break;
+
+        // Motion
         case "motion_movesteps":
             const steps = getInputValue(block.inputs?.STEPS, blocks) || 10;
             line = `${indent}move(${steps})\n`;
@@ -55,15 +59,21 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const y = getInputValue(block.inputs?.Y, blocks) || 0;
             line = `${indent}go_to_position(${x}, ${y})\n`;
             break;
+
+        // Looks
         case "looks_say":
-            const msg = getInputValue(block.inputs?.MESSAGE, blocks) || "Hello!";
+            const msg =
+                getInputValue(block.inputs?.MESSAGE, blocks) || "Hello!";
             line = `${indent}say("${msg}")\n`;
             break;
         case "looks_sayforsecs":
-            const msgSec = getInputValue(block.inputs?.MESSAGE, blocks) || "Hello!";
+            const msgSec =
+                getInputValue(block.inputs?.MESSAGE, blocks) || "Hello!";
             const secs = getInputValue(block.inputs?.SECONDS, blocks) || 2;
             line = `${indent}say("${msgSec}", ${secs})\n`;
             break;
+
+        // Control
         case "control_wait":
             const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
             line = `${indent}wait(${wait})\n`;
@@ -82,62 +92,80 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `${indent}if condition:\n${indent}else:\n`;
             break;
 
-        // === YOUR ESP32 SERIAL EXTENSION BLOCKS ===
+        // === ESP32 Serial Extension ===
         case "esp32serial_whenReceived":
             line = `${indent}when ESP32 receives data:\n`;
             break;
-
         case "esp32serial_connect":
             line = `${indent}connect_to_esp32()\n`;
             break;
-
         case "esp32serial_disconnect":
             line = `${indent}disconnect_esp32()\n`;
             break;
-
         case "esp32serial_send":
-            const text = getInputValue(block.inputs?.TEXT, blocks) || "hello";
+            const text = getInputValue(block.inputs?.TEXT, blocks) || '"hello"';
             line = `${indent}send_to_esp32(${text})\n`;
             break;
 
-        case "esp32serialủng_lastMessage":
-            line = `${indent}last_esp32_message\n`;  // reporter → used in expressions
-            break;
-
+        // Reporters (return value directly)
+        case "esp32serial_lastMessage":
+            return "last_esp32_message";
         case "esp32serial_isConnected":
-            line = `${indent}esp32_connected\n`;  // boolean reporter
-            break;
+            return "esp32_connected";
 
+        // Fallback
         default:
             line = `${indent}# ${block.opcode}\n`;
     }
-
     return line;
 };
 
-const processBlockRecursively = (blockId, blocks, processed, level = 0) => {
+const processBlockRecursively = (
+    blockId,
+    blocks,
+    processed,
+    level = 0,
+    usedOpcodes,
+) => {
     if (processed.has(blockId) || !blockId) return "";
     const block = blocks.getBlock(blockId);
     if (!block) return "";
     processed.add(blockId);
 
+    if (block.opcode) usedOpcodes.add(block.opcode);
+
     let result = convertBlockToPython(block, blocks, level);
 
-    // Next block
     if (block.next) {
-        result += processBlockRecursively(block.next, blocks, processed, level);
+        result += processBlockRecursively(
+            block.next,
+            blocks,
+            processed,
+            level,
+            usedOpcodes,
+        );
     }
 
-    // Substacks (loops, if, etc.)
-    ["SUBSTACK", "SUBSTACK1", "SUBSTACK2"].forEach(name => {
+    ["SUBSTACK", "SUBSTACK1", "SUBSTACK2"].forEach((name) => {
         if (block.inputs?.[name]?.block) {
-            result += processBlockRecursively(block.inputs[name].block, blocks, processed, level + 1);
+            result += processBlockRecursively(
+                block.inputs[name].block,
+                blocks,
+                processed,
+                level + 1,
+                usedOpcodes,
+            );
         }
     });
 
-    // Conditions (if, repeat until, etc.)
     if (block.inputs?.CONDITION?.block) {
-        result += processBlockRecursively(block.inputs.CONDITION.block, blocks, processed, level);
+        result += processBlockRecursively(
+            block.inputs.CONDITION.block,
+            blocks,
+            processed,
+            level,
+            usedOpcodes,
+        );
     }
 
     return result;
@@ -146,53 +174,78 @@ const processBlockRecursively = (blockId, blocks, processed, level = 0) => {
 export const blocksToPython = (vm) => {
     if (!vm?.runtime) return "# No project loaded\n";
 
-    let code = `# Generated from Scratch blocks (with ESP32 Serial support)\n\n`;
-    code += `# Note: This is a simulation of your ESP32 code\n`;
-    code += `# In real MicroPython on ESP32, use machine.UART or serial web API\n\n`;
+    const usedOpcodes = new Set();
+    let mainCode = "";
     let hasScripts = false;
 
-    vm.runtime.targets.forEach(target => {
-        const isStage = target.isStage;
-        code += isStage ? "# Stage scripts\n" : `# Sprite: ${target.getName()}\n`;
-
+    // Generate code and collect used opcodes
+    vm.runtime.targets.forEach((target) => {
         const scripts = target.blocks._blocks;
-        const processed = new Set();
 
-        Object.values(scripts).forEach(block => {
-            if (!block.parent && block.opcode?.startsWith("event_") || block.opcode === "esp32serial_whenReceived") {
+        Object.values(scripts).forEach((block) => {
+            const isHat =
+                !block.parent &&
+                (block.opcode?.startsWith("event_") ||
+                    block.opcode === "esp32serial_whenReceived");
+
+            if (isHat) {
                 hasScripts = true;
-                const blockId = block.id || Object.keys(scripts).find(id => scripts[id] === block);
-                code += processBlockRecursively(blockId, target.blocks, processed, 0);
-                code += "\n";
+                const blockId =
+                    block.id ||
+                    Object.keys(scripts).find((id) => scripts[id] === block);
+                mainCode += `# Sprite: ${target.getName()}\n`;
+                mainCode += processBlockRecursively(
+                    blockId,
+                    target.blocks,
+                    new Set(),
+                    0,
+                    usedOpcodes,
+                );
+                mainCode += "\n";
             }
         });
-        code += "\n";
     });
 
-    // Add helper functions at the top
-    const helpers = `
-# ESP32 Serial Helper Functions (simulated)
-def connect_to_esp32():
-    print("Connecting to ESP32 via Web Serial...")
-    # In real MicroPython: uart = machine.UART(1, baudrate=115200)
+    if (!hasScripts) return "# No scripts found\n";
 
-def disconnect_esp32():
-    print("Disconnected from ESP32")
+    // Smart imports
+    let preamble = "# Generated from Scratch blocks\n";
+    preamble += "# Only imports modules you actually use!\n\n";
 
-def send_to_esp32(message):
-    print(f">>> {message}")
-    # In real MicroPython: uart.write(message + "\\n")
+    const esp32Used = [...usedOpcodes].some((op) =>
+        [
+            "esp32serial_whenReceived",
+            "esp32serial_connect",
+            "esp32serial_disconnect",
+            "esp32serial_send",
+            "esp32serial_lastMessage",
+            "esp32serial_isConnected",
+        ].includes(op),
+    );
 
-last_esp32_message = ""
-esp32_connected = False
+    if (esp32Used) {
+        preamble += `from esp32_serial import (\n`;
+        preamble += `    connect_to_esp32,\n`;
+        preamble += `    disconnect_esp32,\n`;
+        preamble += `    send_to_esp32,\n`;
+        preamble += `    last_esp32_message,\n`;
+        preamble += `    esp32_connected,\n`;
+        preamble += `    when_esp32_receives\n`;
+        preamble += `)\n\n`;
+    }
 
-# Simulate incoming data
-def simulate_incoming(data):
-    global last_esp32_message
-    last_esp32_message = data
-    print(f"ESP32: {data}")
+    const motionUsed = [...usedOpcodes].some((op) =>
+        [
+            "motion_movesteps",
+            "motion_turnright",
+            "motion_turnleft",
+            "motion_gotoxy",
+        ].includes(op),
+    );
 
-`.trim() + "\n\n";
+    if (motionUsed) {
+        preamble += `from turtle_graphics import move, turn_right, turn_left, go_to_position\n\n`;
+    }
 
-    return hasScripts ? helpers + code.trim() + "\n" : "# No event or ESP32 blocks found\n";
+    return preamble + mainCode.trim() + "\n";
 };
