@@ -443,4 +443,64 @@ Blockly.Blocks["gateway_ip_config"] = {
     },
 };
 
+// PRINT TEXT BLOCK
+Blockly.Blocks["print_text"] = {
+    init: function () {
+        this.appendValueInput("TEXT")
+            .setCheck(null)
+            .appendField("print");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setStyle('control_blocks');
+        this.setTooltip("Print text to console");
+        this.setHelpUrl("");
+    },
+};
+
+// SIMPLE SAY BLOCK  
+Blockly.Blocks["say"] = {
+    init: function () {
+        this.appendDummyInput()
+            .appendField("say")
+            .appendField(new Blockly.FieldTextInput("Hello"), "MESSAGE");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setStyle('control_blocks');
+        this.setTooltip("Say a message");
+        this.setHelpUrl("");
+    },
+};
+
+// PRINT VARIABLE BLOCK
+Blockly.Blocks["print_variable"] = {
+    init: function () {
+        this.appendDummyInput()
+            .appendField("print variable")
+            .appendField(new Blockly.FieldTextInput("temp"), "VAR_NAME");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setStyle('control_blocks');
+        this.setTooltip("Print the value of a variable");
+        this.setHelpUrl("");
+    },
+};
+
+// FORMATTED PRINT BLOCK
+Blockly.Blocks["print_formatted"] = {
+    init: function () {
+        this.appendDummyInput()
+            .appendField("print")
+            .appendField(new Blockly.FieldTextInput("Temperature: "), "LABEL")
+            .appendField("variable")
+            .appendField(new Blockly.FieldTextInput("temp"), "VAR_NAME")
+            .appendField("unit")
+            .appendField(new Blockly.FieldTextInput("°C"), "UNIT");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setStyle('control_blocks');
+        this.setTooltip("Print formatted text with variable and unit");
+        this.setHelpUrl("");
+    },
+};
+
 //.....................GATE WAY..................................

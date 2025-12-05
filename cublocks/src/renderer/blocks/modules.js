@@ -358,42 +358,6 @@ Blockly.Blocks["main_motors"] = {
     },
 };
 
-Blockly.Blocks["dht_on_wifi"] = {
-    init: function () {
-        this.appendDummyInput()
-            .appendField("connect DHT11 sensor on pin")
-            .appendField(
-                new Blockly.FieldDropdown([
-                    ["IO2", "2"],
-                    ["IO4", "4"],
-                    ["IO5", "5"],
-                    ["IO12", "12"],
-                    ["IO13", "13"],
-                    ["IO14", "14"],
-                    ["IO15", "15"],
-                    ["IO16", "16"],
-                    ["IO17", "17"],
-                    ["IO18", "18"],
-                    ["IO19", "19"],
-                    ["IO21", "21"],
-                    ["IO22", "22"],
-                    ["IO23", "23"],
-                    ["IO25", "25"],
-                    ["IO26", "26"],
-                    ["IO27", "27"],
-                    ["IO32", "32"],
-                    ["IO33", "33"],
-                ]),
-                "PIN"
-            );
-        this.setInputsInline(true);
-        this.setPreviousStatement(true, null);
-        this.setNextStatement(true, null);
-        this.setStyle('control_blocks');
-        this.setTooltip("");
-        this.setHelpUrl("");
-    },
-};
 
 Blockly.Blocks["ultrasonic_on_top"] = {
     init: function () {
@@ -730,6 +694,43 @@ Blockly.Blocks["dht_sensor"] = {
             );
         this.setInputsInline(true);
         this.setOutput(true, null);
+        this.setStyle('control_blocks');
+        this.setTooltip("");
+        this.setHelpUrl("");
+    },
+};
+
+Blockly.Blocks["dht_on_wifi"] = {
+    init: function () {
+        this.appendDummyInput()
+            .appendField("connect DHT11 sensor on pin")
+            .appendField(
+                new Blockly.FieldDropdown([
+                    ["IO2", "2"],
+                    ["IO4", "4"],
+                    ["IO5", "5"],
+                    ["IO12", "12"],
+                    ["IO13", "13"],
+                    ["IO14", "14"],
+                    ["IO15", "15"],
+                    ["IO16", "16"],
+                    ["IO17", "17"],
+                    ["IO18", "18"],
+                    ["IO19", "19"],
+                    ["IO21", "21"],
+                    ["IO22", "22"],
+                    ["IO23", "23"],
+                    ["IO25", "25"],
+                    ["IO26", "26"],
+                    ["IO27", "27"],
+                    ["IO32", "32"],
+                    ["IO33", "33"],
+                ]),
+                "PIN"
+            );
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
         this.setStyle('control_blocks');
         this.setTooltip("");
         this.setHelpUrl("");

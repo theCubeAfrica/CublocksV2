@@ -193,6 +193,22 @@ export const getToolbox = (locale) => {
         contents: [
             {
                 kind: "block",
+                type: "print_text",
+            },
+            {
+                kind: "block",
+                type: "say",
+            },
+            {
+                kind: "block",
+                type: "print_variable",
+            },
+            {
+                kind: "block",
+                type: "print_formatted",
+            },
+            {
+                kind: "block",
                 type: "init_serial",
             },
             {
@@ -312,7 +328,8 @@ export const getToolbox = (locale) => {
         { "kind": "block", "type": "ultrasonic_bottom" },
         { "kind": "block", "type": "ultrasonic_on_top" },
 
-        { "kind": "block", "type": "dht_on_wifi" }, 
+        { "kind": "block", "type": "dht_on_wifi" },
+        { "kind": "block", "type": "dht_sensor" },
 
         { "kind": "block", "type": "middle_motor" },
         { "kind": "block", "type": "main_motors" },

@@ -39,6 +39,26 @@ forBlock["print_text"] = function (block, generator) {
   return `print(${text})\n`;
 };
 
+// SIMPLE SAY BLOCK
+forBlock["say"] = function (block, generator) {
+  const message = block.getFieldValue("MESSAGE");
+  return `print("${message}", end="")\nprint()\n`;
+};
+
+// PRINT VARIABLE BLOCK
+forBlock["print_variable"] = function (block, generator) {
+  const varName = block.getFieldValue("VAR_NAME");
+  return `print(${varName})\n`;
+};
+
+// FORMATTED PRINT BLOCK
+forBlock["print_formatted"] = function (block, generator) {
+  const label = block.getFieldValue("LABEL");
+  const varName = block.getFieldValue("VAR_NAME");
+  const unit = block.getFieldValue("UNIT");
+  return `print("${label}" + str(${varName}) + "${unit}")\n`;
+};
+
 /* ---------------------------------------------------
    CUSTOM OPERATORS
 --------------------------------------------------- */
@@ -326,8 +346,14 @@ forBlock["init_serial"] = function (block, generator) {
   return "";
 };
 
-forBlock["serial_write"] = function (block) {
-  return `uart${block.getFieldValue("serialselct")}.write('${block.getFieldValue("serialInput")}\\n')\n`;
+forBlock["serial_write"] = function (block, generator) {
+  const port = block.getFieldValue("serialselct");
+  const text = block.getFieldValue("serialInput");
+  
+  addMachineImport(generator, "UART");
+  addSetup(generator, `uart_setup_${port}`, `uart${port} = UART(${port}, baudrate=115200, tx=17, rx=16)`);
+  
+  return `uart${port}.write('${text}\\n')\n`;
 };
 
 forBlock["serial_check"] = function (block) {
@@ -405,7 +431,7 @@ forBlock["get_data_from_terminal"] = function (block, generator) {
    MODULES
 --------------------------------------------------- */
 
-// DHT11 SENSOR
+// DHT11 SENSOR SETUP
 forBlock["dht_on_wifi"] = function (block, generator) {
   const pin = block.getFieldValue("PIN");
 
@@ -414,6 +440,26 @@ forBlock["dht_on_wifi"] = function (block, generator) {
   addSetup(generator, "dht_setup", `dht_sensor = dht.DHT11(Pin(${pin}))`);
 
   return "# DHT11 sensor ready\n";
+};
+
+// DHT11 SENSOR READING
+forBlock["dht_sensor"] = function (block, generator) {
+  const sensor_type = block.getFieldValue("SENSOR");
+  const pin = block.getFieldValue("PIN");
+  
+  addMachineImport(generator, "Pin");
+  addImport(generator, "import_dht", "import dht");
+  addSetup(generator, `dht_setup`, `dht_sensor = dht.DHT11(Pin(${pin}))`);
+  
+  // Generate code to measure and return the value
+  const measureCode = `dht_sensor.measure()`;
+  addSetup(generator, `dht_measure`, measureCode);
+  
+  const code = sensor_type === "Temperature" 
+    ? `dht_sensor.temperature()`
+    : `dht_sensor.humidity()`;
+    
+  return [code, generator.ORDER_ATOMIC];
 };
 
 // MIDDLE MOTOR SETUP
