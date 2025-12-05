@@ -1,7 +1,7 @@
 import classNames from "classnames";
 import omit from "lodash.omit";
 import PropTypes from "prop-types";
-import React, { useEffect, useCallback,useState ,useRef } from "react";
+import React, { useEffect, useCallback, useState, useRef } from "react";
 import {
     defineMessages,
     FormattedMessage,
@@ -163,112 +163,231 @@ const GUIComponent = (props) => {
     //     console.log("Updated Python code:", newCode); // log to console
     // };
 
-    // Add state for generated Python code
+    // -------------------------------
+    // Add state hooks here
     const [generatedPythonCode, setGeneratedPythonCode] = useState(
         "# Generated from blocks\n",
     );
     const [aceCode, setAceCode] = useState("# Start coding in Python\n");
     const blockListenerRef = useRef(null);
 
-   // Simpler blocksToPython function
-const blocksToPython = useCallback(() => {
-    if (!vm || !vm.runtime) return "";
-    
-    try {
-        let pythonCode = "# Block operations:\n\n";
-        
-        // Get all targets
-        vm.runtime.targets.forEach(target => {
-            if (target.isStage) {
-                pythonCode += "## Stage\n";
-            } else {
-                pythonCode += `## Sprite: ${target.getName()}\n`;
-            }
-            
-            // Get blocks from the target
-            const blocks = target.blocks;
-            const blockData = blocks._blocks;
-            
-            Object.values(blockData).forEach(block => {
-                if (block.opcode && !block.parent) {
-                    // Only show top-level blocks
-                    pythonCode += `# ${block.opcode}\n`;
-                    
-                    // Show inputs if available
-                    if (block.inputs) {
-                        Object.entries(block.inputs).forEach(([inputName, inputValue]) => {
-                            if (inputValue && inputValue.block) {
-                                pythonCode += `#   ${inputName}: [block ${inputValue.block}]\n`;
-                            }
-                        });
-                    }
-                    
-                    // Show fields if available
-                    if (block.fields) {
-                        Object.entries(block.fields).forEach(([fieldName, fieldValue]) => {
-                            pythonCode += `#   ${fieldName}: ${fieldValue.value}\n`;
-                        });
-                    }
-                    
-                    pythonCode += "\n";
-                }
-            });
-            
-            pythonCode += "\n";
-        });
-        
-        return pythonCode || "# No blocks detected\n";
-    } catch (error) {
-        console.error("Error reading blocks:", error);
-        return "# Error reading blocks\n";
-    }
-}, [vm]);
+    // Function to convert blocks to Python using Scratch VM's method
+    const blocksToPython = useCallback(() => {
+        if (!vm || !vm.runtime) return "";
 
-    // Listen to workspace changes
+        try {
+            // Method 1: Use Scratch VM's sequencer to generate code
+            // This is more reliable than trying to access blocks directly
+            const targets = vm.runtime.targets;
+            let pythonCode = "# Generated from Scratch blocks\n\n";
+
+            // Process each sprite/target
+            targets.forEach((target) => {
+                if (target.isStage) {
+                    pythonCode += "# Stage scripts\n";
+                } else {
+                    pythonCode += `# Sprite: ${target.getName()}\n`;
+                }
+
+                // Get all scripts/blocks for this target
+                const scripts = target.blocks._blocks;
+                Object.keys(scripts).forEach((blockId) => {
+                    const block = scripts[blockId];
+                    if (!block.parent && block.opcode) {
+                        // This is a top-level block (event block)
+                        pythonCode += convertBlockToPython(
+                            block,
+                            target.blocks,
+                        );
+                    }
+                });
+
+                pythonCode += "\n";
+            });
+
+            return pythonCode || "# No blocks to convert\n";
+        } catch (error) {
+            console.error("Error converting blocks to Python:", error);
+            return "# Error converting blocks\n";
+        }
+    }, [vm]);
+
+    // Helper function to convert a single block to Python
+    const convertBlockToPython = (block, blocks) => {
+        if (!block || !block.opcode) return "";
+
+        let pythonLine = "";
+
+        // Map Scratch opcodes to Python
+        switch (block.opcode) {
+            case "event_whenflagclicked":
+                pythonLine = "when flag clicked:\n";
+                break;
+            case "motion_movesteps":
+                const steps = block.fields?.STEPS?.value || 10;
+                pythonLine = `    move(${steps})\n`;
+                break;
+            case "motion_turnright":
+                const degrees = block.fields?.DEGREES?.value || 15;
+                pythonLine = `    turn_right(${degrees})\n`;
+                break;
+            case "motion_turnleft":
+                const degreesLeft = block.fields?.DEGREES?.value || 15;
+                pythonLine = `    turn_left(${degreesLeft})\n`;
+                break;
+            case "looks_say":
+                const message = block.fields?.MESSAGE?.value || "Hello!";
+                pythonLine = `    say("${message}")\n`;
+                break;
+            case "looks_sayforsecs":
+                const sayMsg = block.fields?.MESSAGE?.value || "Hello!";
+                const secs = block.inputs?.SECONDS?.block || 2;
+                const secsValue = getInputValue(secs, blocks);
+                pythonLine = `    say("${sayMsg}", ${secsValue})\n`;
+                break;
+            case "control_wait":
+                const waitSecs = block.inputs?.DURATION?.block;
+                const waitValue = waitSecs
+                    ? getInputValue(waitSecs, blocks)
+                    : 1;
+                pythonLine = `    wait(${waitValue})\n`;
+                break;
+            case "control_repeat":
+                const times = block.inputs?.TIMES?.block;
+                const repeatValue = times ? getInputValue(times, blocks) : 10;
+                pythonLine = `    repeat ${repeatValue} times:\n`;
+                // Process inner blocks
+                const innerBlock = block.inputs?.SUBSTACK?.block;
+                if (innerBlock) {
+                    pythonLine += processBlockChain(innerBlock, blocks, 2);
+                }
+                break;
+            default:
+                pythonLine = `    # ${block.opcode} block\n`;
+        }
+
+        return pythonLine;
+    };
+
+    // Helper to get input value from a block
+    const getInputValue = (blockId, blocks) => {
+        if (!blockId) return "0";
+        const block = blocks.getBlock(blockId);
+        if (!block) return "0";
+
+        // Check for fields first (static values)
+        if (block.fields) {
+            const fieldNames = Object.keys(block.fields);
+            if (fieldNames.length > 0) {
+                return block.fields[fieldNames[0]]?.value || "0";
+            }
+        }
+
+        // Check for value inputs
+        if (block.opcode === "math_number") {
+            return block.fields?.NUM?.value || "0";
+        }
+
+        return "0";
+    };
+
+    // Process a chain of blocks
+    const processBlockChain = (startBlockId, blocks, indentLevel = 1) => {
+        let result = "";
+        let currentBlockId = startBlockId;
+
+        while (currentBlockId) {
+            const block = blocks.getBlock(currentBlockId);
+            if (!block) break;
+
+            // Add indentation
+            const indent = "    ".repeat(indentLevel);
+            result +=
+                indent + convertBlockToPython(block, blocks).trim() + "\n";
+
+            // Get next block in chain
+            currentBlockId = block.next;
+        }
+
+        return result;
+    };
+
+    // Listen to workspace changes using Scratch VM events
     useEffect(() => {
-        if (!vm || !vm.runtime) return;
+        if (!vm) return;
 
         const updatePythonFromBlocks = () => {
             const newPythonCode = blocksToPython();
             setGeneratedPythonCode(newPythonCode);
-            // Also update aceCode if user isn't actively typing
-            // This ensures the editor shows the generated code
-            setAceCode(newPythonCode);
+            // Update aceCode only if user isn't actively typing
+            setAceCode((prevCode) => {
+                // Only update if the code is significantly different
+                // This prevents overwriting user edits
+                if (
+                    prevCode === "# Start coding in Python\n" ||
+                    prevCode.startsWith("# Generated from blocks") ||
+                    prevCode === newPythonCode
+                ) {
+                    return newPythonCode;
+                }
+                return prevCode;
+            });
         };
 
-        // Listen to workspace changes
-        const workspaceChangeListener = () => {
-            updatePythonFromBlocks();
-        };
+        // Listen to VM events for block changes
+        const vmListeners = [
+            "BLOCK_DRAG_UPDATE",
+            "BLOCK_DRAG_END",
+            "BLOCK_CREATE",
+            "BLOCK_DELETE",
+            "BLOCK_CHANGE",
+            "PROJECT_LOADED",
+        ];
 
-        // Get the workspace and add change listener
-        const workspace = Blockly.getMainWorkspace();
-        if (workspace) {
-            workspace.addChangeListener(workspaceChangeListener);
-            blockListenerRef.current = workspaceChangeListener;
+        vmListeners.forEach((eventName) => {
+            vm.runtime.on(eventName, updatePythonFromBlocks);
+        });
 
-            // Initial conversion
-            updatePythonFromBlocks();
+        // Also listen to workspace changes directly if Blockly is available
+        if (typeof Blockly !== "undefined") {
+            const workspace = Blockly.getMainWorkspace();
+            if (workspace) {
+                const workspaceChangeListener = () => {
+                    // Debounce the update to prevent too frequent updates
+                    clearTimeout(blockListenerRef.current);
+                    blockListenerRef.current = setTimeout(
+                        updatePythonFromBlocks,
+                        100,
+                    );
+                };
+
+                workspace.addChangeListener(workspaceChangeListener);
+                blockListenerRef.current = workspaceChangeListener;
+            }
         }
 
-        // Also listen to VM events for script changes
-        const vmListener = () => {
-            updatePythonFromBlocks();
-        };
-
-        vm.runtime.on("SCRIPT_GLOW_ON", vmListener);
-        vm.runtime.on("SCRIPT_GLOW_OFF", vmListener);
-        vm.runtime.on("PROJECT_LOADED", vmListener);
+        // Initial conversion
+        updatePythonFromBlocks();
 
         // Cleanup
         return () => {
-            const workspace = Blockly.getMainWorkspace();
-            if (workspace && blockListenerRef.current) {
-                workspace.removeChangeListener(blockListenerRef.current);
+            // Remove VM listeners
+            vmListeners.forEach((eventName) => {
+                vm.runtime.off(eventName, updatePythonFromBlocks);
+            });
+
+            // Remove workspace listener
+            if (typeof Blockly !== "undefined" && blockListenerRef.current) {
+                const workspace = Blockly.getMainWorkspace();
+                if (workspace) {
+                    workspace.removeChangeListener(blockListenerRef.current);
+                }
             }
-            vm.runtime.off("SCRIPT_GLOW_ON", vmListener);
-            vm.runtime.off("SCRIPT_GLOW_OFF", vmListener);
-            vm.runtime.off("PROJECT_LOADED", vmListener);
+
+            // Clear any pending timeout
+            if (blockListenerRef.current?.timeoutId) {
+                clearTimeout(blockListenerRef.current.timeoutId);
+            }
         };
     }, [vm, blocksToPython]);
 
