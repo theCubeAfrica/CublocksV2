@@ -27,7 +27,25 @@ class ESP32SerialExtension {
                     blockType: "hat",
                     text: "when ESP32 Start",
                 },
+                {
+                    opcode: "setMotorDirection",
+                    text: "set [MOTOR_ID] direction to [MOTOR_DIRECTION]",
+                    blockType: "command",
+                    arguments: {
+                        MOTOR_ID: {
+                            type: "string",
+                            menu: "MOTOR_ID",
+                            defaultValue: "1",
+                        },
+                        MOTOR_DIRECTION: {
+                            type: "string",
+                            menu: "MOTOR_DIRECTION",
+                            defaultValue: "1",
+                        },
+                    },
+                },
                 "---",
+
                 {
                     opcode: "connect",
                     blockType: "command",
@@ -61,6 +79,48 @@ class ESP32SerialExtension {
                     text: "ESP32 connected?",
                 },
             ],
+            menus: {
+                MOTOR_ID: {
+                    acceptReporters: true,
+                    items: [
+                        {
+                            text: "motor",
+
+                            value: "WeDo2MotorLabel.DEFAULT",
+                        },
+                        {
+                            text: "motor A",
+
+                            value: "WeDo2MotorLabel.A",
+                        },
+                    ],
+                },
+                MOTOR_DIRECTION: {
+                    acceptReporters: true,
+                    items: [
+                        {
+                            text: "this way",
+
+                            value: "1",
+                        },
+                        {
+                            text: "that way",
+
+                            value: "-1",
+                        },
+                        {
+                            text: "reverse",
+
+                            value: "2",
+                        },
+                    ],
+                },
+
+                OP: {
+                    acceptReporters: true,
+                    items: ["<", ">"],
+                },
+            },
         };
     }
 
