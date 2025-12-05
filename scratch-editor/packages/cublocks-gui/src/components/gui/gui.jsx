@@ -170,35 +170,59 @@ const GUIComponent = (props) => {
     const [aceCode, setAceCode] = useState("# Start coding in Python\n");
     const blockListenerRef = useRef(null);
 
-    // Function to convert blocks to Python
-    const blocksToPython = useCallback(() => {
-        if (!vm || !vm.runtime) return "";
-
-        try {
-            // Get the main workspace (or all workspaces)
-            const workspace = Blockly.getMainWorkspace();
-            if (!workspace) return "";
-
-            // Get all top-level blocks
-            const topBlocks = workspace.getTopBlocks(true);
-            let pythonCode = "";
-
-            // Convert each top-level block to Python
-            topBlocks.forEach((block) => {
-                if (block.type !== "procedures_definition") {
-                    const code = vm.runtime.blocks.blockToCode(block);
-                    if (code && typeof code === "string") {
-                        pythonCode += code + "\n\n";
+   // Simpler blocksToPython function
+const blocksToPython = useCallback(() => {
+    if (!vm || !vm.runtime) return "";
+    
+    try {
+        let pythonCode = "# Block operations:\n\n";
+        
+        // Get all targets
+        vm.runtime.targets.forEach(target => {
+            if (target.isStage) {
+                pythonCode += "## Stage\n";
+            } else {
+                pythonCode += `## Sprite: ${target.getName()}\n`;
+            }
+            
+            // Get blocks from the target
+            const blocks = target.blocks;
+            const blockData = blocks._blocks;
+            
+            Object.values(blockData).forEach(block => {
+                if (block.opcode && !block.parent) {
+                    // Only show top-level blocks
+                    pythonCode += `# ${block.opcode}\n`;
+                    
+                    // Show inputs if available
+                    if (block.inputs) {
+                        Object.entries(block.inputs).forEach(([inputName, inputValue]) => {
+                            if (inputValue && inputValue.block) {
+                                pythonCode += `#   ${inputName}: [block ${inputValue.block}]\n`;
+                            }
+                        });
                     }
+                    
+                    // Show fields if available
+                    if (block.fields) {
+                        Object.entries(block.fields).forEach(([fieldName, fieldValue]) => {
+                            pythonCode += `#   ${fieldName}: ${fieldValue.value}\n`;
+                        });
+                    }
+                    
+                    pythonCode += "\n";
                 }
             });
-
-            return pythonCode || "# No blocks to convert\n";
-        } catch (error) {
-            console.error("Error converting blocks to Python:", error);
-            return "# Error converting blocks\n";
-        }
-    }, [vm]);
+            
+            pythonCode += "\n";
+        });
+        
+        return pythonCode || "# No blocks detected\n";
+    } catch (error) {
+        console.error("Error reading blocks:", error);
+        return "# Error reading blocks\n";
+    }
+}, [vm]);
 
     // Listen to workspace changes
     useEffect(() => {
