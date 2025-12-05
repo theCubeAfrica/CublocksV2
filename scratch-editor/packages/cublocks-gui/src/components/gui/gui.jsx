@@ -51,6 +51,7 @@ import { setPlatform } from "../../reducers/platform.js";
 import { PLATFORM } from "../../lib/platform.js";
 
 import AceTab from "../AceTab/AceTab.jsx";
+import { blocksToPython } from '../blocks-to-python/blocks-to-python.js';  // Add this import!
 
 const messages = defineMessages({
     addExtension: {
@@ -165,391 +166,57 @@ const GUIComponent = (props) => {
 
     // -------------------------------
     // Add state hooks here
-    const [generatedPythonCode, setGeneratedPythonCode] = useState(
-        "# Generated from blocks\n",
-    );
-    const [aceCode, setAceCode] = useState("# Start coding in Python\n");
+    const [generatedPythonCode, setGeneratedPythonCode] = useState("# Loading...");
     const blockListenerRef = useRef(null);
 
-    // Function to convert blocks to Python using Scratch VM's method
-    // Function to convert blocks to Python using Scratch VM's method
-    const blocksToPython = useCallback(() => {
-        if (!vm || !vm.runtime) return "";
-
-        try {
-            const targets = vm.runtime.targets;
-            let pythonCode = "# Generated from Scratch blocks\n\n";
-            let hasBlocks = false;
-
-            // Process each sprite/target
-            targets.forEach((target) => {
-                if (target.isStage) {
-                    pythonCode += "# Stage scripts\n";
-                } else {
-                    pythonCode += `# Sprite: ${target.getName()}\n`;
-                }
-
-                // Get all scripts/blocks for this target
-                const scripts = target.blocks._blocks;
-                const processedBlocks = new Set();
-
-                // First pass: process all top-level event blocks
-                Object.entries(scripts).forEach(([blockId, block]) => {
-                    if (
-                        !block.parent &&
-                        block.opcode &&
-                        block.opcode.startsWith("event_")
-                    ) {
-                        hasBlocks = true;
-                        pythonCode += processBlockRecursively(
-                            blockId,
-                            target.blocks,
-                            processedBlocks,
-                            0,
-                        );
-                        pythonCode += "\n";
-                    }
-                });
-
-                pythonCode += "\n";
-            });
-
-            return hasBlocks ? pythonCode : "# No blocks to convert\n";
-        } catch (error) {
-            console.error("Error converting blocks to Python:", error);
-            return "# Error converting blocks\n";
-        }
-    }, [vm]);
-
-    // Recursive function to process blocks and their children
-    const processBlockRecursively = (
-        blockId,
-        blocks,
-        processedBlocks,
-        indentLevel = 0,
-    ) => {
-        if (processedBlocks.has(blockId)) return "";
-        if (!blockId) return "";
-
-        const block = blocks.getBlock(blockId);
-        if (!block) return "";
-
-        processedBlocks.add(blockId);
-        let result = "";
-        const indent = "    ".repeat(indentLevel);
-
-        // Convert current block
-        const blockPython = convertBlockToPython(block, blocks, indentLevel);
-        result += blockPython;
-
-        // Process next block in chain
-        if (block.next) {
-            result += processBlockRecursively(
-                block.next,
-                blocks,
-                processedBlocks,
-                indentLevel,
-            );
-        }
-
-        // Process substacks (for loops, if statements, etc.)
-        const substackInputs = ["SUBSTACK", "SUBSTACK1", "SUBSTACK2"];
-        substackInputs.forEach((inputName) => {
-            if (
-                block.inputs &&
-                block.inputs[inputName] &&
-                block.inputs[inputName].block
-            ) {
-                const substackId = block.inputs[inputName].block;
-                result += processBlockRecursively(
-                    substackId,
-                    blocks,
-                    processedBlocks,
-                    indentLevel + 1,
-                );
-            }
-        });
-
-        // Process condition blocks (for if statements)
-        if (
-            block.inputs &&
-            block.inputs.CONDITION &&
-            block.inputs.CONDITION.block
-        ) {
-            const conditionId = block.inputs.CONDITION.block;
-            // Process condition block but don't indent it
-            result += processBlockRecursively(
-                conditionId,
-                blocks,
-                processedBlocks,
-                indentLevel,
-            );
-        }
-
-        return result;
-    };
-
-    // Updated convertBlockToPython with better formatting
-    const convertBlockToPython = (block, blocks, indentLevel = 0) => {
-        if (!block || !block.opcode) return "";
-
-        const indent = "    ".repeat(indentLevel);
-        let pythonLine = "";
-
-        // Map Scratch opcodes to Python with better formatting
-        switch (block.opcode) {
-            case "event_whenflagclicked":
-                pythonLine = `${indent}when flag clicked:\n`;
-                break;
-            case "event_whenkeypressed":
-                const key = block.fields?.KEY_OPTION?.value || "space";
-                pythonLine = `${indent}when key "${key}" pressed:\n`;
-                break;
-            case "motion_movesteps":
-                const steps =
-                    getInputValue(block.inputs?.STEPS, blocks) ||
-                    block.fields?.STEPS?.value ||
-                    10;
-                pythonLine = `${indent}move(${steps})\n`;
-                break;
-            case "motion_turnright":
-                const degrees =
-                    getInputValue(block.inputs?.DEGREES, blocks) ||
-                    block.fields?.DEGREES?.value ||
-                    15;
-                pythonLine = `${indent}turn_right(${degrees})\n`;
-                break;
-            case "motion_turnleft":
-                const degreesLeft =
-                    getInputValue(block.inputs?.DEGREES, blocks) ||
-                    block.fields?.DEGREES?.value ||
-                    15;
-                pythonLine = `${indent}turn_left(${degreesLeft})\n`;
-                break;
-            case "motion_goto":
-                const location = block.fields?.TO?.value || "random";
-                pythonLine = `${indent}go_to("${location}")\n`;
-                break;
-            case "motion_gotoxy":
-                const x = getInputValue(block.inputs?.X, blocks) || 0;
-                const y = getInputValue(block.inputs?.Y, blocks) || 0;
-                pythonLine = `${indent}go_to_position(${x}, ${y})\n`;
-                break;
-            case "looks_say":
-                const message =
-                    getInputValue(block.inputs?.MESSAGE, blocks) ||
-                    block.fields?.MESSAGE?.value ||
-                    "Hello!";
-                pythonLine = `${indent}say("${message}")\n`;
-                break;
-            case "looks_sayforsecs":
-                const sayMsg =
-                    getInputValue(block.inputs?.MESSAGE, blocks) ||
-                    block.fields?.MESSAGE?.value ||
-                    "Hello!";
-                const secs = getInputValue(block.inputs?.SECONDS, blocks) || 2;
-                pythonLine = `${indent}say("${sayMsg}", ${secs})\n`;
-                break;
-            case "looks_think":
-                const thinkMsg =
-                    getInputValue(block.inputs?.MESSAGE, blocks) ||
-                    block.fields?.MESSAGE?.value ||
-                    "Hmm...";
-                pythonLine = `${indent}think("${thinkMsg}")\n`;
-                break;
-            case "control_wait":
-                const waitSecs =
-                    getInputValue(block.inputs?.DURATION, blocks) || 1;
-                pythonLine = `${indent}wait(${waitSecs})\n`;
-                break;
-            case "control_repeat":
-                const times = getInputValue(block.inputs?.TIMES, blocks) || 10;
-                pythonLine = `${indent}for _ in range(${times}):\n`;
-                break;
-            case "control_forever":
-                pythonLine = `${indent}while True:\n`;
-                break;
-            case "control_if":
-                pythonLine = `${indent}if condition:\n`;
-                break;
-            case "control_if_else":
-                pythonLine = `${indent}if condition:\n`;
-                // SUBSTACK will be processed recursively
-                pythonLine += `${indent}else:\n`;
-                break;
-            case "control_repeat_until":
-                pythonLine = `${indent}while not condition:\n`;
-                break;
-            case "control_stop":
-                const stopOption = block.fields?.STOP_OPTION?.value || "all";
-                pythonLine = `${indent}stop("${stopOption}")\n`;
-                break;
-            case "sensing_touchingobject":
-                const object =
-                    block.fields?.TOUCHINGOBJECTMENU?.value || "_mouse_";
-                pythonLine = `${indent}touching("${object}")\n`;
-                break;
-            case "operator_add":
-                const num1 = getInputValue(block.inputs?.NUM1, blocks) || 0;
-                const num2 = getInputValue(block.inputs?.NUM2, blocks) || 0;
-                pythonLine = `${indent}${num1} + ${num2}\n`;
-                break;
-            case "operator_subtract":
-                const sub1 = getInputValue(block.inputs?.NUM1, blocks) || 0;
-                const sub2 = getInputValue(block.inputs?.NUM2, blocks) || 0;
-                pythonLine = `${indent}${sub1} - ${sub2}\n`;
-                break;
-            case "operator_multiply":
-                const mul1 = getInputValue(block.inputs?.NUM1, blocks) || 0;
-                const mul2 = getInputValue(block.inputs?.NUM2, blocks) || 0;
-                pythonLine = `${indent}${mul1} * ${mul2}\n`;
-                break;
-            case "operator_divide":
-                const div1 = getInputValue(block.inputs?.NUM1, blocks) || 0;
-                const div2 = getInputValue(block.inputs?.NUM2, blocks) || 1;
-                pythonLine = `${indent}${div1} / ${div2}\n`;
-                break;
-            case "operator_random":
-                const from = getInputValue(block.inputs?.FROM, blocks) || 1;
-                const to = getInputValue(block.inputs?.TO, blocks) || 10;
-                pythonLine = `${indent}random(${from}, ${to})\n`;
-                break;
-            case "operator_equals":
-                const eq1 = getInputValue(block.inputs?.OPERAND1, blocks) || 0;
-                const eq2 = getInputValue(block.inputs?.OPERAND2, blocks) || 0;
-                pythonLine = `${indent}${eq1} == ${eq2}\n`;
-                break;
-            case "operator_gt":
-                const gt1 = getInputValue(block.inputs?.OPERAND1, blocks) || 0;
-                const gt2 = getInputValue(block.inputs?.OPERAND2, blocks) || 0;
-                pythonLine = `${indent}${gt1} > ${gt2}\n`;
-                break;
-            case "operator_lt":
-                const lt1 = getInputValue(block.inputs?.OPERAND1, blocks) || 0;
-                const lt2 = getInputValue(block.inputs?.OPERAND2, blocks) || 0;
-                pythonLine = `${indent}${lt1} < ${lt2}\n`;
-                break;
-            case "data_variable":
-                const variable = block.fields?.VARIABLE?.value || "my_var";
-                pythonLine = `${indent}${variable}\n`;
-                break;
-            default:
-                // For any other block, just show the opcode
-                pythonLine = `${indent}# ${block.opcode}\n`;
-        }
-
-        return pythonLine;
-    };
-
-    // Improved getInputValue function
-    const getInputValue = (input, blocks) => {
-        if (!input || !input.block) return null;
-
-        const block = blocks.getBlock(input.block);
-        if (!block) return null;
-
-        // Handle different types of value blocks
-        switch (block.opcode) {
-            case "math_number":
-                return block.fields?.NUM?.value || "0";
-            case "text":
-                return `"${block.fields?.TEXT?.value || ""}"`;
-            case "argument_reporter_string_number":
-                return block.fields?.VALUE?.value || "0";
-            case "data_variable":
-                return block.fields?.VARIABLE?.value || "my_var";
-            default:
-                // For operator blocks, recursively get their value
-                if (block.opcode.startsWith("operator_")) {
-                    return convertBlockToPython(block, blocks, 0).trim();
-                }
-                return null;
-        }
-    };
-
-    // Listen to workspace changes using Scratch VM events
+    // === CLEAN & SIMPLE Python generation ===
     useEffect(() => {
         if (!vm) return;
 
-        const updatePythonFromBlocks = () => {
-            const newPythonCode = blocksToPython();
-            setGeneratedPythonCode(newPythonCode);
-            // Update aceCode only if user isn't actively typing
-            setAceCode((prevCode) => {
-                // Only update if the code is significantly different
-                // This prevents overwriting user edits
-                if (
-                    prevCode === "# Start coding in Python\n" ||
-                    prevCode.startsWith("# Generated from blocks") ||
-                    prevCode === newPythonCode
-                ) {
-                    return newPythonCode;
-                }
-                return prevCode;
-            });
+        const updateCode = () => {
+            const newCode = blocksToPython(vm);
+            setGeneratedPythonCode(newCode);
         };
 
-        // Listen to VM events for block changes
-        const vmListeners = [
-            "BLOCK_DRAG_UPDATE",
+        // VM events
+        const events = [
             "BLOCK_DRAG_END",
             "BLOCK_CREATE",
             "BLOCK_DELETE",
             "BLOCK_CHANGE",
             "PROJECT_LOADED",
         ];
+        events.forEach(e => vm.runtime.on(e, updateCode));
 
-        vmListeners.forEach((eventName) => {
-            vm.runtime.on(eventName, updatePythonFromBlocks);
-        });
-
-        // Also listen to workspace changes directly if Blockly is available
+        // Blockly workspace listener (debounced)
         if (typeof Blockly !== "undefined") {
             const workspace = Blockly.getMainWorkspace();
             if (workspace) {
-                const workspaceChangeListener = () => {
-                    // Debounce the update to prevent too frequent updates
+                const listener = () => {
                     clearTimeout(blockListenerRef.current);
-                    blockListenerRef.current = setTimeout(
-                        updatePythonFromBlocks,
-                        100,
-                    );
+                    blockListenerRef.current = setTimeout(updateCode, 150);
                 };
-
-                workspace.addChangeListener(workspaceChangeListener);
-                blockListenerRef.current = workspaceChangeListener;
+                workspace.addChangeListener(listener);
+                blockListenerRef.current = listener;
             }
         }
 
-        // Initial conversion
-        updatePythonFromBlocks();
+        updateCode(); // Initial generation
 
-        // Cleanup
         return () => {
-            // Remove VM listeners
-            vmListeners.forEach((eventName) => {
-                vm.runtime.off(eventName, updatePythonFromBlocks);
-            });
-
-            // Remove workspace listener
+            events.forEach(e => vm.runtime.off(e, updateCode));
             if (typeof Blockly !== "undefined" && blockListenerRef.current) {
-                const workspace = Blockly.getMainWorkspace();
-                if (workspace) {
-                    workspace.removeChangeListener(blockListenerRef.current);
-                }
+                Blockly.getMainWorkspace()?.removeChangeListener(blockListenerRef.current);
             }
-
-            // Clear any pending timeout
-            if (blockListenerRef.current?.timeoutId) {
-                clearTimeout(blockListenerRef.current.timeoutId);
-            }
+            clearTimeout(blockListenerRef.current);
         };
-    }, [vm, blocksToPython]);
+    }, [vm]);
 
-    const handleAceCodeChange = (newCode) => {
-        setAceCode(newCode);
-        console.log("Updated Python code:", newCode);
-    };
+    // Optional: preserve user edits (remove if you want always-fresh generated code)
+    const [aceCode, setAceCode] = useState(generatedPythonCode);
+    useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
+
+    const handleAceCodeChange = (newCode) => setAceCode(newCode);
 
     // ... rest of the component remains the same ...
 
