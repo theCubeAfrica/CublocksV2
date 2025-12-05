@@ -95,7 +95,7 @@ export default [
     },
 
     {
-        name: "ESP32 Serial",
+        name: "ESP32",
         extensionId: "esp32serial",
         iconURL: esp32Icon,
         description: "Connect to ESP32 via USB Serial.",

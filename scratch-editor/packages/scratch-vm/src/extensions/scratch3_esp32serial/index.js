@@ -23,9 +23,9 @@ class ESP32SerialExtension {
 
             blocks: [
                 {
-                    opcode: "whenReceived",
+                    opcode: "whenEsp32Start",
                     blockType: "hat",
-                    text: "when ESP32 receives data",
+                    text: "when ESP32 Start",
                 },
                 "---",
                 {
@@ -65,7 +65,7 @@ class ESP32SerialExtension {
     }
 
     // Required hat function (empty)
-    whenReceived() {}
+    whenEsp32Start() {}
 
     // --- Connection ---
     async connect() {
@@ -113,7 +113,7 @@ class ESP32SerialExtension {
                     this.lastData = line;
 
                     // Trigger hat block
-                    this.runtime.startHats("esp32serial_whenReceived");
+                    this.runtime.startHats("esp32serial_whenEsp32Start");
                 }
             }
         } catch (err) {
