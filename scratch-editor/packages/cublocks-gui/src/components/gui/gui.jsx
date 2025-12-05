@@ -1,7 +1,7 @@
 import classNames from "classnames";
 import omit from "lodash.omit";
 import PropTypes from "prop-types";
-import React, { useEffect, useCallback } from "react";
+import React, { useEffect, useCallback,useState ,useRef } from "react";
 import {
     defineMessages,
     FormattedMessage,
@@ -156,12 +156,104 @@ const GUIComponent = (props) => {
         return <Box {...componentProps}>{children}</Box>;
     }
     // -------------------------------
-    // Add this here, alongside useEffect
-    const [aceCode, setAceCode] = React.useState("# Start coding in Python\n");
+    // // Add this here, alongside useEffect
+    // const [aceCode, setAceCode] = React.useState("# Start coding in Python\n");
+    // const handleAceCodeChange = (newCode) => {
+    //     setAceCode(newCode); // update state
+    //     console.log("Updated Python code:", newCode); // log to console
+    // };
+
+    // Add state for generated Python code
+    const [generatedPythonCode, setGeneratedPythonCode] = useState(
+        "# Generated from blocks\n",
+    );
+    const [aceCode, setAceCode] = useState("# Start coding in Python\n");
+    const blockListenerRef = useRef(null);
+
+    // Function to convert blocks to Python
+    const blocksToPython = useCallback(() => {
+        if (!vm || !vm.runtime) return "";
+
+        try {
+            // Get the main workspace (or all workspaces)
+            const workspace = Blockly.getMainWorkspace();
+            if (!workspace) return "";
+
+            // Get all top-level blocks
+            const topBlocks = workspace.getTopBlocks(true);
+            let pythonCode = "";
+
+            // Convert each top-level block to Python
+            topBlocks.forEach((block) => {
+                if (block.type !== "procedures_definition") {
+                    const code = vm.runtime.blocks.blockToCode(block);
+                    if (code && typeof code === "string") {
+                        pythonCode += code + "\n\n";
+                    }
+                }
+            });
+
+            return pythonCode || "# No blocks to convert\n";
+        } catch (error) {
+            console.error("Error converting blocks to Python:", error);
+            return "# Error converting blocks\n";
+        }
+    }, [vm]);
+
+    // Listen to workspace changes
+    useEffect(() => {
+        if (!vm || !vm.runtime) return;
+
+        const updatePythonFromBlocks = () => {
+            const newPythonCode = blocksToPython();
+            setGeneratedPythonCode(newPythonCode);
+            // Also update aceCode if user isn't actively typing
+            // This ensures the editor shows the generated code
+            setAceCode(newPythonCode);
+        };
+
+        // Listen to workspace changes
+        const workspaceChangeListener = () => {
+            updatePythonFromBlocks();
+        };
+
+        // Get the workspace and add change listener
+        const workspace = Blockly.getMainWorkspace();
+        if (workspace) {
+            workspace.addChangeListener(workspaceChangeListener);
+            blockListenerRef.current = workspaceChangeListener;
+
+            // Initial conversion
+            updatePythonFromBlocks();
+        }
+
+        // Also listen to VM events for script changes
+        const vmListener = () => {
+            updatePythonFromBlocks();
+        };
+
+        vm.runtime.on("SCRIPT_GLOW_ON", vmListener);
+        vm.runtime.on("SCRIPT_GLOW_OFF", vmListener);
+        vm.runtime.on("PROJECT_LOADED", vmListener);
+
+        // Cleanup
+        return () => {
+            const workspace = Blockly.getMainWorkspace();
+            if (workspace && blockListenerRef.current) {
+                workspace.removeChangeListener(blockListenerRef.current);
+            }
+            vm.runtime.off("SCRIPT_GLOW_ON", vmListener);
+            vm.runtime.off("SCRIPT_GLOW_OFF", vmListener);
+            vm.runtime.off("PROJECT_LOADED", vmListener);
+        };
+    }, [vm, blocksToPython]);
+
     const handleAceCodeChange = (newCode) => {
-        setAceCode(newCode); // update state
-        console.log("Updated Python code:", newCode); // log to console
+        setAceCode(newCode);
+        console.log("Updated Python code:", newCode);
     };
+
+    // ... rest of the component remains the same ...
 
     // -------------------------------
     useEffect(() => {
@@ -479,11 +571,12 @@ const GUIComponent = (props) => {
                                             className={tabClassNames.tabPanel}
                                         >
                                             <AceTab
-                                                // initialCode={aceCode}
-                                                // onCodeChange={setAceCode}
                                                 initialCode={aceCode}
                                                 onCodeChange={
                                                     handleAceCodeChange
+                                                }
+                                                generatedCode={
+                                                    generatedPythonCode
                                                 }
                                             />
                                         </TabPanel>
@@ -492,7 +585,7 @@ const GUIComponent = (props) => {
                                         <Backpack host={backpackHost} />
                                     ) : null}
                                 </Box>
-{/* 
+                                {/* 
                                 <Box
                                     className={classNames(
                                         styles.stageAndTargetWrapper,
