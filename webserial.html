@@ -114,6 +114,12 @@
       const encoder = new TextEncoder();
       const code = document.getElementById("editor").value;
       if (code.trim().length > 0) {
+        setStatus("Stopping before upload...");
+        await stopBoard();
+
+        // small delay to let board settle
+        await new Promise(resolve => setTimeout(resolve, 500));
+
         setStatus("Uploading...");
         await writer.write(encoder.encode("\x01")); // raw REPL enter
         await writer.write(encoder.encode("f=open('main.py','w')\n"));
@@ -121,10 +127,19 @@
           await writer.write(encoder.encode("f.write('" + line.replace(/'/g,"\\'") + "\\n')\n"));
         }
         await writer.write(encoder.encode("f.close()\n"));
-        await writer.write(encoder.encode("\x04")); // Ctrl-D run main.py
         await writer.write(encoder.encode("\x02")); // raw REPL exit
-        logOutput(">>> Uploaded editor content to main.py and executed\n");
         setStatus("Upload complete ✔");
+
+        // stop again to ensure REPL is free
+        setStatus("Stopping after upload...");
+        await stopBoard();
+
+        // short delay before reset
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        setStatus("Resetting...");
+        await resetBoard();
+        setStatus("Done ✔");
       }
     }
 
