@@ -222,15 +222,26 @@ const GUIComponent = (props) => {
     const handleAceCodeChange = (newCode) => setAceCode(newCode);
 
     //serial
-    const handleConnectClick = async () => {
+        const handleConnectClick = async () => {
+        // If already connected → disconnect properly
         if (serialPort) {
-            // Already connected → disconnect
-            await serialPort.close();
-            setSerialPort(null);
-            setConnectionStatus("Disconnected");
+            try {
+                // Cancel any ongoing read
+                if (window.currentReader) {
+                    await window.currentReader.cancel();
+                    window.currentReader = null;
+                }
+                await serialPort.close();
+            } catch (e) {
+                console.warn("Port already closed");
+            } finally {
+                setSerialPort(null);
+                setConnectionStatus("Disconnected");
+            }
             return;
         }
 
+        // Connect
         try {
             const port = await navigator.serial.requestPort();
             await port.open({ baudRate: 115200 });
@@ -238,27 +249,32 @@ const GUIComponent = (props) => {
             setSerialPort(port);
             setConnectionStatus("Connected");
 
-            // Optional: auto-clear on disconnect
+            // Start reading (so we detect disconnects)
             const reader = port.readable.getReader();
+            window.currentReader = reader; // save globally to cancel later
+
             (async () => {
                 try {
                     while (true) {
                         const { done } = await reader.read();
                         if (done) {
+                            // Port was closed externally
+                            window.currentReader = null;
                             setSerialPort(null);
                             setConnectionStatus("Disconnected");
                             break;
                         }
                     }
                 } catch (e) {
+                    // Connection lost
+                    window.currentReader = null;
+                    setSerialPort(null);
                     setConnectionStatus("Disconnected");
-                } finally {
-                    reader.releaseLock();
                 }
             })();
         } catch (err) {
             setConnectionStatus("Access denied");
-            console.error("Serial connection failed:", err);
+            console.error(err);
         }
     };
 
