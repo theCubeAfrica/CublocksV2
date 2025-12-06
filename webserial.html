@@ -110,23 +110,44 @@
       }
     }
 
-  async function uploadToMain() {
-      const encoder = new TextEncoder();
-      const code = document.getElementById("editor").value;
-      if (code.trim().length > 0) {
-        setStatus("Uploading...");
-        await writer.write(encoder.encode("\x01")); // raw REPL enter
-        await writer.write(encoder.encode("f=open('main.py','w')\n"));
-        for (let line of code.split("\n")) {
-          await writer.write(encoder.encode("f.write('" + line.replace(/'/g,"\\'") + "\\n')\n"));
-        }
-        await writer.write(encoder.encode("f.close()\n"));
-        await writer.write(encoder.encode("\x04")); // Ctrl-D run main.py
-        await writer.write(encoder.encode("\x02")); // raw REPL exit
-        logOutput(">>> Uploaded editor content to main.py and executed\n");
-        setStatus("Upload complete ✔");
+ async function uploadToMain() {
+  const encoder = new TextEncoder();
+  const code = document.getElementById("editor").value;
+
+  if (code.trim().length > 0) {
+    try {
+      // Stop any running code first
+      setStatus("Stopping before upload...");
+      await stopBoard();
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      setStatus("Uploading...");
+      await writer.write(encoder.encode("\x01")); // raw REPL enter
+      await writer.write(encoder.encode("f=open('main.py','w')\n"));
+      for (let line of code.split("\n")) {
+        await writer.write(
+          encoder.encode("f.write('" + line.replace(/'/g,"\\'") + "\\n')\n")
+        );
       }
+      await writer.write(encoder.encode("f.close()\n"));
+      await writer.write(encoder.encode("\x04")); // Ctrl-D run main.py
+      await writer.write(encoder.encode("\x02")); // raw REPL exit
+
+      logOutput(">>> Uploaded editor content to main.py and executed\n");
+      setStatus("Upload complete ✔");
+
+      // Reset board to run new main.py cleanly
+      setStatus("Resetting...");
+      await new Promise(resolve => setTimeout(resolve, 300));
+      await resetBoard();
+      setStatus("Done ✔");
+    } catch (err) {
+      logOutput("Upload error: " + err + "\n");
+      setStatus("Upload failed ✘");
     }
+  }
+}
+
 
 
 
