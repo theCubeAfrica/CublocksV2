@@ -51,7 +51,7 @@ import { setPlatform } from "../../reducers/platform.js";
 import { PLATFORM } from "../../lib/platform.js";
 
 import AceTab from "../AceTab/AceTab.jsx";
-import { blocksToPython } from '../blocks-to-python/blocks-to-python.js';  // Add this import!
+import { blocksToPython } from "../blocks-to-python/blocks-to-python.js"; // Add this import!
 
 const messages = defineMessages({
     addExtension: {
@@ -113,6 +113,9 @@ const GUIComponent = (props) => {
         renderLogin,
         onClickAbout,
         onClickMyButton,
+        //serial
+        onClickConnectButton,
+        //serial
         onClickAccountNav,
         onCloseAccountNav,
         onLogOut,
@@ -157,17 +160,15 @@ const GUIComponent = (props) => {
         return <Box {...componentProps}>{children}</Box>;
     }
     // -------------------------------
-    // // Add this here, alongside useEffect
-    // const [aceCode, setAceCode] = React.useState("# Start coding in Python\n");
-    // const handleAceCodeChange = (newCode) => {
-    //     setAceCode(newCode); // update state
-    //     console.log("Updated Python code:", newCode); // log to console
-    // };
 
-    // -------------------------------
-    // Add state hooks here
-    const [generatedPythonCode, setGeneratedPythonCode] = useState("# Loading...");
+    const [generatedPythonCode, setGeneratedPythonCode] =
+        useState("# Loading...");
     const blockListenerRef = useRef(null);
+
+    //serial
+    const [serialPort, setSerialPort] = useState(null);
+    const [connectionStatus, setConnectionStatus] = useState("Disconnected");
+    //serial
 
     // === CLEAN & SIMPLE Python generation ===
     useEffect(() => {
@@ -186,7 +187,7 @@ const GUIComponent = (props) => {
             "BLOCK_CHANGE",
             "PROJECT_LOADED",
         ];
-        events.forEach(e => vm.runtime.on(e, updateCode));
+        events.forEach((e) => vm.runtime.on(e, updateCode));
 
         // Blockly workspace listener (debounced)
         if (typeof Blockly !== "undefined") {
@@ -204,9 +205,11 @@ const GUIComponent = (props) => {
         updateCode(); // Initial generation
 
         return () => {
-            events.forEach(e => vm.runtime.off(e, updateCode));
+            events.forEach((e) => vm.runtime.off(e, updateCode));
             if (typeof Blockly !== "undefined" && blockListenerRef.current) {
-                Blockly.getMainWorkspace()?.removeChangeListener(blockListenerRef.current);
+                Blockly.getMainWorkspace()?.removeChangeListener(
+                    blockListenerRef.current,
+                );
             }
             clearTimeout(blockListenerRef.current);
         };
@@ -217,6 +220,49 @@ const GUIComponent = (props) => {
     useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
 
     const handleAceCodeChange = (newCode) => setAceCode(newCode);
+
+    //serial
+    const handleConnectClick = async () => {
+        if (serialPort) {
+            // Already connected → disconnect
+            await serialPort.close();
+            setSerialPort(null);
+            setConnectionStatus("Disconnected");
+            return;
+        }
+
+        try {
+            const port = await navigator.serial.requestPort();
+            await port.open({ baudRate: 115200 });
+
+            setSerialPort(port);
+            setConnectionStatus("Connected");
+
+            // Optional: auto-clear on disconnect
+            const reader = port.readable.getReader();
+            (async () => {
+                try {
+                    while (true) {
+                        const { done } = await reader.read();
+                        if (done) {
+                            setSerialPort(null);
+                            setConnectionStatus("Disconnected");
+                            break;
+                        }
+                    }
+                } catch (e) {
+                    setConnectionStatus("Disconnected");
+                } finally {
+                    reader.releaseLock();
+                }
+            })();
+        } catch (err) {
+            setConnectionStatus("Access denied");
+            console.error("Serial connection failed:", err);
+        }
+    };
+
+    //serial
 
     // ... rest of the component remains the same ...
 
@@ -358,6 +404,10 @@ const GUIComponent = (props) => {
                             showComingSoon={showComingSoon}
                             onClickAbout={onClickAbout}
                             onClickMyButton={onClickMyButton}
+                            //serial
+                            onClickConnectButton={handleConnectClick}
+                            esp32Status={connectionStatus}
+                            //serial
                             onClickAccountNav={onClickAccountNav}
                             onClickLogo={onClickLogo}
                             onCloseAccountNav={onCloseAccountNav}
@@ -403,43 +453,8 @@ const GUIComponent = (props) => {
                                                     id="gui.gui.codeTab"
                                                 />
                                             </Tab>
-                                            {/* 
-                                            <Tab
-                                                className={tabClassNames.tab}
-                                                onClick={onActivateCostumesTab}
-                                            >
-                                                <img
-                                                    draggable={false}
-                                                    src={costumesIcon}
-                                                />
-                                                {targetIsStage ? (
-                                                    <FormattedMessage
-                                                        defaultMessage="Backdrops"
-                                                        description="Button to get to the backdrops panel"
-                                                        id="gui.gui.backdropsTab"
-                                                    />
-                                                ) : (
-                                                    <FormattedMessage
-                                                        defaultMessage="Costumes"
-                                                        description="Button to get to the costumes panel"
-                                                        id="gui.gui.costumesTab"
-                                                    />
-                                                )}
-                                            </Tab> */}
-                                            {/* <Tab
-                                                className={tabClassNames.tab}
-                                                onClick={onActivateSoundsTab}
-                                            >
-                                                <img
-                                                    draggable={false}
-                                                    src={soundsIcon}
-                                                />
-                                                <FormattedMessage
-                                                    defaultMessage="Sounds"
-                                                    description="Button to get to the sounds panel"
-                                                    id="gui.gui.soundsTab"
-                                                />
-                                            </Tab> */}
+                                            
+                                           
                                             <Tab className={tabClassNames.tab}>
                                                 <img
                                                     draggable={false}
@@ -506,32 +521,9 @@ const GUIComponent = (props) => {
                                                 </h3>
                                             </Box>
 
-                                            {/* <Box className={styles.watermark}>
-                                                <Watermark />
-                                            </Box> */}
+                                            
                                         </TabPanel>
-                                        {/* <TabPanel
-                                            className={tabClassNames.tabPanel}
-                                        >
-                                            {costumesTabVisible ? (
-                                                <CostumeTab
-                                                    vm={vm}
-                                                    onNewLibraryBackdropClick={
-                                                        onNewLibraryBackdropClick
-                                                    }
-                                                    onNewLibraryCostumeClick={
-                                                        onNewLibraryCostumeClick
-                                                    }
-                                                />
-                                            ) : null}
-                                        </TabPanel> */}
-                                        {/* <TabPanel
-                                            className={tabClassNames.tabPanel}
-                                        >
-                                            {soundsTabVisible ? (
-                                                <SoundTab vm={vm} />
-                                            ) : null}
-                                        </TabPanel> */}
+                                        
                                         <TabPanel
                                             className={tabClassNames.tabPanel}
                                         >
@@ -551,33 +543,7 @@ const GUIComponent = (props) => {
                                         <Backpack host={backpackHost} />
                                     ) : null}
                                 </Box>
-                                {/* 
-                                <Box
-                                    className={classNames(
-                                        styles.stageAndTargetWrapper,
-                                        styles[stageSize],
-                                    )}
-                                >
-                                     <StageWrapper
-                                        isFullScreen={isFullScreen}
-                                        isRendererSupported={
-                                            isRendererSupported
-                                        }
-                                        isRtl={isRtl}
-                                        stageSize={stageSize}
-                                        vm={vm}
-                                    /> 
-                                     <Box className={styles.targetWrapper}>
-                                        <TargetPane
-                                            stageSize={stageSize}
-                                            vm={vm}
-                                            onNewSpriteClick={onNewSpriteClick}
-                                            onNewBackdropClick={
-                                                onNewLibraryBackdropClick
-                                            }
-                                        />
-                                    </Box> 
-                                </Box> */}
+                               
                             </Box>
                         </Box>
                         <DragLayer />

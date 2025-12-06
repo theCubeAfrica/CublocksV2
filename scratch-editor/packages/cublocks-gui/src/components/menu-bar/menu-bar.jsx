@@ -737,74 +737,6 @@ class MenuBar extends React.Component {
                             username={this.props.authorUsername}
                         />
                     ) : null}
-                    {/* <div className={classNames(styles.menuBarItem)}>
-                        {this.props.canShare ? (
-                            (this.props.isShowingProject ||
-                                this.props.isUpdating) && (
-                                <ProjectWatcher
-                                    onDoneUpdating={this.props.onSeeCommunity}
-                                >
-                                    {(waitForUpdate) => (
-                                        <ShareButton
-                                            className={styles.menuBarButton}
-                                            isShared={this.props.isShared}
-                                            
-                                            onClick={() => {
-                                                this.handleClickShare(
-                                                    waitForUpdate,
-                                                );
-                                            }}
-                                            
-                                        />
-                                    )}
-                                </ProjectWatcher>
-                            )
-                        ) : this.props.showComingSoon ? (
-                            <MenuBarItemTooltip id="share-button">
-                                <ShareButton className={styles.menuBarButton} />
-                            </MenuBarItemTooltip>
-                        ) : (
-                            []
-                        )}
-                        {this.props.canRemix ? remixButton : []}
-                    </div> */}
-                    {/* <div
-                        className={classNames(
-                            styles.menuBarItem,
-                            styles.communityButtonWrapper,
-                        )}
-                    >
-                        {this.props.enableCommunity ? (
-                            (this.props.isShowingProject ||
-                                this.props.isUpdating) && (
-                                <ProjectWatcher
-                                    onDoneUpdating={this.props.onSeeCommunity}
-                                >
-                                    {(waitForUpdate) => (
-                                        <CommunityButton
-                                            className={styles.menuBarButton}
-                                            
-                                            onClick={() => {
-                                                this.handleClickSeeCommunity(
-                                                    waitForUpdate,
-                                                );
-                                            }}
-                                            
-                                        />
-                                    )}
-                                </ProjectWatcher>
-                            )
-                        ) : this.props.showComingSoon ? (
-                            <MenuBarItemTooltip id="community-button">
-                                <CommunityButton
-                                    className={styles.menuBarButton}
-                                />
-                            </MenuBarItemTooltip>
-                        ) : (
-                            []
-                        )}
-                    </div> */}
-                    {/* <Divider className={classNames(styles.divider)} /> */}
                     <div className={styles.fileGroup}>
                         <div
                             aria-label={this.props.intl.formatMessage(
@@ -859,6 +791,25 @@ class MenuBar extends React.Component {
                         >
                             Change Mode
                         </Button>
+                        {/* //serial */}
+                        <Button
+                            className={classNames(
+                                styles.menuBarItem,
+                                styles.hoverable,
+                                this.props.esp32Status === "Connected"
+                                    ? styles.connected
+                                    : "",
+                            )}
+                            onClick={this.props.onClickConnectButton}
+                        >
+                            {this.props.esp32Status === "Connected"
+                                ? "Disconnect"
+                                : "Connect ESP32"}
+                            {this.props.esp32Status !== "Connected" &&
+                                this.props.esp32Status !== "Disconnected" &&
+                                ` (${this.props.esp32Status})`}
+                        </Button>
+                        {/* //serial */}
 
                         {aboutButton}
                     </div>
@@ -952,11 +903,13 @@ MenuBar.propTypes = {
     showComingSoon: PropTypes.bool,
     username: PropTypes.string,
     userOwnsProject: PropTypes.bool,
-
     accountMenuOptions: AccountMenuOptionsPropTypes,
-
     vm: PropTypes.instanceOf(VM).isRequired,
     onClickMyButton: PropTypes.func,
+
+    //serial
+    onClickConnectButton: PropTypes.func,
+    //serial
 };
 
 MenuBar.defaultProps = {
