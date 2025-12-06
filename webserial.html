@@ -33,10 +33,10 @@
   <button id="disconnect">Disconnect</button>
   <button id="reset">Reset</button>
   <textarea id="editor" placeholder="Type MicroPython code here..."></textarea><br>
-  <button id="send">Run Code</button>
+  <button id="send">Run Code (temporary)</button>
+  <button id="upload">Upload to main.py</button>
   
   <div id="output"></div>
-  
   <input id="terminal" placeholder="Type REPL command here and press Enter">
   
   <script>
@@ -91,9 +91,25 @@
       const code = document.getElementById("editor").value;
       if (code.trim().length > 0) {
         await writer.write(encoder.encode("\x01")); // raw REPL enter
-        await writer.write(encoder.encode(code + "\x04")); // code + Ctrl-D
+        await writer.write(encoder.encode(code + "\x04")); // run code
         await writer.write(encoder.encode("\x02")); // raw REPL exit
-        logOutput(">>> Code sent to ESP32\n");
+        logOutput(">>> Code executed (temporary)\n");
+      }
+    }
+
+    async function uploadToMain() {
+      const encoder = new TextEncoder();
+      const code = document.getElementById("editor").value;
+      if (code.trim().length > 0) {
+        await writer.write(encoder.encode("\x01")); // raw REPL enter
+        await writer.write(encoder.encode("f=open('main.py','w')\n"));
+        for (let line of code.split("\n")) {
+          await writer.write(encoder.encode("f.write('" + line.replace(/'/g,"\\'") + "\\n')\n"));
+        }
+        await writer.write(encoder.encode("f.close()\n"));
+        await writer.write(encoder.encode("\x04")); // Ctrl-D run main.py
+        await writer.write(encoder.encode("\x02")); // raw REPL exit
+        logOutput(">>> Uploaded editor content to main.py and executed\n");
       }
     }
 
@@ -113,6 +129,7 @@
     document.getElementById("disconnect").addEventListener("click", disconnectSerial);
     document.getElementById("reset").addEventListener("click", resetBoard);
     document.getElementById("send").addEventListener("click", sendCode);
+    document.getElementById("upload").addEventListener("click", uploadToMain);
 
     document.getElementById("terminal").addEventListener("keydown", async (e) => {
       if (e.key === "Enter") {
