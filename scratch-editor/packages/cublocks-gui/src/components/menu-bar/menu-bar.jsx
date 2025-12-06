@@ -792,23 +792,112 @@ class MenuBar extends React.Component {
                             Change Mode
                         </Button>
                         {/* //serial */}
-                        <Button
-                            className={classNames(
-                                styles.menuBarItem,
-                                styles.hoverable,
-                                this.props.esp32Status === "Connected"
-                                    ? styles.connected
-                                    : "",
-                            )}
-                            onClick={this.props.onClickConnectButton}
-                        >
-                            {this.props.esp32Status === "Connected"
-                                ? "Disconnect"
-                                : "Connect ESP32"}
-                            {this.props.esp32Status !== "Connected" &&
-                                this.props.esp32Status !== "Disconnected" &&
-                                ` (${this.props.esp32Status})`}
-                        </Button>
+                        {/* ESP32 Full Control Panel */}
+                        {/* ESP32 Full Control Panel */}
+                        {/* ESP32 Full Control Panel — FINAL WORKING VERSION */}
+                        <div className={styles.fileGroup}>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                    padding: "0 15px",
+                                    borderLeft: "1px solid #ccc",
+                                    fontSize: "0.82rem",
+                                    height: "100%",
+                                    whiteSpace: "nowrap",
+                                }}
+                            >
+                                <span
+                                    style={{
+                                        minWidth: "130px",
+                                        fontWeight: "bold",
+                                        color: this.props.esp32Status?.includes(
+                                            "Connected",
+                                        )
+                                            ? "#2ecc71"
+                                            : "#e74c3c",
+                                    }}
+                                >
+                                    {this.props.esp32Status || "Disconnected"}
+                                </span>
+
+                                <button
+                                    onClick={this.props.onClickConnectButton}
+                                    style={{
+                                        background: this.props.esp32Port
+                                            ? "#e74c3c"
+                                            : "#2ecc71",
+                                        color: "white",
+                                        border: "none",
+                                        padding: "6px 12px",
+                                        borderRadius: "4px",
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    {this.props.esp32Port
+                                        ? "Disconnect"
+                                        : "Connect ESP32"}
+                                </button>
+
+                                {this.props.esp32Port && (
+                                    <>
+                                        <button
+                                            onClick={this.props.esp32Run}
+                                            style={{
+                                                background: "#3498db",
+                                                color: "white",
+                                                border: "none",
+                                                padding: "6px 12px",
+                                                borderRadius: "4px",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            Run
+                                        </button>
+                                        <button
+                                            onClick={this.props.esp32Upload}
+                                            style={{
+                                                background: "#27ae60",
+                                                color: "white",
+                                                border: "none",
+                                                padding: "6px 12px",
+                                                borderRadius: "4px",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            Upload
+                                        </button>
+                                        <button
+                                            onClick={this.props.esp32Stop}
+                                            style={{
+                                                background: "#f39c12",
+                                                color: "white",
+                                                border: "none",
+                                                padding: "6px 12px",
+                                                borderRadius: "4px",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            Stop
+                                        </button>
+                                        <button
+                                            onClick={this.props.esp32Reset}
+                                            style={{
+                                                background: "#9b59b6",
+                                                color: "white",
+                                                border: "none",
+                                                padding: "6px 12px",
+                                                borderRadius: "4px",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            Reset
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
                         {/* //serial */}
 
                         {aboutButton}

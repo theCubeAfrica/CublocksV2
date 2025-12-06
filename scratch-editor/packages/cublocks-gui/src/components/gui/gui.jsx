@@ -165,11 +165,6 @@ const GUIComponent = (props) => {
         useState("# Loading...");
     const blockListenerRef = useRef(null);
 
-    //serial
-    const [serialPort, setSerialPort] = useState(null);
-    const [connectionStatus, setConnectionStatus] = useState("Disconnected");
-    //serial
-
     // === CLEAN & SIMPLE Python generation ===
     useEffect(() => {
         if (!vm) return;
@@ -222,60 +217,125 @@ const GUIComponent = (props) => {
     const handleAceCodeChange = (newCode) => setAceCode(newCode);
 
     //serial
-        const handleConnectClick = async () => {
-        // If already connected → disconnect properly
+    // === FULL ESP32 WebSerial Control (Connect, Run, Upload, Stop, Reset) ===
+    const [serialPort, setSerialPort] = useState(null);
+    const [connectionStatus, setConnectionStatus] = useState("Disconnected");
+    const readerRef = useRef(null);
+
+    const connectSerial = async () => {
         if (serialPort) {
+            // Disconnect
             try {
-                // Cancel any ongoing read
-                if (window.currentReader) {
-                    await window.currentReader.cancel();
-                    window.currentReader = null;
+                if (readerRef.current) {
+                    await readerRef.current.cancel();
+                    readerRef.current = null;
                 }
                 await serialPort.close();
             } catch (e) {
-                console.warn("Port already closed");
-            } finally {
-                setSerialPort(null);
-                setConnectionStatus("Disconnected");
+                /* ignore */
             }
+            setSerialPort(null);
+            setConnectionStatus("Disconnected");
             return;
         }
 
-        // Connect
         try {
             const port = await navigator.serial.requestPort();
             await port.open({ baudRate: 115200 });
 
+            const reader = port.readable.getReader();
+            readerRef.current = reader;
             setSerialPort(port);
             setConnectionStatus("Connected");
 
-            // Start reading (so we detect disconnects)
-            const reader = port.readable.getReader();
-            window.currentReader = reader; // save globally to cancel later
-
+            // Auto-detect disconnect
             (async () => {
                 try {
                     while (true) {
                         const { done } = await reader.read();
-                        if (done) {
-                            // Port was closed externally
-                            window.currentReader = null;
-                            setSerialPort(null);
-                            setConnectionStatus("Disconnected");
-                            break;
-                        }
+                        if (done) break;
                     }
                 } catch (e) {
-                    // Connection lost
-                    window.currentReader = null;
+                    // ignore
+                } finally {
+                    readerRef.current = null;
                     setSerialPort(null);
                     setConnectionStatus("Disconnected");
                 }
             })();
         } catch (err) {
             setConnectionStatus("Access denied");
-            console.error(err);
         }
+    };
+
+    const sendCtrl = async (char) => {
+        if (!serialPort?.writable) return;
+        const writer = serialPort.writable.getWriter();
+        await writer.write(new TextEncoder().encode(char));
+        writer.releaseLock();
+    };
+
+    const stopExecution = async () => {
+        if (!serialPort) return;
+        await sendCtrl("\x03"); // Ctrl-C
+        setConnectionStatus("Stopped (Ctrl-C)");
+        setTimeout(() => setConnectionStatus("Connected"), 1500);
+    };
+
+    const softReset = async () => {
+        if (!serialPort) return;
+        await sendCtrl("\x04"); // Ctrl-D
+        setConnectionStatus("Soft reset sent");
+        setTimeout(() => setConnectionStatus("Connected"), 2000);
+    };
+
+    const runCode = async () => {
+        if (!serialPort) {
+            setConnectionStatus("Not connected");
+            return;
+        }
+        setConnectionStatus("Running...");
+        await sendCtrl("\x03");
+        await new Promise((r) => setTimeout(r, 300));
+        await sendCtrl("\x01");
+        const writer = serialPort.writable.getWriter();
+        await writer.write(new TextEncoder().encode(aceCode + "\x04"));
+        writer.releaseLock();
+        await sendCtrl("\x02");
+        setConnectionStatus("Run complete");
+        setTimeout(() => setConnectionStatus("Connected"), 2000);
+    };
+
+    const uploadToMainPy = async () => {
+        if (!serialPort) {
+            setConnectionStatus("Not connected");
+            return;
+        }
+        setConnectionStatus("Uploading...");
+
+        await sendCtrl("\x03");
+        await new Promise((r) => setTimeout(r, 500));
+        await sendCtrl("\x01");
+
+        const writer = serialPort.writable.getWriter();
+        await writer.write(
+            new TextEncoder().encode("f = open('main.py','w')\n"),
+        );
+
+        for (let line of aceCode.split("\n")) {
+            const escaped = line.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+            await writer.write(
+                new TextEncoder().encode(`f.write('${escaped}\\n')\n`),
+            );
+        }
+
+        await writer.write(new TextEncoder().encode("f.close()\x04"));
+        writer.releaseLock();
+
+        await sendCtrl("\x02");
+        await new Promise((r) => setTimeout(r, 300));
+        await sendCtrl("\x04"); // soft reset
+        setConnectionStatus("Uploaded & restarted");
     };
 
     //serial
@@ -421,8 +481,16 @@ const GUIComponent = (props) => {
                             onClickAbout={onClickAbout}
                             onClickMyButton={onClickMyButton}
                             //serial
-                            onClickConnectButton={handleConnectClick}
+                            // ... all your existing props
+                            onClickConnectButton={connectSerial}
                             esp32Status={connectionStatus}
+                            esp32Port={serialPort}
+                            esp32Run={runCode}
+                            esp32Upload={uploadToMainPy}
+                            esp32Stop={stopExecution}
+                            esp32Reset={softReset}
+                            // ... rest of props
+
                             //serial
                             onClickAccountNav={onClickAccountNav}
                             onClickLogo={onClickLogo}
@@ -469,8 +537,7 @@ const GUIComponent = (props) => {
                                                     id="gui.gui.codeTab"
                                                 />
                                             </Tab>
-                                            
-                                           
+
                                             <Tab className={tabClassNames.tab}>
                                                 <img
                                                     draggable={false}
@@ -536,10 +603,8 @@ const GUIComponent = (props) => {
                                                     <i>Scripting Area</i>
                                                 </h3>
                                             </Box>
-
-                                            
                                         </TabPanel>
-                                        
+
                                         <TabPanel
                                             className={tabClassNames.tabPanel}
                                         >
@@ -559,7 +624,6 @@ const GUIComponent = (props) => {
                                         <Backpack host={backpackHost} />
                                     ) : null}
                                 </Box>
-                               
                             </Box>
                         </Box>
                         <DragLayer />
