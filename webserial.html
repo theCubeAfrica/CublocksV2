@@ -38,12 +38,17 @@
   </head>
   <body>
     <h1>ESP32 WebSerial IDE</h1>
+
     <button id="connect">Connect</button>
     <button id="disconnect">Disconnect</button>
     <button id="reset">Reset</button>
     <button id="stop">Stop</button>
-    <textarea id="editor" placeholder="Type MicroPython code here..."></textarea
-    ><br />
+
+    <textarea
+      id="editor"
+      placeholder="Type MicroPython code here..."
+    ></textarea>
+    <br />
     <button id="send">Run Code (temporary)</button>
     <button id="upload">Upload to main.py</button>
 
@@ -54,6 +59,13 @@
     <script>
       let port, reader, writer;
 
+      /* --------------------------------------------------
+         Helper: connection status
+      -------------------------------------------------- */
+      function isConnected() {
+        return port && port.readable && port.writable;
+      }
+
       async function connectSerial() {
         try {
           port = await navigator.serial.requestPort();
@@ -62,8 +74,10 @@
           writer = port.writable.getWriter();
           logOutput("Connected to ESP32!\n");
           readLoop();
+          setStatus("Connected ✔");
         } catch (err) {
           logOutput("Connection error: " + err + "\n");
+          setStatus("Connection failed ✘");
         }
       }
 
@@ -73,20 +87,22 @@
           if (writer) await writer.releaseLock();
           if (port) await port.close();
           logOutput("Disconnected.\n");
+          setStatus("Disconnected");
         } catch (err) {
           logOutput("Disconnect error: " + err + "\n");
+          setStatus("Disconnect failed ✘");
         }
       }
 
       async function resetBoard() {
         const encoder = new TextEncoder();
-        await writer.write(encoder.encode("\x04")); // Ctrl-D soft reset
+        await writer.write(encoder.encode("\x04"));
         logOutput("Sent soft reset (Ctrl-D).\n");
       }
 
       async function stopBoard() {
         const encoder = new TextEncoder();
-        await writer.write(encoder.encode("\x03")); // Ctrl-C interrupt
+        await writer.write(encoder.encode("\x03"));
         logOutput("Sent stop interrupt (Ctrl-C).\n");
       }
 
@@ -104,31 +120,19 @@
         }
       }
 
-      // async function sendCode() {
-      //   const encoder = new TextEncoder();
-      //   const code = document.getElementById("editor").value;
-      //   if (code.trim().length > 0) {
-      //     await writer.write(encoder.encode("\x01")); // raw REPL enter
-      //     await writer.write(encoder.encode(code + "\x04")); // run code
-      //     await writer.write(encoder.encode("\x02")); // raw REPL exit
-      //     logOutput(">>> Code executed (temporary)\n");
-      //   }
-      // }
       async function sendCode() {
         const encoder = new TextEncoder();
         const code = document.getElementById("editor").value;
 
         if (code.trim().length > 0) {
           try {
-            // Stop any running code first
             setStatus("Stopping before run...");
             await stopBoard();
-            await new Promise((resolve) => setTimeout(resolve, 500));
+            await new Promise((r) => setTimeout(r, 500));
 
-            // Enter raw REPL and run code
-            await writer.write(encoder.encode("\x01")); // raw REPL enter
-            await writer.write(encoder.encode(code + "\x04")); // run code
-            await writer.write(encoder.encode("\x02")); // raw REPL exit
+            await writer.write(encoder.encode("\x01"));
+            await writer.write(encoder.encode(code + "\x04"));
+            await writer.write(encoder.encode("\x02"));
 
             logOutput(">>> Code executed (temporary)\n");
             setStatus("Run complete ✔");
@@ -145,14 +149,14 @@
 
         if (code.trim().length > 0) {
           try {
-            // Stop any running code first
             setStatus("Stopping before upload...");
             await stopBoard();
-            await new Promise((resolve) => setTimeout(resolve, 500));
+            await new Promise((r) => setTimeout(r, 500));
 
             setStatus("Uploading...");
-            await writer.write(encoder.encode("\x01")); // raw REPL enter
+            await writer.write(encoder.encode("\x01"));
             await writer.write(encoder.encode("f=open('main.py','w')\n"));
+
             for (let line of code.split("\n")) {
               await writer.write(
                 encoder.encode(
@@ -160,16 +164,16 @@
                 )
               );
             }
+
             await writer.write(encoder.encode("f.close()\n"));
-            await writer.write(encoder.encode("\x04")); // Ctrl-D run main.py
-            await writer.write(encoder.encode("\x02")); // raw REPL exit
+            await writer.write(encoder.encode("\x04"));
+            await writer.write(encoder.encode("\x02"));
 
             logOutput(">>> Uploaded editor content to main.py and executed\n");
             setStatus("Upload complete ✔");
 
-            // Reset board to run new main.py cleanly
             setStatus("Resetting...");
-            await new Promise((resolve) => setTimeout(resolve, 300));
+            await new Promise((r) => setTimeout(r, 300));
             await resetBoard();
             setStatus("Done ✔");
           } catch (err) {
@@ -195,22 +199,57 @@
         document.getElementById("status").textContent = msg;
       }
 
-      document
-        .getElementById("connect")
-        .addEventListener("click", connectSerial);
+      /* --------------------------------------------------
+         Button Handlers WITH connection checking
+      -------------------------------------------------- */
+
+      document.getElementById("connect").addEventListener("click", async () => {
+        if (isConnected()) {
+          setStatus("Already connected ✔");
+          logOutput("Already connected.\n");
+          return;
+        }
+        await connectSerial();
+      });
+
       document
         .getElementById("disconnect")
-        .addEventListener("click", disconnectSerial);
-      document.getElementById("reset").addEventListener("click", resetBoard);
-      document.getElementById("stop").addEventListener("click", stopBoard);
-      document.getElementById("send").addEventListener("click", sendCode);
-      document.getElementById("upload").addEventListener("click", uploadToMain);
+        .addEventListener("click", async () => {
+          if (!isConnected()) {
+            setStatus("Not connected ✘");
+            logOutput("Cannot disconnect: not connected.\n");
+            return;
+          }
+          await disconnectSerial();
+        });
+
+      document.getElementById("reset").addEventListener("click", () => {
+        if (!isConnected()) return setStatus("Not connected ✘");
+        resetBoard();
+      });
+
+      document.getElementById("stop").addEventListener("click", () => {
+        if (!isConnected()) return setStatus("Not connected ✘");
+        stopBoard();
+      });
+
+      document.getElementById("send").addEventListener("click", () => {
+        if (!isConnected()) return setStatus("Not connected ✘");
+        sendCode();
+      });
+
+      document.getElementById("upload").addEventListener("click", () => {
+        if (!isConnected()) return setStatus("Not connected ✘");
+        uploadToMain();
+      });
 
       document
         .getElementById("terminal")
         .addEventListener("keydown", async (e) => {
           if (e.key === "Enter") {
             e.preventDefault();
+            if (!isConnected()) return setStatus("Not connected ✘");
+
             const cmd = e.target.value;
             if (cmd.trim().length > 0) {
               await sendTerminalCommand(cmd);
