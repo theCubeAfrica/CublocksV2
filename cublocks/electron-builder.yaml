@@ -92,26 +92,24 @@ nsis:
     perMachine: true
     allowElevation: true
 
+rpm: false
+
 # -------------------------------------------------
-# Linux – AppImage, Debian, RPM
+# Linux – AppImage, Debian
 # -------------------------------------------------
 linux:
-    target:
-        - target: AppImage
-          arch:
-              - x64
-        - target: deb
-          arch:
-              - x64
-    executableName: Cublocks
-    category: Development
-    icon: buildResources/cubeicon.png
-    synopsis: "Visual programming IDE for games and physical computing"
-    description: "IDE for both Games & Animations Development as well as physical computing from 3+Age"
-    desktop:
-        entry:
-            Name: Cublocks
-            Type: Application
-            Terminal: false
-    asarUnpack:
-        - chrome-sandbox
+  target:
+    - AppImage
+    - deb
+  executableName: Cublocks
+  category: Development
+  icon: buildResources/cubeicon.png
+  synopsis: "Visual programming IDE for games and physical computing"
+  description: "IDE for both Games & Animations Development as well as physical computing from 3+Age"
+  desktop:
+    entry:
+      Name: Cublocks
+      Type: Application
+      Terminal: false
+  asarUnpack:
+    - chrome-sandbox

@@ -140,12 +140,14 @@ const calculateTargets = (wrapperConfig) => {
     const hasMacFlag = wrapperConfig.builderArgs.includes("--macos");
 
     // If platform flag specified, use that instead of process.platform
+    // Fedora 43+ cannot build RPM due to rpm >=6.0 incompat with xzmt
     if (hasLinuxFlag) {
         targets.push({ name: "appimage", platform: "linux" });
         targets.push({ name: "deb", platform: "linux" });
-        targets.push({ name: "rpm", platform: "linux" });
+        // No RPM target
         return targets;
     }
+
 
     if (hasWindowsFlag && process.platform !== "win32") {
         targets.push({ name: "nsis", platform: "win32" });
