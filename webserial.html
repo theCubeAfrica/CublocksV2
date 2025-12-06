@@ -1,90 +1,129 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <meta charset="utf-8" />
-    <title>ESP32 WebSerial Text Editor</title>
-    <style>
-      body {
-        font-family: sans-serif;
-      }
-      #editor {
-        width: 100%;
-        height: 150px;
-        font-family: monospace;
-        margin-top: 10px;
-      }
-      #output {
-        background: #f0f0f0;
-        padding: 10px;
-        height: 200px;
-        overflow-y: auto;
-        white-space: pre-wrap;
-        margin-top: 10px;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>ESP32 WebSerial Demo</h1>
-    <button id="connect">Connect to ESP32</button>
-    <textarea
-      id="editor"
-      placeholder="Type MicroPython commands here..."
-    ></textarea
-    ><br />
-    <button id="send">Send to REPL</button>
-    <div id="output"></div>
+<head>
+  <meta charset="utf-8">
+  <title>ESP32 WebSerial IDE</title>
+  <style>
+    body { font-family: sans-serif; }
+    #editor {
+      width: 100%;
+      height: 150px;
+      font-family: monospace;
+      margin-top: 10px;
+    }
+    #output {
+      background: #f0f0f0;
+      padding: 10px;
+      height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin-top: 10px;
+    }
+    #terminal {
+      width: 100%;
+      font-family: monospace;
+      margin-top: 10px;
+    }
+    button { margin: 5px; }
+  </style>
+</head>
+<body>
+  <h1>ESP32 WebSerial IDE</h1>
+  <button id="connect">Connect</button>
+  <button id="disconnect">Disconnect</button>
+  <button id="reset">Reset</button>
+  <textarea id="editor" placeholder="Type MicroPython code here..."></textarea><br>
+  <button id="send">Run Code</button>
+  
+  <div id="output"></div>
+  
+  <input id="terminal" placeholder="Type REPL command here and press Enter">
+  
+  <script>
+    let port, reader, writer;
 
-    <script>
-      let port, reader, writer;
+    async function connectSerial() {
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        reader = port.readable.getReader();
+        writer = port.writable.getWriter();
+        logOutput("Connected to ESP32!\n");
+        readLoop();
+      } catch (err) {
+        logOutput("Connection error: " + err + "\n");
+      }
+    }
 
-      async function connectSerial() {
+    async function disconnectSerial() {
+      try {
+        if (reader) await reader.releaseLock();
+        if (writer) await writer.releaseLock();
+        if (port) await port.close();
+        logOutput("Disconnected.\n");
+      } catch (err) {
+        logOutput("Disconnect error: " + err + "\n");
+      }
+    }
+
+    async function resetBoard() {
+      const encoder = new TextEncoder();
+      await writer.write(encoder.encode("\x04")); // Ctrl-D soft reset
+      logOutput("Sent soft reset (Ctrl-D).\n");
+    }
+
+    async function readLoop() {
+      const decoder = new TextDecoder();
+      while (port.readable) {
         try {
-          port = await navigator.serial.requestPort();
-          await port.open({ baudRate: 115200 });
-
-          reader = port.readable.getReader();
-          writer = port.writable.getWriter();
-
-          logOutput("Connected to ESP32!\n");
-          readLoop();
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) logOutput(decoder.decode(value));
         } catch (err) {
-          logOutput("Connection error: " + err + "\n");
+          logOutput("Read error: " + err + "\n");
+          break;
         }
       }
+    }
 
-      async function readLoop() {
-        const decoder = new TextDecoder();
-        while (true) {
-          try {
-            const { value, done } = await reader.read();
-            if (done) break;
-            if (value) logOutput(decoder.decode(value));
-          } catch (err) {
-            logOutput("Read error: " + err + "\n");
-            break;
-          }
+    async function sendCode() {
+      const encoder = new TextEncoder();
+      const code = document.getElementById("editor").value;
+      if (code.trim().length > 0) {
+        await writer.write(encoder.encode("\x01")); // raw REPL enter
+        await writer.write(encoder.encode(code + "\x04")); // code + Ctrl-D
+        await writer.write(encoder.encode("\x02")); // raw REPL exit
+        logOutput(">>> Code sent to ESP32\n");
+      }
+    }
+
+    async function sendTerminalCommand(cmd) {
+      const encoder = new TextEncoder();
+      await writer.write(encoder.encode(cmd + "\r"));
+      logOutput(">>> " + cmd + "\n");
+    }
+
+    function logOutput(text) {
+      const output = document.getElementById("output");
+      output.textContent += text;
+      output.scrollTop = output.scrollHeight;
+    }
+
+    document.getElementById("connect").addEventListener("click", connectSerial);
+    document.getElementById("disconnect").addEventListener("click", disconnectSerial);
+    document.getElementById("reset").addEventListener("click", resetBoard);
+    document.getElementById("send").addEventListener("click", sendCode);
+
+    document.getElementById("terminal").addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const cmd = e.target.value;
+        if (cmd.trim().length > 0) {
+          await sendTerminalCommand(cmd);
+          e.target.value = "";
         }
       }
-
-      async function sendCommand() {
-        const encoder = new TextEncoder();
-        const command = document.getElementById("editor").value;
-        if (command.trim().length > 0) {
-          await writer.write(encoder.encode(command + "\r"));
-          logOutput(">>> " + command + "\n");
-        }
-      }
-
-      function logOutput(text) {
-        const output = document.getElementById("output");
-        output.textContent += text;
-        output.scrollTop = output.scrollHeight;
-      }
-
-      document
-        .getElementById("connect")
-        .addEventListener("click", connectSerial);
-      document.getElementById("send").addEventListener("click", sendCommand);
-    </script>
-  </body>
+    });
+  </script>
+</body>
 </html>
