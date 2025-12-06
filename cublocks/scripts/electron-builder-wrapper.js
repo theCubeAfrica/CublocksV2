@@ -180,7 +180,7 @@ const calculateTargets = (wrapperConfig) => {
         case "linux":
             targets.push({ name: "appimage", platform: "linux" });
             targets.push({ name: "deb", platform: "linux" });
-            targets.push({ name: "rpm", platform: "linux" });
+            // RPM removed - incompatible with Fedora 43's RPM 6.0 (xzmt compression issue)
             break;
 
         default:

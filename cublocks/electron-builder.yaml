@@ -91,7 +91,6 @@ nsis:
     include: scripts/installer.nsh
     perMachine: true
     allowElevation: true
-    include: scripts/installer.nsh
 
 # -------------------------------------------------
 # Linux – AppImage, Debian, RPM
