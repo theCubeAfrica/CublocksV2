@@ -217,6 +217,15 @@ const GUIComponent = (props) => {
     const handleAceCodeChange = (newCode) => setAceCode(newCode);
 
     //serial
+    // === Live Terminal Support ===
+    const [terminalOutput, setTerminalOutput] = useState("");
+    const terminalEndRef = useRef(null);
+
+    // Auto-scroll terminal
+    useEffect(() => {
+        terminalEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [terminalOutput]);
+
     // === FULL ESP32 WebSerial Control (Connect, Run, Upload, Stop, Reset) ===
     const [serialPort, setSerialPort] = useState(null);
     const [connectionStatus, setConnectionStatus] = useState("Disconnected");
@@ -226,16 +235,12 @@ const GUIComponent = (props) => {
         if (serialPort) {
             // Disconnect
             try {
-                if (readerRef.current) {
-                    await readerRef.current.cancel();
-                    readerRef.current = null;
-                }
+                if (readerRef.current) await readerRef.current.cancel();
                 await serialPort.close();
-            } catch (e) {
-                /* ignore */
-            }
+            } catch (e) {}
             setSerialPort(null);
             setConnectionStatus("Disconnected");
+            setTerminalOutput(""); // clear terminal
             return;
         }
 
@@ -244,19 +249,28 @@ const GUIComponent = (props) => {
             await port.open({ baudRate: 115200 });
 
             const reader = port.readable.getReader();
+            const decoder = new TextDecoder();
             readerRef.current = reader;
+
             setSerialPort(port);
             setConnectionStatus("Connected");
+            setTerminalOutput((prev) => prev + "Connected to ESP32!\n");
 
-            // Auto-detect disconnect
+            // Live reading loop
             (async () => {
                 try {
                     while (true) {
-                        const { done } = await reader.read();
+                        const { value, done } = await reader.read();
                         if (done) break;
+                        if (value) {
+                            const text = decoder.decode(value, {
+                                stream: true,
+                            });
+                            setTerminalOutput((prev) => prev + text);
+                        }
                     }
                 } catch (e) {
-                    // ignore
+                    setTerminalOutput((prev) => prev + "\n[Disconnected]\n");
                 } finally {
                     readerRef.current = null;
                     setSerialPort(null);
@@ -266,6 +280,13 @@ const GUIComponent = (props) => {
         } catch (err) {
             setConnectionStatus("Access denied");
         }
+    };
+    const sendTerminalCommand = async (command) => {
+        if (!serialPort?.writable) return;
+        const writer = serialPort.writable.getWriter();
+        await writer.write(new TextEncoder().encode(command + "\r"));
+        writer.releaseLock();
+        setTerminalOutput((prev) => prev + ">>> " + command + "\n");
     };
 
     const sendCtrl = async (char) => {
@@ -489,6 +510,7 @@ const GUIComponent = (props) => {
                             esp32Upload={uploadToMainPy}
                             esp32Stop={stopExecution}
                             esp32Reset={softReset}
+                            esp32SendCommand={sendTerminalCommand}
                             // ... rest of props
 
                             //serial
@@ -547,6 +569,17 @@ const GUIComponent = (props) => {
                                                     defaultMessage="Python"
                                                     description="Button for Python code editor tab"
                                                     id="gui.gui.pythonTab"
+                                                />
+                                            </Tab>
+                                            <Tab className={tabClassNames.tab}>
+                                                <img
+                                                    draggable={false}
+                                                    src={codeIcon}
+                                                />
+                                                <FormattedMessage
+                                                    defaultMessage="Terminal"
+                                                    description="Serial terminal tab"
+                                                    id="gui.gui.terminalTab"
                                                 />
                                             </Tab>
                                         </TabList>
@@ -618,6 +651,60 @@ const GUIComponent = (props) => {
                                                     generatedPythonCode
                                                 }
                                             />
+                                        </TabPanel>
+
+                                        {/* ADD THIS NEW TABPANEL */}
+                                        <TabPanel>
+                                            <div
+                                                style={{
+                                                    height: "100%",
+                                                    display: "flex",
+                                                    flexDirection: "column",
+                                                    background: "#1e1e1e",
+                                                    color: "#d4d4d4",
+                                                    fontFamily: "monospace",
+                                                    fontSize: "13px",
+                                                }}
+                                            >
+                                                <div
+                                                    style={{
+                                                        flex: 1,
+                                                        overflowY: "auto",
+                                                        padding: "10px",
+                                                        whiteSpace: "pre-wrap",
+                                                        background: "#0d1117",
+                                                    }}
+                                                >
+                                                    {terminalOutput ||
+                                                        "Terminal ready. Connect to see output."}
+                                                    <div ref={terminalEndRef} />
+                                                </div>
+                                                <input
+                                                    type="text"
+                                                    placeholder="Type command and press Enter..."
+                                                    disabled={!serialPort}
+                                                    onKeyDown={(e) => {
+                                                        if (
+                                                            e.key === "Enter" &&
+                                                            e.target.value.trim()
+                                                        ) {
+                                                            sendTerminalCommand(
+                                                                e.target.value,
+                                                            );
+                                                            e.target.value = "";
+                                                        }
+                                                    }}
+                                                    style={{
+                                                        width: "100%",
+                                                        padding: "10px",
+                                                        border: "none",
+                                                        background: "#161b22",
+                                                        color: "#d4d4d4",
+                                                        outline: "none",
+                                                        fontFamily: "monospace",
+                                                    }}
+                                                />
+                                            </div>
                                         </TabPanel>
                                     </Tabs>
                                     {backpackVisible ? (
