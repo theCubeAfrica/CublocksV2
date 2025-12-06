@@ -23,7 +23,7 @@
         "build:dir": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dir",
         "build:dist": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dist",
         "build:production": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dist",
-        "build:linux": "cross-env NODE_ENV=production USE_SYSTEM_FPM=true npm run compile && npm run doBuild -- --mode=dist --linux",
+        "build:linux": "cross-env NODE_ENV=production USE_SYSTEM_FPM=true npm run clean && npm run fetch && npm run compile && npm run doBuild -- --mode=dist --linux",
         "doBuild": "node ./scripts/electron-builder-wrapper.js",
         "dist": "npm run clean && npm run fetch && npm run build:dist",
         "distDev": "npm run clean && npm run fetch && npm run build:dev",
