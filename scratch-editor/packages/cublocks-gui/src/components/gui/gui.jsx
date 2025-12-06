@@ -654,7 +654,7 @@ const GUIComponent = (props) => {
                                         </TabPanel>
 
                                         {/* ADD THIS NEW TABPANEL */}
-                                        <TabPanel>
+                                        <TabPanel className={tabClassNames.tabPanel}>
                                             <div
                                                 style={{
                                                     height: "100%",
