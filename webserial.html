@@ -44,10 +44,7 @@
     <button id="reset">Reset</button>
     <button id="stop">Stop</button>
 
-    <textarea
-      id="editor"
-      placeholder="Type MicroPython code here..."
-    ></textarea>
+    <textarea id="editor" placeholder="Type MicroPython code here..."></textarea>
     <br />
     <button id="send">Run Code (temporary)</button>
     <button id="upload">Upload to main.py</button>
@@ -128,7 +125,7 @@
           try {
             setStatus("Stopping before run...");
             await stopBoard();
-            await new Promise((r) => setTimeout(r, 500));
+            await new Promise(r => setTimeout(r, 500));
 
             await writer.write(encoder.encode("\x01"));
             await writer.write(encoder.encode(code + "\x04"));
@@ -151,7 +148,7 @@
           try {
             setStatus("Stopping before upload...");
             await stopBoard();
-            await new Promise((r) => setTimeout(r, 500));
+            await new Promise(r => setTimeout(r, 500));
 
             setStatus("Uploading...");
             await writer.write(encoder.encode("\x01"));
@@ -159,9 +156,7 @@
 
             for (let line of code.split("\n")) {
               await writer.write(
-                encoder.encode(
-                  "f.write('" + line.replace(/'/g, "\\'") + "\\n')\n"
-                )
+                encoder.encode("f.write('" + line.replace(/'/g, "\\'") + "\\n')\n")
               );
             }
 
@@ -173,7 +168,7 @@
             setStatus("Upload complete ✔");
 
             setStatus("Resetting...");
-            await new Promise((r) => setTimeout(r, 300));
+            await new Promise(r => setTimeout(r, 300));
             await resetBoard();
             setStatus("Done ✔");
           } catch (err) {
@@ -212,16 +207,14 @@
         await connectSerial();
       });
 
-      document
-        .getElementById("disconnect")
-        .addEventListener("click", async () => {
-          if (!isConnected()) {
-            setStatus("Not connected ✘");
-            logOutput("Cannot disconnect: not connected.\n");
-            return;
-          }
-          await disconnectSerial();
-        });
+      document.getElementById("disconnect").addEventListener("click", async () => {
+        if (!isConnected()) {
+          setStatus("Not connected ✘");
+          logOutput("Cannot disconnect: not connected.\n");
+          return;
+        }
+        await disconnectSerial();
+      });
 
       document.getElementById("reset").addEventListener("click", () => {
         if (!isConnected()) return setStatus("Not connected ✘");
