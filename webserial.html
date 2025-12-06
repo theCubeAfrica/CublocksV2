@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>ESP32 WebSerial Demo</title>
+</head>
+<body>
+  <h1>ESP32 WebSerial Demo</h1>
+  <button id="connect">Connect to ESP32</button>
+  <button id="send">Send Command</button>
+  <pre id="output"></pre>
+
+  <script>
+    let port, reader, writer;
+
+    async function connectSerial() {
+      try {
+        // Ask user to select the ESP32 device
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+
+        // Set up reader
+        reader = port.readable.getReader();
+        writer = port.writable.getWriter();
+
+        document.getElementById("output").textContent += "Connected!\n";
+
+        // Start reading loop
+        readLoop();
+      } catch (err) {
+        console.error("Connection error:", err);
+      }
+    }
+
+    async function readLoop() {
+      const decoder = new TextDecoder();
+      while (true) {
+        try {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            document.getElementById("output").textContent += decoder.decode(value);
+          }
+        } catch (err) {
+          console.error("Read error:", err);
+          break;
+        }
+      }
+    }
+
+    async function sendCommand() {
+      const encoder = new TextEncoder();
+      // Example: run a Python command on the REPL
+      await writer.write(encoder.encode("print('Hello from WebSerial!')\r"));
+    }
+
+    document.getElementById("connect").addEventListener("click", connectSerial);
+    document.getElementById("send").addEventListener("click", sendCommand);
+  </script>
+</body>
+</html>
