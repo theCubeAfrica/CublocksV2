@@ -792,23 +792,8 @@ class MenuBar extends React.Component {
                             Change Mode
                         </Button>
                         {/* //serial */}
-                        {/* ESP32 Full Control Panel */}
-                        {/* ESP32 Full Control Panel */}
-                        {/* ESP32 Full Control Panel — FINAL WORKING VERSION */}
-                        <div className={styles.fileGroup}>
-                            <div
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "8px",
-                                    padding: "0 15px",
-                                    borderLeft: "1px solid #ccc",
-                                    fontSize: "0.82rem",
-                                    height: "100%",
-                                    whiteSpace: "nowrap",
-                                }}
-                            >
-                                {/* <span
+                       
+                                 {/* <span
                                     style={{
                                         minWidth: "130px",
                                         fontWeight: "bold",
@@ -820,7 +805,7 @@ class MenuBar extends React.Component {
                                     }}
                                 >
                                     {this.props.esp32Status || "Disconnected"}
-                                </span> */}
+                                </span>  */}
 
                                 <button
                                     onClick={this.props.onClickConnectButton}
@@ -896,8 +881,6 @@ class MenuBar extends React.Component {
                                         </button>
                                     </>
                                 )}
-                            </div>
-                        </div>
                         {/* //serial */}
 
                         {aboutButton}
