@@ -103,6 +103,9 @@ import sharedMessages from "../../lib/shared-messages";
 
 import { AccountMenuOptionsPropTypes } from "../../lib/account-menu-options";
 
+import connectIcon from "./chain1.png";
+import disconnectIcon from "./chain2.png";
+
 const ariaMessages = defineMessages({
     tutorials: {
         id: "gui.menuBar.tutorialsLibrary",
@@ -809,6 +812,22 @@ class MenuBar extends React.Component {
                                 cursor: "pointer",
                             }}
                         >
+                            {this.props.esp32Port ? (
+                                <img
+                                    className={styles.helpIcon}
+                                    src={connectIcon}
+                                    style={{ width: "20px", height: "20px" }}
+
+                                />
+                            ) : (
+                                <img
+                                    className={styles.helpIcon}
+                                    src={disconnectIcon}
+                                    style={{ width: "20px", height: "20px" }}
+
+                                />
+                            )}
+
                             {this.props.esp32Port
                                 ? "Disconnect"
                                 : "Connect ESP32"}
@@ -827,6 +846,14 @@ class MenuBar extends React.Component {
                                         cursor: "pointer",
                                     }}
                                 >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="white"
+                                    >
+                                        <polygon points="6,4 20,12 6,20" />
+                                    </svg>
                                     Run
                                 </button>
                                 <button
@@ -840,6 +867,25 @@ class MenuBar extends React.Component {
                                         cursor: "pointer",
                                     }}
                                 >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        stroke="white"
+                                        fill="none"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                    >
+                                        <path d="M12 16V4" />
+                                        <path d="M6 10l6-6 6 6" />
+                                        <rect
+                                            x="4"
+                                            y="16"
+                                            width="16"
+                                            height="4"
+                                            rx="2"
+                                        />
+                                    </svg>
                                     Upload
                                 </button>
                                 <button
@@ -853,6 +899,20 @@ class MenuBar extends React.Component {
                                         cursor: "pointer",
                                     }}
                                 >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="white"
+                                    >
+                                        <rect
+                                            x="6"
+                                            y="6"
+                                            width="12"
+                                            height="12"
+                                            rx="2"
+                                        />
+                                    </svg>
                                     Stop
                                 </button>
                                 <button
@@ -866,6 +926,20 @@ class MenuBar extends React.Component {
                                         cursor: "pointer",
                                     }}
                                 >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        stroke="white"
+                                        fill="none"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                    >
+                                        <path d="M4 4v6h6" />
+                                        <path d="M20 20v-6h-6" />
+                                        <path d="M4 10a8 8 0 0 1 16 0" />
+                                        <path d="M20 14a8 8 0 0 1 -16 0" />
+                                    </svg>
                                     Reset
                                 </button>
                             </>
