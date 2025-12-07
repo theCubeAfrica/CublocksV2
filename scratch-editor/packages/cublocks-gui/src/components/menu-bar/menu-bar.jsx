@@ -846,7 +846,7 @@ class MenuBar extends React.Component {
                                         styles.noOffset, // optional: removes extra margin like debug button
                                     )}
                                     onClick={this.props.esp32Run}
-                                    style={{ background: "#3498db" }} // Keep your color
+                                    style={{ background: "#26cf45" }} // Keep your color
                                     role="button"
                                     tabIndex={0}
                                     onKeyPress={(e) =>
@@ -867,6 +867,36 @@ class MenuBar extends React.Component {
                                     </span>
                                 </div>
 
+                                {/* Stop Button */}
+                                <div
+                                    className={classNames(
+                                        styles.menuBarItem,
+                                        styles.hoverable,
+                                        styles.noOffset,
+                                    )}
+                                    onClick={this.props.esp32Stop}
+                                    style={{ background: "#FF0000" }}
+                                    role="button"
+                                    tabIndex={0}
+                                >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="white"
+                                    >
+                                        <rect
+                                            x="6"
+                                            y="6"
+                                            width="12"
+                                            height="12"
+                                            rx="2"
+                                        />
+                                    </svg>
+                                    <span className={styles.debugLabel}>
+                                        Stop
+                                    </span>
+                                </div>
                                 {/* Upload Button */}
                                 <div
                                     className={classNames(
@@ -875,7 +905,7 @@ class MenuBar extends React.Component {
                                         styles.noOffset,
                                     )}
                                     onClick={this.props.esp32Upload}
-                                    style={{ background: "#27ae60" }}
+                                    style={{ background: "#652FB5" }}
                                     role="button"
                                     tabIndex={0}
                                 >
@@ -901,38 +931,6 @@ class MenuBar extends React.Component {
                                         Upload
                                     </span>
                                 </div>
-
-                                {/* Stop Button */}
-                                <div
-                                    className={classNames(
-                                        styles.menuBarItem,
-                                        styles.hoverable,
-                                        styles.noOffset,
-                                    )}
-                                    onClick={this.props.esp32Stop}
-                                    style={{ background: "#f39c12" }}
-                                    role="button"
-                                    tabIndex={0}
-                                >
-                                    <svg
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 24 24"
-                                        fill="white"
-                                    >
-                                        <rect
-                                            x="6"
-                                            y="6"
-                                            width="12"
-                                            height="12"
-                                            rx="2"
-                                        />
-                                    </svg>
-                                    <span className={styles.debugLabel}>
-                                        Stop
-                                    </span>
-                                </div>
-
                                 {/* Reset Button */}
                                 <div
                                     className={classNames(
@@ -941,7 +939,7 @@ class MenuBar extends React.Component {
                                         styles.noOffset,
                                     )}
                                     onClick={this.props.esp32Reset}
-                                    style={{ background: "#9b59b6" }}
+                                    style={{ background: "#C47C08" }}
                                     role="button"
                                     tabIndex={0}
                                 >

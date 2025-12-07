@@ -44,6 +44,7 @@ import { AccountMenuOptionsPropTypes } from "../../lib/account-menu-options";
 import styles from "./gui.css";
 import addExtensionIcon from "./icon--extensions.svg";
 import codeIcon from "./icon--code.svg";
+import pythonIcon from "./icons8-code-96.png";
 import costumesIcon from "./icon--costumes.svg";
 import soundsIcon from "./icon--sounds.svg";
 import DebugModal from "../debug-modal/debug-modal.jsx";
@@ -563,7 +564,7 @@ const GUIComponent = (props) => {
                                             <Tab className={tabClassNames.tab}>
                                                 <img
                                                     draggable={false}
-                                                    src={codeIcon}
+                                                    src={pythonIcon}
                                                 />
                                                 <FormattedMessage
                                                     defaultMessage="Python"
@@ -574,7 +575,7 @@ const GUIComponent = (props) => {
                                             <Tab className={tabClassNames.tab}>
                                                 <img
                                                     draggable={false}
-                                                    src={codeIcon}
+                                                    src={pythonIcon}
                                                 />
                                                 <FormattedMessage
                                                     defaultMessage="Terminal"
