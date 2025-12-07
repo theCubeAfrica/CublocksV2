@@ -888,11 +888,14 @@ const makeToolboxXML = function (
     const myBlocksXML =
         moveCategory("procedures") ||
         myBlocks(isInitialSetup, isStage, targetId, colors.more);
+    const esp32XML = moveCategory("esp32serial"); // pulls it out if exists
 
     const everything = [
         xmlOpen,
         eventsXML,
         gap,
+        esp32XML ? esp32XML : "", // insert here if exists
+        esp32XML ? gap : "",
         controlXML,
         gap,
         motionXML,
