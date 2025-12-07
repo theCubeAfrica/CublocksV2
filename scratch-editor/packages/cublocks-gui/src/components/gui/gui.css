@@ -208,6 +208,16 @@
     overflow: visible; /* FIXED: Allow blocks to be dragged outside boundaries */
 }
 
+.hide-scrollbar {
+    overflow-y: auto;
+    scrollbar-width: none; 
+    -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 .stage-and-target-wrapper {
     /*
         Makes rows for children:
