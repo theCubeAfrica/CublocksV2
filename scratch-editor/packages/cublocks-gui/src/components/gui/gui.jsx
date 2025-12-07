@@ -654,56 +654,64 @@ const GUIComponent = (props) => {
                                         </TabPanel>
 
                                         {/* ADD THIS NEW TABPANEL */}
-                                        <TabPanel className={tabClassNames.tabPanel}>
-                                            <div
-                                                style={{
-                                                    height: "100%",
-                                                    display: "flex",
-                                                    flexDirection: "column",
-                                                    background: "#1e1e1e",
-                                                    color: "#d4d4d4",
-                                                    fontFamily: "monospace",
-                                                    fontSize: "13px",
-                                                }}
-                                            >
+                                        <TabPanel
+                                            className={tabClassNames.tabPanel}
+                                        >
+                                            <div style={{ padding: "10px" }}>
+                                                {/* Fixed-height scrollable output box */}
                                                 <div
                                                     style={{
-                                                        flex: 1,
-                                                        overflowY: "auto",
-                                                        padding: "10px",
-                                                        whiteSpace: "pre-wrap",
-                                                        background: "#0d1117",
+                                                        width: "100%",
+                                                        height: "200px", // <-- fixed height
+                                                        border: "1px solid #444",
+                                                        borderRadius: "6px",
+                                                        background: "#111",
+                                                        color: "#0f0",
+                                                        fontFamily: "monospace",
+                                                        fontSize: "13px",
+                                                        padding: "8px",
+                                                        overflowY: "auto", // <-- ONLY this scrolls
                                                     }}
                                                 >
-                                                    {terminalOutput ||
-                                                        "Terminal ready. Connect to see output."}
-                                                    <div ref={terminalEndRef} />
+                                                    {terminalOutput}
+                                                    <div
+                                                        ref={terminalEndRef}
+                                                    ></div>
                                                 </div>
-                                                <input
-                                                    type="text"
-                                                    placeholder="Type command and press Enter..."
-                                                    disabled={!serialPort}
-                                                    onKeyDown={(e) => {
-                                                        if (
-                                                            e.key === "Enter" &&
-                                                            e.target.value.trim()
-                                                        ) {
-                                                            sendTerminalCommand(
-                                                                e.target.value,
-                                                            );
-                                                            e.target.value = "";
-                                                        }
-                                                    }}
+
+                                                {/* Command input */}
+                                                <div
                                                     style={{
-                                                        width: "100%",
-                                                        padding: "10px",
-                                                        border: "none",
-                                                        background: "#161b22",
-                                                        color: "#d4d4d4",
-                                                        outline: "none",
-                                                        fontFamily: "monospace",
+                                                        marginTop: "10px",
+                                                        display: "flex",
+                                                        gap: "10px",
                                                     }}
-                                                />
+                                                >
+                                                    <input
+                                                        type="text"
+                                                        placeholder="Enter command…"
+                                                        style={{
+                                                            flex: 1,
+                                                            padding: "8px",
+                                                            background: "#222",
+                                                            color: "#fff",
+                                                            border: "1px solid #555",
+                                                        }}
+                                                        onKeyDown={(e) => {
+                                                            if (
+                                                                e.key ===
+                                                                "Enter"
+                                                            ) {
+                                                                sendTerminalCommand(
+                                                                    e.target
+                                                                        .value,
+                                                                );
+                                                                e.target.value =
+                                                                    "";
+                                                            }
+                                                        }}
+                                                    />
+                                                </div>
                                             </div>
                                         </TabPanel>
                                     </Tabs>
