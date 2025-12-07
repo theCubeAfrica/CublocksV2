@@ -808,7 +808,7 @@ class MenuBar extends React.Component {
                                     whiteSpace: "nowrap",
                                 }}
                             >
-                                <span
+                                {/* <span
                                     style={{
                                         minWidth: "130px",
                                         fontWeight: "bold",
@@ -820,7 +820,7 @@ class MenuBar extends React.Component {
                                     }}
                                 >
                                     {this.props.esp32Status || "Disconnected"}
-                                </span>
+                                </span> */}
 
                                 <button
                                     onClick={this.props.onClickConnectButton}
