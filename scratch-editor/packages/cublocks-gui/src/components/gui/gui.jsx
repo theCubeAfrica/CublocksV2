@@ -664,9 +664,10 @@ const GUIComponent = (props) => {
                                                 style={{
                                                     display: "flex",
                                                     flexDirection: "column",
-                                                    height: "260px", // VS Code terminal height
+                                                    height: "86vh", // terminal height
                                                     background: "#1e1e1e",
                                                     borderTop: "1px solid #333",
+                                                    borderRadius:"12px",
                                                     padding: "8px",
                                                     boxSizing: "border-box",
                                                     fontFamily:
