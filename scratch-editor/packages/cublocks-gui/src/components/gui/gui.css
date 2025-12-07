@@ -202,6 +202,12 @@
     overflow: visible; /* FIXED: Allow blocks to be dragged outside boundaries */
 }
 
+.terminal-wrapper {
+    flex-grow: 1;
+    position: relative;
+    overflow: visible; /* FIXED: Allow blocks to be dragged outside boundaries */
+}
+
 .stage-and-target-wrapper {
     /*
         Makes rows for children:
