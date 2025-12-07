@@ -799,52 +799,60 @@ class MenuBar extends React.Component {
                                     {this.props.esp32Status || "Disconnected"}
                                 </span>  */}
 
-                        <button
+                        {/* Connect / Disconnect Button */}
+                        <div
+                            className={classNames(
+                                styles.menuBarItem,
+                                styles.hoverable,
+                                styles.noOffset,
+                            )}
                             onClick={this.props.onClickConnectButton}
                             style={{
                                 background: this.props.esp32Port
                                     ? "#e74c3c"
                                     : "#2ecc71",
-                                color: "white",
-                                border: "none",
-                                padding: "6px 12px",
-                                borderRadius: "4px",
-                                cursor: "pointer",
                             }}
+                            role="button"
+                            tabIndex={0}
+                            onKeyPress={(e) =>
+                                e.key === "Enter" &&
+                                this.props.onClickConnectButton()
+                            }
                         >
-                            {this.props.esp32Port ? (
-                                <img
-                                    className={styles.helpIcon}
-                                    src={connectIcon}
-                                    style={{ width: "20px", height: "20px" }}
-
-                                />
-                            ) : (
-                                <img
-                                    className={styles.helpIcon}
-                                    src={disconnectIcon}
-                                    style={{ width: "20px", height: "20px" }}
-
-                                />
-                            )}
-
-                            {this.props.esp32Port
-                                ? "Disconnect"
-                                : "Connect ESP32"}
-                        </button>
+                            <img
+                                className={styles.helpIcon}
+                                src={
+                                    this.props.esp32Port
+                                        ? connectIcon
+                                        : disconnectIcon
+                                }
+                                style={{ width: "20px", height: "20px" }}
+                                alt=""
+                            />
+                            <span className={styles.debugLabel}>
+                                {this.props.esp32Port
+                                    ? "Disconnect"
+                                    : "Connect"}
+                            </span>
+                        </div>
 
                         {this.props.esp32Port && (
                             <>
-                                <button
+                                {/* Run Button */}
+                                <div
+                                    className={classNames(
+                                        styles.menuBarItem,
+                                        styles.hoverable,
+                                        styles.noOffset, // optional: removes extra margin like debug button
+                                    )}
                                     onClick={this.props.esp32Run}
-                                    style={{
-                                        background: "#3498db",
-                                        color: "white",
-                                        border: "none",
-                                        padding: "6px 12px",
-                                        borderRadius: "4px",
-                                        cursor: "pointer",
-                                    }}
+                                    style={{ background: "#3498db" }} // Keep your color
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyPress={(e) =>
+                                        e.key === "Enter" &&
+                                        this.props.esp32Run()
+                                    }
                                 >
                                     <svg
                                         width="18"
@@ -854,18 +862,22 @@ class MenuBar extends React.Component {
                                     >
                                         <polygon points="6,4 20,12 6,20" />
                                     </svg>
-                                    Run
-                                </button>
-                                <button
+                                    <span className={styles.debugLabel}>
+                                        Run
+                                    </span>
+                                </div>
+
+                                {/* Upload Button */}
+                                <div
+                                    className={classNames(
+                                        styles.menuBarItem,
+                                        styles.hoverable,
+                                        styles.noOffset,
+                                    )}
                                     onClick={this.props.esp32Upload}
-                                    style={{
-                                        background: "#27ae60",
-                                        color: "white",
-                                        border: "none",
-                                        padding: "6px 12px",
-                                        borderRadius: "4px",
-                                        cursor: "pointer",
-                                    }}
+                                    style={{ background: "#27ae60" }}
+                                    role="button"
+                                    tabIndex={0}
                                 >
                                     <svg
                                         width="18"
@@ -874,7 +886,6 @@ class MenuBar extends React.Component {
                                         stroke="white"
                                         fill="none"
                                         strokeWidth="2"
-                                        strokeLinecap="round"
                                     >
                                         <path d="M12 16V4" />
                                         <path d="M6 10l6-6 6 6" />
@@ -886,18 +897,22 @@ class MenuBar extends React.Component {
                                             rx="2"
                                         />
                                     </svg>
-                                    Upload
-                                </button>
-                                <button
+                                    <span className={styles.debugLabel}>
+                                        Upload
+                                    </span>
+                                </div>
+
+                                {/* Stop Button */}
+                                <div
+                                    className={classNames(
+                                        styles.menuBarItem,
+                                        styles.hoverable,
+                                        styles.noOffset,
+                                    )}
                                     onClick={this.props.esp32Stop}
-                                    style={{
-                                        background: "#f39c12",
-                                        color: "white",
-                                        border: "none",
-                                        padding: "6px 12px",
-                                        borderRadius: "4px",
-                                        cursor: "pointer",
-                                    }}
+                                    style={{ background: "#f39c12" }}
+                                    role="button"
+                                    tabIndex={0}
                                 >
                                     <svg
                                         width="18"
@@ -913,18 +928,22 @@ class MenuBar extends React.Component {
                                             rx="2"
                                         />
                                     </svg>
-                                    Stop
-                                </button>
-                                <button
+                                    <span className={styles.debugLabel}>
+                                        Stop
+                                    </span>
+                                </div>
+
+                                {/* Reset Button */}
+                                <div
+                                    className={classNames(
+                                        styles.menuBarItem,
+                                        styles.hoverable,
+                                        styles.noOffset,
+                                    )}
                                     onClick={this.props.esp32Reset}
-                                    style={{
-                                        background: "#9b59b6",
-                                        color: "white",
-                                        border: "none",
-                                        padding: "6px 12px",
-                                        borderRadius: "4px",
-                                        cursor: "pointer",
-                                    }}
+                                    style={{ background: "#9b59b6" }}
+                                    role="button"
+                                    tabIndex={0}
                                 >
                                     <svg
                                         width="18"
@@ -933,15 +952,16 @@ class MenuBar extends React.Component {
                                         stroke="white"
                                         fill="none"
                                         strokeWidth="2"
-                                        strokeLinecap="round"
                                     >
                                         <path d="M4 4v6h6" />
                                         <path d="M20 20v-6h-6" />
                                         <path d="M4 10a8 8 0 0 1 16 0" />
                                         <path d="M20 14a8 8 0 0 1 -16 0" />
                                     </svg>
-                                    Reset
-                                </button>
+                                    <span className={styles.debugLabel}>
+                                        Reset
+                                    </span>
+                                </div>
                             </>
                         )}
                         {/* //serial */}
