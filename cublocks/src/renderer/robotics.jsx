@@ -6,6 +6,10 @@ import Toast from "./components/Toast";
 import * as Blockly from "../../node_modules/blockly/dist/blockly_compressed.js";
 import "./style/robotics.css"; // Import robotics styles
 import { t, getCurrentLocale } from "./i18n/roboticsTranslations";
+const config = require("../../config/default");
+
+// Import Sentry test utilities (available via browser console)
+import "./utils/sentryTestUtils";
 
 const { ipcRenderer } = window.require("electron");
 
@@ -503,6 +507,61 @@ const Robotics = () => {
             workspaceRef.current?.dispose();
         };
     }, []);
+    
+    // Autosave workspace every 30 seconds
+    useEffect(() => {
+        const autoSaveInterval = setInterval(() => {
+            if (workspaceRef.current) {
+                try {
+                    const state = Blockly.serialization.workspaces.save(workspaceRef.current);
+                    const topBlocks = workspaceRef.current.getTopBlocks(false);
+                    
+                    // Only save if workspace has blocks
+                    if (topBlocks.length > 0) {
+                        localStorage.setItem('cublocks_autosave', JSON.stringify({
+                            state,
+                            timestamp: Date.now(),
+                            projectName: projectName || 'untitled'
+                        }));
+                    }
+                } catch (e) {
+                    console.error('Autosave failed:', e);
+                }
+            }
+        }, config.app.autosaveInterval); // Configurable autosave interval (default: 30 seconds)
+
+        return () => clearInterval(autoSaveInterval);
+    }, [projectName]);
+
+    // On mount, check for autosave and offer to restore
+    useEffect(() => {
+        const autosave = localStorage.getItem('cublocks_autosave');
+        if (autosave && workspaceRef.current) {
+            try {
+                const { state, timestamp, projectName: savedName } = JSON.parse(autosave);
+                const age = Date.now() - timestamp;
+                
+                // If autosave is less than 1 hour old, offer to restore
+                if (age < 3600000) {
+                    const timeAgo = Math.floor(age / 60000);
+                    const shouldRestore = confirm(
+                        `Found an autosaved workspace from ${timeAgo} minute${timeAgo !== 1 ? 's' : ''} ago` +
+                        (savedName ? ` (${savedName})` : '') + 
+                        '. Restore it?'
+                    );
+                    if (shouldRestore) {
+                        Blockly.serialization.workspaces.load(state, workspaceRef.current);
+                        if (savedName) setProjectName(savedName);
+                        updateCodeFromBlockly();
+                        showToast('Workspace restored from autosave');
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to restore autosave:', e);
+            }
+        }
+    }, []);
+    
     useEffect(() => {
         if (view === "blockly" && workspaceRef.current) {
             requestAnimationFrame(() => {

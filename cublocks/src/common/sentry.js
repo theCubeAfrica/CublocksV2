@@ -1,0 +1,73 @@
+/**
+ * Sentry crash reporting integration for Cublocks
+ * Only enabled in production builds
+ */
+
+const Sentry = require('@sentry/electron/main');
+require('dotenv').config();
+
+
+function initSentry() {
+    // Only initialize Sentry in production
+    if (process.env.NODE_ENV !== 'production') {
+        console.log('[Sentry] Skipped (not production environment)');
+        return;
+    }
+
+    // Require DSN to be configured
+    if (!process.env.SENTRY_DSN) {
+        console.warn('[Sentry] DSN not configured, crash reporting disabled');
+        return;
+    }
+
+    try {
+        Sentry.init({
+            dsn: process.env.SENTRY_DSN,
+            environment: process.env.SENTRY_ENVIRONMENT || 'production',
+            
+            // Capture 100% of errors (adjust if you get rate limited)
+            tracesSampleRate: 1.0,
+            
+            // Strip out PII (Personally Identifiable Information)
+            beforeSend(event) {
+                // Remove IP addresses (GDPR compliance)
+                if (event.user) {
+                    delete event.user.ip_address;
+                    delete event.user.email;
+                }
+                
+                // Remove file paths that might contain usernames
+                if (event.exception?.values) {
+                    event.exception.values.forEach(exception => {
+                        if (exception.stacktrace?.frames) {
+                            exception.stacktrace.frames.forEach(frame => {
+                                // Keep only filename, not full path
+                                if (frame.filename) {
+                                    frame.filename = frame.filename.split('/').pop();
+                                }
+                            });
+                        }
+                    });
+                }
+                
+                return event;
+            },
+            
+            // Ignore common non-critical errors
+            ignoreErrors: [
+                // Browser/Electron specific
+                'ResizeObserver loop limit exceeded',
+                'Non-Error promise rejection captured',
+                // Network errors (expected when offline)
+                'NetworkError',
+                'fetch failed',
+            ],
+        });
+
+        console.log('[Sentry] Initialized successfully');
+    } catch (error) {
+        console.error('[Sentry] Failed to initialize:', error);
+    }
+}
+
+module.exports = { initSentry };

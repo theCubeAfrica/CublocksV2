@@ -1,7 +1,8 @@
 const { SerialPort } = require("serialport");
+const config = require("../../../config/default");
 
 class NodeWebSerialAdapter {
-    constructor(portPath, baudRate = 115200) {
+    constructor(portPath, baudRate = config.serial.baudRate) {
         this.portPath = portPath;
         this.baudRate = baudRate;
         this.buffer = [];

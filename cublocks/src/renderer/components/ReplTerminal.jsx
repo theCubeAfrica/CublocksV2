@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import TerminalCommandHandler from "../utils/terminalCommands";
+import config from "../../../config/default.js";
 
 function getIPC() {
     if (typeof window !== "undefined") {
@@ -22,7 +23,7 @@ function getIPC() {
 const ReplTerminal = React.forwardRef(({
     isConnected, // from parent
     defaultPortPath, // for serial_run
-    defaultBaud = 115200,
+    defaultBaud = config.serial.baudRate,
     height = 420,
     visible = true,
 }, ref) => {

@@ -4,14 +4,17 @@ const { spawn } = require("child_process");
 const { shell } = require("electron");
 const { SerialPort } = require("serialport");
 const MicroPythonBoard = require("./micropython.js");
+const { ipcLog, serialLog } = require("../../common/logger");
+const config = require("../../../config/default");
+const { validate } = require("./ipcValidation");
 
 const board = new MicroPythonBoard();
 let serialQueue = Promise.resolve();
 let isOperationRunning = false;
 let lastOperation = null;
 
-const OPERATION_TIMEOUT = 20000; // 20s timeout for operations
-const CONNECT_TIMEOUT = 5000; // 5s timeout for connect/close
+const OPERATION_TIMEOUT = config.serial.operationTimeout;
+const CONNECT_TIMEOUT = config.serial.connectTimeout;
 
 module.exports = function registerIPCHandlers(
     cublocksWin,
@@ -23,10 +26,10 @@ module.exports = function registerIPCHandlers(
     async function resetRepl() {
         try {
             await board.stop();
-            await new Promise((resolve) => setTimeout(resolve, 150));
+            await new Promise((resolve) => setTimeout(resolve, config.serial.replResetDelay));
             await board.get_prompt();
         } catch (err) {
-            console.error("REPL reset failed:", err.message);
+            serialLog.error("REPL reset failed:", err.message);
         }
     }
     // Setup serial data listener
@@ -34,12 +37,12 @@ module.exports = function registerIPCHandlers(
         if (board.serial && board.serial.isOpen) {
             board.serial.on("data", (data) => {
                 const str = data.toString();
-                console.log("Serial data:", str);
+                serialLog.debug("Serial data:", str);
                 cublocksWin.webContents.send("serial_data", { data: str });
                 if (str.includes("MPY: soft reboot")) {
-                    console.log("Soft reboot detected, resetting REPL");
+                    serialLog.info("Soft reboot detected, resetting REPL");
                     resetRepl().catch((err) =>
-                        console.error(
+                        serialLog.error(
                             "REPL reset after reboot failed:",
                             err.message
                         )
@@ -80,7 +83,7 @@ module.exports = function registerIPCHandlers(
             fs.mkdirSync(folderPath, { recursive: true });
             return true;
         } catch (e) {
-            console.log("mkdir error", e);
+            ipcLog.error("mkdir error", e);
             return false;
         }
     });
@@ -108,11 +111,11 @@ module.exports = function registerIPCHandlers(
         if (!isOperationRunning) return;
         try {
             await board.stop();
-            await new Promise((resolve) => setTimeout(resolve, 150));
+            await new Promise((resolve) => setTimeout(resolve, config.serial.replResetDelay));
             await resetRepl();
-            console.log("Previous operation canceled");
+            ipcLog.info("Previous operation canceled");
         } catch (err) {
-            console.error("Error canceling operation:", err.message);
+            ipcLog.error("Error canceling operation:", err.message);
         }
     }
 
@@ -122,16 +125,22 @@ module.exports = function registerIPCHandlers(
             const filteredPorts = ports.filter(
                 (p) => p.vendorId && p.productId
             );
-            console.log("Available filtered ports:", filteredPorts);
+            serialLog.info("Available filtered ports:", filteredPorts);
             return ports;
         } catch (err) {
-            console.error("Load ports failed:", err.message);
+            serialLog.error("Load ports failed:", err.message);
             return { success: false, error: err.message };
         }
     });
 
     ipcMain.handle("serial_connect", async (_event, port) => {
-        ensurePort(port);
+        // Validate input
+        const { valid, data, error } = validate('serial_connect', { port });
+        if (!valid) {
+            return { success: false, error };
+        }
+        
+        ensurePort(data.port);
         if (isOperationRunning) {
             await cancelOperation();
             await serialQueue;
@@ -141,7 +150,7 @@ module.exports = function registerIPCHandlers(
                 await board.close();
             }
             await Promise.race([
-                board.open(port),
+                board.open(data.port),
                 new Promise((_, reject) =>
                     setTimeout(
                         () => reject(new Error("Connect timed out")),
@@ -151,10 +160,10 @@ module.exports = function registerIPCHandlers(
             ]);
             await resetRepl();
             setupSerialListener(); // XTERM: Start serial data listener for terminal
-            console.log(`Connected to ${port}`);
+            serialLog.info(`Connected to ${data.port}`);
             return { success: true };
         } catch (err) {
-            console.error("Connection failed:", err.message);
+            serialLog.error("Connection failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -177,10 +186,10 @@ module.exports = function registerIPCHandlers(
                     ),
                 ]);
             }
-            console.log("Disconnected from board");
+            serialLog.info("Disconnected from board");
             return { success: true };
         } catch (err) {
-            console.error("Disconnect failed:", err.message);
+            serialLog.error("Disconnect failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -190,7 +199,7 @@ module.exports = function registerIPCHandlers(
             const isConnected = board.serial && board.serial.isOpen;
             return { success: true, isConnected };
         } catch (err) {
-            console.error("Is connected check failed:", err.message);
+            serialLog.error("Is connected check failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -200,20 +209,26 @@ module.exports = function registerIPCHandlers(
     });
 
     ipcMain.handle("serial_run", async (_event, port, code) => {
+        // Validate input
+        const { valid, data, error } = validate('serial_run', { port, code });
+        if (!valid) {
+            return { success: false, error };
+        }
+        
         try {
             const executeRun = async () => {
                 try {
-                    console.log(`Starting run operation on ${port}`);
+                    serialLog.info(`Starting run operation on ${data.port}`);
                     isOperationRunning = true;
                     lastOperation = "run";
                     if (!(board.serial && board.serial.isOpen)) {
-                        await board.open(port);
+                        await board.open(data.port);
                     }
                     await resetRepl();
                     await board.enter_raw_repl();
-                    console.log("Executing raw:", code);
+                    serialLog.debug("Executing raw:", data.code.substring(0, 100) + '...');
                     const output = await Promise.race([
-                        board.exec_raw(code, (e) => console.log(e)),
+                        board.exec_raw(data.code, (e) => serialLog.debug(e)),
                         new Promise((_, reject) =>
                             setTimeout(
                                 () => reject(new Error("Run timed out")),
@@ -221,41 +236,41 @@ module.exports = function registerIPCHandlers(
                             )
                         ),
                     ]);
-                    console.log("Output:", output);
+                    serialLog.debug("Output:", output);
                     await board.exit_raw_repl();
                     return { success: true, output };
                 } catch (err) {
-                    console.error("Run error:", err.message);
+                    serialLog.error("Run error:", err.message);
                     await board
                         .exit_raw_repl()
                         .catch((e) =>
-                            console.error("Exit REPL failed:", e.message)
+                            serialLog.error("Exit REPL failed:", e.message)
                         );
                     throw new Error(`Run failed: ${err.message}`);
                 } finally {
                     isOperationRunning = false;
                     lastOperation = null;
                     serialQueue = Promise.resolve(); // Reset queue
-                    console.log("Run operation completed");
+                    serialLog.info("Run operation completed");
                 }
             };
 
             if (isOperationRunning && lastOperation !== "run") {
-                console.log(`Canceling ${lastOperation} for run`);
+                serialLog.info(`Canceling ${lastOperation} for run`);
                 await cancelOperation();
                 serialQueue = Promise.resolve(); // Reset queue on cancel
             } else if (isOperationRunning) {
-                console.log(`Queuing run after ${lastOperation}`);
+                serialLog.info(`Queuing run after ${lastOperation}`);
             }
 
             serialQueue = serialQueue.then(executeRun, (err) => {
-                console.error("Queue error in run:", err.message);
+                serialLog.error("Queue error in run:", err.message);
                 serialQueue = Promise.resolve(); // Reset queue on error
                 throw err;
             });
             return await serialQueue;
         } catch (err) {
-            console.error("Run failed:", err.message);
+            serialLog.error("Run failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -263,12 +278,12 @@ module.exports = function registerIPCHandlers(
     ipcMain.handle("serial_stop", async () => {
         try {
             await board.stop();
-            await new Promise((resolve) => setTimeout(resolve, 150));
+            await new Promise((resolve) => setTimeout(resolve, config.serial.replResetDelay));
             await resetRepl();
-            console.log("Stopped the running code");
+            serialLog.info("Stopped the running code");
             return { success: true, message: "Stopped the running code" };
         } catch (err) {
-            console.error("Stop failed:", err.message);
+            serialLog.error("Stop failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -287,18 +302,24 @@ module.exports = function registerIPCHandlers(
     });
 
     ipcMain.handle("serial_listFiles", async (_event, port, folder) => {
+        // Validate input
+        const { valid, data, error } = validate('serial_listFiles', { port, folder });
+        if (!valid) {
+            return { success: false, error };
+        }
+        
         try {
             const executeListFiles = async () => {
                 try {
-                    console.log(`Starting listFiles operation on ${port}`);
+                    console.log(`Starting listFiles operation on ${data.port}`);
                     isOperationRunning = true;
                     lastOperation = "listFiles";
                     if (!(board.serial && board.serial.isOpen)) {
-                        await board.open(port);
+                        await board.open(data.port);
                     }
                     await resetRepl();
                     const files = await Promise.race([
-                        board.fs_ils(folder),
+                        board.fs_ils(data.folder),
                         new Promise((_, reject) =>
                             setTimeout(
                                 () => reject(new Error("List files timed out")),
@@ -306,7 +327,7 @@ module.exports = function registerIPCHandlers(
                             )
                         ),
                     ]);
-                    console.log(`Files at ${folder}:`, files);
+                    console.log(`Files at ${data.folder}:`, files);
                     return { success: true, files };
                 } catch (err) {
                     console.error("List files error:", err.message);
@@ -347,19 +368,25 @@ module.exports = function registerIPCHandlers(
     ipcMain.handle(
         "serial_saveFileContent",
         async (_event, port, code, filename) => {
+            // Validate input
+            const { valid, data, error } = validate('serial_saveFileContent', { port, code, filename });
+            if (!valid) {
+                return { success: false, error };
+            }
+            
             try {
                 const executeSaveFile = async () => {
                     try {
-                        console.log(`Starting saveFile operation on ${port}`);
+                        console.log(`Starting saveFile operation on ${data.port}`);
                         isOperationRunning = true;
                         lastOperation = "saveFile";
                         if (!(board.serial && board.serial.isOpen)) {
-                            await board.open(port);
+                            await board.open(data.port);
                         }
                         await resetRepl();
-                        console.log(`Saving content to ${filename}`);
+                        console.log(`Saving content to ${data.filename}`);
                         await Promise.race([
-                            board.fs_save(code, filename, (progress) => {
+                            board.fs_save(data.code, data.filename, (progress) => {
                                 console.log(`Upload progress: ${progress}`);
                                 cublocksWin.webContents.send(
                                     "serial_progress",
@@ -416,19 +443,25 @@ module.exports = function registerIPCHandlers(
     );
 
     ipcMain.handle("serial_removeFile", async (_event, port, filename) => {
+        // Validate input
+        const { valid, data, error } = validate('serial_removeFile', { port, filename });
+        if (!valid) {
+            return { success: false, error };
+        }
+        
         try {
             const executeRemoveFile = async () => {
                 try {
-                    console.log(`Starting removeFile operation on ${port}`);
+                    console.log(`Starting removeFile operation on ${data.port}`);
                     isOperationRunning = true;
                     lastOperation = "removeFile";
                     if (!(board.serial && board.serial.isOpen)) {
-                        await board.open(port);
+                        await board.open(data.port);
                     }
                     await resetRepl();
-                    console.log(`Removing file ${filename}`);
+                    console.log(`Removing file ${data.filename}`);
                     await Promise.race([
-                        board.fs_rm(filename),
+                        board.fs_rm(data.filename),
                         new Promise((_, reject) =>
                             setTimeout(
                                 () =>
@@ -476,10 +509,16 @@ module.exports = function registerIPCHandlers(
     });
 
     ipcMain.handle("serial_addModule", async (_event, port, moduleName) => {
+        // Validate input
+        const { valid, data, error } = validate('serial_addModule', { port, moduleName });
+        if (!valid) {
+            return { success: false, error };
+        }
+        
         try {
             const executeAddModule = async () => {
                 try {
-                    console.log(`Starting addModule operation on ${port}`);
+                    console.log(`Starting addModule operation on ${data.port}`);
                     isOperationRunning = true;
                     lastOperation = "addModule";
                     const { canceled, filePaths } = await dialog.showOpenDialog(
@@ -493,14 +532,14 @@ module.exports = function registerIPCHandlers(
                         return { success: false, error: "Cancelled by user" };
                     }
                     if (!(board.serial && board.serial.isOpen)) {
-                        await board.open(port);
+                        await board.open(data.port);
                     }
                     await resetRepl();
                     console.log(
-                        `Sending file ${filePaths[0]} to ${moduleName}`
+                        `Sending file ${filePaths[0]} to ${data.moduleName}`
                     );
                     await Promise.race([
-                        board.fs_put(filePaths[0], moduleName, (progress) => {
+                        board.fs_put(filePaths[0], data.moduleName, (progress) => {
                             console.log(`Upload progress: ${progress}`);
                             cublocksWin.webContents.send("serial_progress", {
                                 operation: "addModule",
@@ -637,5 +676,33 @@ module.exports = function registerIPCHandlers(
             console.error("Failed to close board on exit:", err.message);
         }
         if (process.platform !== "darwin") app.quit();
+    });
+
+    // ========================================
+    // SENTRY ERROR TESTING HANDLERS
+    // ========================================
+    // These handlers are for testing Sentry crash reporting integration
+    
+    ipcMain.handle("test-sentry-js-error", async () => {
+        ipcLog.warn("[SENTRY TEST] Triggering intentional JavaScript error in main process");
+        
+        // This will throw an error that Sentry should capture
+        setTimeout(() => {
+            // Call undefined function to generate error
+            thisWillCauseAnError();
+        }, 100);
+        
+        return { success: true, message: "Main process JS error triggered" };
+    });
+
+    ipcMain.handle("test-sentry-native-crash", async () => {
+        ipcLog.error("[SENTRY TEST] TRIGGERING NATIVE CRASH IN MAIN PROCESS - APP WILL CRASH!");
+        
+        // Give time for the IPC response before crashing
+        setTimeout(() => {
+            process.crash();
+        }, 500);
+        
+        return { success: true, message: "Native crash will occur in 500ms" };
     });
 };

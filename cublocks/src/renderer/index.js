@@ -6,6 +6,10 @@ import { ipcRenderer } from "electron";
 import React, { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
 import log from "../common/log.js";
+import { initRendererSentry } from "../common/sentryRenderer.js";
+
+// Initialize Sentry for renderer process (React UI)
+initRendererSentry();
 
 // Disable React DevTools in production for performance
 if (typeof window !== 'undefined' && typeof window.__REACT_DEVTOOLS_GLOBAL_HOOK__ === 'object') {
@@ -232,6 +236,12 @@ function AppRouter() {
     );
 }
 
-// Render the router
+// Render the router with error boundary
 const appTarget = document.getElementById("app");
-ReactDOM.render(React.createElement(AppRouter), appTarget);
+const ErrorBoundary = require('./components/ErrorBoundary').default;
+ReactDOM.render(
+    React.createElement(ErrorBoundary, null,
+        React.createElement(AppRouter)
+    ),
+    appTarget
+);

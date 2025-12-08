@@ -7,7 +7,7 @@
         "email": "info@thecubeafrica.com"
     },
     "version": "0.0.1",
-    "license": "AGPL-3.0-only",
+    "license": "MIT",
     "main": "./dist/main/main.js",
     "scripts": {
         "clean": "rimraf ./dist ./static/fetched",
@@ -28,20 +28,25 @@
         "dist": "npm run clean && npm run fetch && npm run build:dist",
         "distDev": "npm run clean && npm run fetch && npm run build:dev",
         "mvp": "npm run clean && npm run fetch && cross-env NODE_ENV=production npm run build:dev",
-        "test": "npm run test:lint",
-        "test:lint": "eslint --cache --color --ext .jsx,.js ."
+        "test": "jest",
+        "test:watch": "jest --watch",
+        "test:coverage": "jest --coverage",
+        "test:verbose": "jest --verbose"
     },
     "repository": {
         "type": "git",
         "url": "git@github.com:theCubeAfrica/CublocksV2.git"
     },
     "dependencies": {
+        "@sentry/electron": "^7.4.0",
         "@xterm/addon-web-links": "^0.11.0",
         "@xterm/xterm": "^5.5.0",
         "ace-builds": "^1.43.4",
         "blockly": "file:../blockly-develop",
+        "dotenv": "^17.2.3",
         "electron-updater": "^6.6.2",
         "esptool-js": "^0.5.7",
+        "joi": "^18.0.2",
         "micropython.js": "github:arduino/micropython.js#v1.5.2",
         "prop-types": "^15.8.1",
         "react-ace": "^14.0.1",
@@ -62,7 +67,7 @@
         "@babel/plugin-transform-async-to-generator": "7.27.1",
         "@babel/plugin-transform-nullish-coalescing-operator": "7.27.1",
         "@babel/plugin-transform-optional-chaining": "7.27.1",
-        "@babel/preset-env": "7.28.3",
+        "@babel/preset-env": "^7.28.5",
         "@babel/preset-react": "7.27.1",
         "@electron/rebuild": "^3.2.13",
         "@scratch/paper": "^0.11.20221201200345",
@@ -74,6 +79,7 @@
         "async": "3.2.6",
         "autoprefixer": "10.4.21",
         "babel-eslint": "10.1.0",
+        "babel-jest": "^30.2.0",
         "babel-loader": "9.2.1",
         "babel-plugin-react-intl": "7.9.4",
         "chalk": "4.1.2",
@@ -94,6 +100,7 @@
         "html-loader": "0.5.5",
         "html-webpack-plugin": "5.6.4",
         "intl": "1.2.5",
+        "jest": "^30.2.0",
         "lodash.bindall": "4.4.0",
         "lodash.defaultsdeep": "4.6.1",
         "lodash.omit": "4.5.0",

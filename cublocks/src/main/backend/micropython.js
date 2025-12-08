@@ -1,6 +1,7 @@
 const { SerialPort } = require("serialport");
 const fs = require("fs");
 const path = require("path");
+const config = require("../../../config/default");
 
 function sleep(millis) {
     return new Promise((resolve, reject) => {
@@ -55,7 +56,7 @@ class MicroPythonBoard {
 
         this.serial = new SerialPort({
             path: this.port,
-            baudRate: 115200,
+            baudRate: config.serial.baudRate,
             lock: false,
             autoOpen: false,
         });

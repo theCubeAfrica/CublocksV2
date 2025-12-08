@@ -4,6 +4,7 @@
  */
 
 import { Order } from "../../../node_modules/blockly/dist/python_compressed.js";
+const config = require("../../../config/default");
 
 export const forBlock = Object.create(null);
 
@@ -351,7 +352,7 @@ forBlock["serial_write"] = function (block, generator) {
   const text = block.getFieldValue("serialInput");
   
   addMachineImport(generator, "UART");
-  addSetup(generator, `uart_setup_${port}`, `uart${port} = UART(${port}, baudrate=115200, tx=17, rx=16)`);
+  addSetup(generator, `uart_setup_${port}`, `uart${port} = UART(${port}, baudrate=${config.communication.uartBaudrate}, tx=17, rx=16)`);
   
   return `uart${port}.write('${text}\\n')\n`;
 };
@@ -506,7 +507,7 @@ forBlock["init_dfplayer"] = function (block, generator) {
   const rx = block.getFieldValue("rx");
 
   addMachineImport(generator, "UART");
-  addSetup(generator, `df_uart_${serial}`, `df_uart = UART(${serial}, baudrate=9600, tx=${tx}, rx=${rx})`);
+  addSetup(generator, `df_uart_${serial}`, `df_uart = UART(${serial}, baudrate=${config.communication.dfBaudrate}, tx=${tx}, rx=${rx})`);
 
   return "";
 };

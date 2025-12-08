@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 import {
     BrowserWindow,
     Menu,
@@ -20,7 +22,11 @@ import log from "../common/log.js";
 import packageJson from "../../package.json";
 import registerIPCHandlers from "./backend/ipc.js";
 import { autoUpdater } from "electron-updater";
+import { initSentry } from "../common/sentry.js";
+import config from "../../config/default.js";
 
+// Initialize Sentry crash reporting (production only)
+initSentry();
 
 // Suppress deprecation warning
 app.allowRendererProcessReuse = true;
@@ -29,7 +35,7 @@ telemetry.appWasOpened();
 
 // Global window references
 const _windows = {};
-const PORT = process.env.PORT || 8601;
+const PORT = config.app.port;
 
 // Bluetooth globals
 let bluetoothPinCallback;
@@ -56,8 +62,8 @@ app.commandLine.appendSwitch('disable-gpu-vsync'); // Reduce GPU blocking
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache'); // Reduce disk I/O
 
 // Limit GPU threads (balance performance and resource usage)
-app.commandLine.appendSwitch('num-raster-threads', '2'); // Use 2 threads for better drag performance
-app.commandLine.appendSwitch('max-active-webgl-contexts', '2'); // Limit WebGL contexts (Scratch + Blockly)
+app.commandLine.appendSwitch('num-raster-threads', String(config.gpu.numRasterThreads)); // Use 2 threads for better drag performance
+app.commandLine.appendSwitch('max-active-webgl-contexts', String(config.gpu.maxActiveWebGLContexts)); // Limit WebGL contexts (Scratch + Blockly)
 
 // Additional GPU memory optimizations
 app.commandLine.appendSwitch('disable-accelerated-video-decode'); // No GPU for video
@@ -88,7 +94,7 @@ log.info('Applied BALANCED GPU optimizations for smooth dragging + low resource 
 // Enable local Scratch Link
 app.commandLine.appendSwitch(
     "host-resolver-rules",
-    "MAP device-manager.scratch.mit.edu 127.0.0.1"
+    `MAP device-manager.scratch.mit.edu ${config.network.localhost}`
 );
 
 // Whether we're in development mode.

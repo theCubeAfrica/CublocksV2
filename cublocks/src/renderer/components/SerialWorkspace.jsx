@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Controls from "./Controls";
 import ReplTerminal from "./ReplTerminal";
+const config = require("../../../config/default");
 
 /**
  * Parent that owns serial connection state and shares it with children.
@@ -30,7 +31,7 @@ export default function SerialWorkspace(props) {
                 <ReplTerminal
                     isConnected={isConnected}
                     defaultPortPath={lastPort}
-                    defaultBaud={115200}
+                    defaultBaud={config.serial.baudRate}
                     height={420}
                     visible
                 />
