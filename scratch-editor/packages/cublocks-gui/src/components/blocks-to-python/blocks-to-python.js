@@ -24,6 +24,11 @@ const getInputValue = (input, blocks) => {
             return null;
     }
 };
+
+const getFieldValue = (block, fieldName, defaultValue = null) => {
+    return block.fields?.[fieldName]?.value ?? defaultValue;
+};
+
 let esp32serial_sendtext;
 const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     if (!block || !block.opcode) return "";
@@ -75,7 +80,12 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
 
         // Control
         case "control_wait":
-            const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
+            // const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
+            // line = `${indent}sleep(${wait})\n`;
+            // break;
+            const wait =
+                getInputValue(block.inputs?.DURATION, blocks) ||
+                getFieldValue(block, "DURATION", 1);
             line = `${indent}sleep(${wait})\n`;
             break;
         case "control_repeat":
@@ -93,8 +103,41 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             break;
 
         // === ESP32 Serial Extension ===
+        // case "esp32serial_whenEsp32Start":
+        //     line = `${indent}# When Esp32 Start\n`;
+        //     break;
+
+        // === ESP32 Serial Extension ===
+        case "esp32serial_Esp32DigitalWrite":
+            const dPin =
+                getInputValue(block.inputs?.ESP_DPIN_OUT, blocks) || "2";
+            const dState =
+                getInputValue(block.inputs?.ESP_DPIN_OUT_STATE, blocks) || "1";
+            line = `${indent}Pin(${dPin}, Pin.OUT).value(${dState})\n`;
+            break;
+
+        case "esp32serial_Esp32AnalogWrite":
+            const pwmPin =
+                getInputValue(block.inputs?.ESP_PWMPIN_OUT, blocks) || "2";
+            const pwmVal =
+                getInputValue(block.inputs?.ESP_DPIN_OUT_VALUE, blocks) ||
+                "255";
+            line = `${indent}PWM(Pin(${pwmPin})).duty(${pwmVal})\n`;
+            break;
+
+        case "esp32serial_Esp32DigitalRead":
+            const dIn = getInputValue(block.inputs?.ESP_DPIN_IN, blocks) || "4";
+            line = `${indent}Pin(${dIn}, Pin.IN).value()\n`;
+            break;
+
+        case "esp32serial_Esp32AnalogRead":
+            const aIn =
+                getInputValue(block.inputs?.ESP_APIN_IN, blocks) || "39";
+            line = `${indent}ADC(Pin(${aIn})).read()\n`;
+            break;
+
         case "esp32serial_whenEsp32Start":
-            line = `${indent}# When Esp32 Start\n`;
+            line = `${indent}# When ESP32 Start\n`;
             break;
 
         // Fallback
@@ -197,15 +240,28 @@ export const blocksToPython = (vm) => {
     preambleimport += `# Imported modules\n`;
     let preamblesetup = `# Setups\n`;
 
+    // const esp32Used = [...usedOpcodes].some((op) =>
+    //     [
+    //         // "esp32serial_whenEsp32Start",
+    //     ].includes(op),
+    // );
+
+    // if (esp32Used) {
+    //     preambleimport += `from machine import Pin \n`;
+    //     preamblesetup += `led2 = Pin(2, Pin.OUT)\n`;
+    // }
     const esp32Used = [...usedOpcodes].some((op) =>
         [
-            // "esp32serial_whenEsp32Start",
+            "esp32serial_whenEsp32Start",
+            "Esp32DigitalWrite",
+            "Esp32AnalogWrite",
+            "Esp32DigitalRead",
+            "Esp32AnalogRead",
         ].includes(op),
     );
 
     if (esp32Used) {
-        preambleimport += `from machine import Pin \n`;
-        preamblesetup += `led2 = Pin(2, Pin.OUT)\n`;
+        preambleimport += `from machine import Pin, PWM, ADC\n`;
     }
 
     const waitUsed = [...usedOpcodes].some((op) =>
