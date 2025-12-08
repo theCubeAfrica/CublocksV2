@@ -433,6 +433,26 @@ class ESP32SerialExtension {
 
     // Required hat function (empty)
     whenEsp32Start() {}
+
+    // These must exist or VM will crash
+    Esp32DigitalWrite(args) {
+        console.log("DigitalWrite called", args);
+        // optionally send over serial
+    }
+
+    Esp32AnalogWrite(args) {
+        console.log("AnalogWrite called", args);
+    }
+
+    Esp32DigitalRead(args) {
+        console.log("DigitalRead called", args);
+        return 0; // if it's a reporter block
+    }
+
+    Esp32AnalogRead(args) {
+        console.log("AnalogRead called", args);
+        return 0; // if it's a reporter block
+    }
 }
 
 module.exports = ESP32SerialExtension;
