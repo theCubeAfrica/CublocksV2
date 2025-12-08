@@ -1,16 +1,6 @@
 class ESP32SerialExtension {
     constructor(runtime) {
         this.runtime = runtime;
-
-        // State
-        this._isConnected = false;
-        this.lastData = "";
-
-        // Serial objects
-        this.port = null;
-        this.reader = null;
-        this.writer = null;
-        this.keepReading = true;
     }
 
     getInfo() {

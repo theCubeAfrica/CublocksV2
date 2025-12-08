@@ -25,8 +25,19 @@ const getInputValue = (input, blocks) => {
     }
 };
 
-const getFieldValue = (block, fieldName, defaultValue = null) => {
-    return block.fields?.[fieldName]?.value ?? defaultValue;
+const getMenuValueFromBlock = (blockObj, inputName, blocks) => {
+    const input = blockObj.inputs?.[inputName];
+    if (!input || !input.block) return null;
+
+    const inner = blocks.getBlock(input.block);
+    if (!inner) return null;
+
+    // Scratch menu blocks always store the value in:
+    // fields[<fieldName>].value
+    const fieldNames = Object.keys(inner.fields || {});
+    if (fieldNames.length === 0) return null;
+
+    return inner.fields[fieldNames[0]].value;
 };
 
 let esp32serial_sendtext;
@@ -80,14 +91,10 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
 
         // Control
         case "control_wait":
-            // const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
-            // line = `${indent}sleep(${wait})\n`;
-            // break;
-            const wait =
-                getInputValue(block.inputs?.DURATION, blocks) ||
-                getFieldValue(block, "DURATION", 1);
-            line = `${indent}sleep(${wait})\n`;
+            const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
+            line = `${indent}sleep(${wait})\n `;
             break;
+
         case "control_repeat":
             const times = getInputValue(block.inputs?.TIMES, blocks) || 10;
             line = `${indent}for _ in range(${times}):\n`;
@@ -103,38 +110,44 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             break;
 
         // === ESP32 Serial Extension ===
-        // case "esp32serial_whenEsp32Start":
-        //     line = `${indent}# When Esp32 Start\n`;
-        //     break;
-
-        // === ESP32 Serial Extension ===
-        case "esp32serial_Esp32DigitalWrite":
-            const dPin =
-                getInputValue(block.inputs?.ESP_DPIN_OUT, blocks) || "2";
-            const dState =
-                getInputValue(block.inputs?.ESP_DPIN_OUT_STATE, blocks) || "1";
+        case "esp32serial_Esp32DigitalWrite": {
+            const dPin = getMenuValueFromBlock(block, "ESP_DPIN_OUT", blocks);
+            const dState = getMenuValueFromBlock(
+                block,
+                "ESP_DPIN_OUT_STATE",
+                blocks,
+            );
             line = `${indent}Pin(${dPin}, Pin.OUT).value(${dState})\n`;
             break;
+        }
 
-        case "esp32serial_Esp32AnalogWrite":
-            const pwmPin =
-                getInputValue(block.inputs?.ESP_PWMPIN_OUT, blocks) || "2";
-            const pwmVal =
-                getInputValue(block.inputs?.ESP_DPIN_OUT_VALUE, blocks) ||
-                "255";
+        case "esp32serial_Esp32AnalogWrite": {
+            const pwmPin = getMenuValueFromBlock(
+                block,
+                "ESP_PWMPIN_OUT",
+                blocks,
+            );
+            const pwmVal = getMenuValueFromBlock(
+                block,
+                "ESP_DPIN_OUT_VALUE",
+                blocks,
+            );
+
             line = `${indent}PWM(Pin(${pwmPin})).duty(${pwmVal})\n`;
             break;
+        }
 
-        case "esp32serial_Esp32DigitalRead":
-            const dIn = getInputValue(block.inputs?.ESP_DPIN_IN, blocks) || "4";
+        case "esp32serial_Esp32DigitalRead": {
+            const dIn = getMenuValueFromBlock(block, "ESP_DPIN_IN", blocks);
             line = `${indent}Pin(${dIn}, Pin.IN).value()\n`;
             break;
+        }
 
-        case "esp32serial_Esp32AnalogRead":
-            const aIn =
-                getInputValue(block.inputs?.ESP_APIN_IN, blocks) || "39";
+        case "esp32serial_Esp32AnalogRead": {
+            const aIn = getMenuValueFromBlock(block, "ESP_APIN_IN", blocks);
             line = `${indent}ADC(Pin(${aIn})).read()\n`;
             break;
+        }
 
         case "esp32serial_whenEsp32Start":
             line = `${indent}# When ESP32 Start\n`;
