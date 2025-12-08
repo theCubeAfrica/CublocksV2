@@ -73,7 +73,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         // Control
         case "control_wait":
             const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
-            line = `${indent}sleep(${wait})\n `;
+            line = `${indent}sleep(${wait})\n`;
             break;
 
         case "control_repeat":
