@@ -96,23 +96,6 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         case "esp32serial_whenEsp32Start":
             line = `${indent}# When Esp32 Start\n`;
             break;
-        case "esp32serial_connect":
-            // line = `${indent}connect_to_esp32()\n`;
-            break;
-        case "esp32serial_disconnect":
-            line = `${indent}led2.value(0)\n`;
-            break;
-        case "esp32serial_send":
-            const text = getInputValue(block.inputs?.TEXT, blocks) || "hello";
-            esp32serial_sendtext = text;
-            line = `${indent}led2.value(1)\n`;
-            break;
-
-        // Reporters (return value directly)
-        case "esp32serial_lastMessage":
-            return "last_esp32_message";
-        case "esp32serial_isConnected":
-            return "esp32_connected";
 
         // Fallback
         default:
@@ -217,22 +200,12 @@ export const blocksToPython = (vm) => {
     const esp32Used = [...usedOpcodes].some((op) =>
         [
             // "esp32serial_whenEsp32Start",
-            // "esp32serial_connect",
-            // "esp32serial_disconnect",
-            "esp32serial_send",
-            // "esp32serial_lastMessage",
-            // "esp32serial_isConnected",
         ].includes(op),
     );
 
     if (esp32Used) {
         preambleimport += `from machine import Pin \n`;
         preamblesetup += `led2 = Pin(2, Pin.OUT)\n`;
-        // preamble += `    disconnect_esp32,\n`;
-        // preamble += `    send_to_esp32,\n`;
-        // preamble += `    last_esp32_message,\n`;
-        // preamble += `    esp32_connected,\n`;
-        // preamble += `    when_esp32_receives\n`;
     }
 
     const waitUsed = [...usedOpcodes].some((op) =>
