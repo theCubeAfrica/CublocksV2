@@ -40,6 +40,19 @@ const getMenuValueFromBlock = (blockObj, inputName, blocks) => {
     return inner.fields[fieldNames[0]].value;
 };
 
+const getInputOrFieldValue = (block, inputName, blocks) => {
+    const input = block.inputs?.[inputName];
+    if (!input) return null;
+
+    // If it's connected to another block
+    if (input.block) {
+        return getInputValue(input, blocks);
+    }
+
+    // Otherwise, maybe it's a direct menu field
+    return block.fields?.[inputName]?.value ?? null;
+};
+
 let esp32serial_sendtext;
 const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     if (!block || !block.opcode) return "";
@@ -121,13 +134,26 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             break;
         }
 
+        // case "esp32serial_Esp32AnalogWrite": {
+        //     const pwmPin = getMenuValueFromBlock(
+        //         block,
+        //         "ESP_PWMPIN_OUT",
+        //         blocks,
+        //     );
+        //     const pwmVal = getMenuValueFromBlock(
+        //         block,
+        //         "ESP_DPIN_OUT_VALUE",
+        //         blocks,
+        //     );
+
+        //     line = `${indent}PWM(Pin(${pwmPin})).duty(${pwmVal})\n`;
+        //     break;
+        // }
         case "esp32serial_Esp32AnalogWrite": {
-            const pwmPin = getMenuValueFromBlock(
-                block,
-                "ESP_PWMPIN_OUT",
-                blocks,
-            );
-            const pwmVal = getMenuValueFromBlock(
+            const pwmPin =
+                getInputOrFieldValue(block, "ESP_PWMPIN_OUT", blocks) ||
+                getMenuValueFromBlock(block, "ESP_PWMPIN_OUT", blocks);
+            const pwmVal = getInputOrFieldValue(
                 block,
                 "ESP_DPIN_OUT_VALUE",
                 blocks,
