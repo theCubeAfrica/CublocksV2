@@ -134,21 +134,6 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             break;
         }
 
-        // case "esp32serial_Esp32AnalogWrite": {
-        //     const pwmPin = getMenuValueFromBlock(
-        //         block,
-        //         "ESP_PWMPIN_OUT",
-        //         blocks,
-        //     );
-        //     const pwmVal = getMenuValueFromBlock(
-        //         block,
-        //         "ESP_DPIN_OUT_VALUE",
-        //         blocks,
-        //     );
-
-        //     line = `${indent}PWM(Pin(${pwmPin})).duty(${pwmVal})\n`;
-        //     break;
-        // }
         case "esp32serial_Esp32AnalogWrite": {
             const pwmPin =
                 getInputOrFieldValue(block, "ESP_PWMPIN_OUT", blocks) ||
