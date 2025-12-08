@@ -585,7 +585,7 @@ class MenuBar extends React.Component {
                             </div>
                         )}
 
-                        <div
+                        {/* <div
                             className={classNames(
                                 styles.menuBarItem,
                                 styles.hoverable,
@@ -651,7 +651,7 @@ class MenuBar extends React.Component {
                                     </TurboMode>
                                 </MenuSection>
                             </MenuBarMenu>
-                        </div>
+                        </div> */}
                         {this.props.isTotallyNormal && (
                             <div
                                 className={classNames(
