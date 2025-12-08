@@ -70,38 +70,6 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `${indent}when key "${key}" pressed:\n`;
             break;
 
-        // Motion
-        case "motion_movesteps":
-            const steps = getInputValue(block.inputs?.STEPS, blocks) || 10;
-            line = `${indent}move(${steps})\n`;
-            break;
-        case "motion_turnright":
-            const degR = getInputValue(block.inputs?.DEGREES, blocks) || 15;
-            line = `${indent}turn_right(${degR})\n`;
-            break;
-        case "motion_turnleft":
-            const degL = getInputValue(block.inputs?.DEGREES, blocks) || 15;
-            line = `${indent}turn_left(${degL})\n`;
-            break;
-        case "motion_gotoxy":
-            const x = getInputValue(block.inputs?.X, blocks) || 0;
-            const y = getInputValue(block.inputs?.Y, blocks) || 0;
-            line = `${indent}go_to_position(${x}, ${y})\n`;
-            break;
-
-        // Looks
-        case "looks_say":
-            const msg =
-                getInputValue(block.inputs?.MESSAGE, blocks) || "Hello!";
-            line = `${indent}say("${msg}")\n`;
-            break;
-        case "looks_sayforsecs":
-            const msgSec =
-                getInputValue(block.inputs?.MESSAGE, blocks) || "Hello!";
-            const secs = getInputValue(block.inputs?.SECONDS, blocks) || 2;
-            line = `${indent}say("${msgSec}", ${secs})\n`;
-            break;
-
         // Control
         case "control_wait":
             const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
@@ -293,19 +261,6 @@ export const blocksToPython = (vm) => {
     );
     if (waitUsed) {
         preambleimport += `from time import sleep \n`;
-    }
-
-    const motionUsed = [...usedOpcodes].some((op) =>
-        [
-            "motion_movesteps",
-            "motion_turnright",
-            "motion_turnleft",
-            "motion_gotoxy",
-        ].includes(op),
-    );
-
-    if (motionUsed) {
-        preambleimport += `from turtle_graphics import move, turn_right, turn_left, go_to_position\n\n`;
     }
 
     return (
