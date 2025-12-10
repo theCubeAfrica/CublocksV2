@@ -2,29 +2,29 @@ require('dotenv').config();
 
 module.exports = {
     serial: {
-        operationTimeout: parseInt(process.env.SERIAL_TIMEOUT), 
-        connectTimeout: parseInt(process.env.CONNECT_TIMEOUT), 
-        baudRate: parseInt(process.env.SERIAL_BAUDRATE),
+        operationTimeout: parseInt(process.env.SERIAL_TIMEOUT) || 20000, 
+        connectTimeout: parseInt(process.env.CONNECT_TIMEOUT) || 5000, 
+        baudRate: parseInt(process.env.SERIAL_BAUDRATE) || 115200,
         autoReconnect: process.env.SERIAL_AUTO_RECONNECT !== 'false',
         replResetDelay: 150,
     },
     app: {
-        port: parseInt(process.env.APP_PORT),
-        autosaveInterval: parseInt(process.env.AUTOSAVE_INTERVAL),
+        port: parseInt(process.env.APP_PORT) || 8601,
+        autosaveInterval: parseInt(process.env.AUTOSAVE_INTERVAL) || 30000,
         autosaveMaxAge: 3600000,  // 1 hour
-        maxRecentProjects: parseInt(process.env.MAX_RECENT_PROJECTS),
+        maxRecentProjects: parseInt(process.env.MAX_RECENT_PROJECTS) || 10,
     },
     gpu: {
-        numRasterThreads: parseInt(process.env.GPU_NUM_RASTER_THREADS),
-        maxActiveWebGLContexts: parseInt(process.env.GPU_MAX_WEBGL_CONTEXTS),
+        numRasterThreads: parseInt(process.env.GPU_NUM_RASTER_THREADS) || 2,
+        maxActiveWebGLContexts: parseInt(process.env.GPU_MAX_WEBGL_CONTEXTS) || 2,
     },
     logging: {
-        level: process.env.LOG_LEVEL,
-        fileLogging: process.env.LOG_TO_FILE,
+        level: process.env.LOG_LEVEL || 'info',
+        fileLogging: process.env.LOG_TO_FILE !== 'false',
     },
     blockly: {
-        codeGenerationDebounce: parseInt(process.env.BLOCKLY_CODE_GENERATION_DEBOUNCE),
-        codeUpdateDelay: parseInt(process.env.BLOCKLY_CODE_UPDATE_DELAY),
+        codeGenerationDebounce: parseInt(process.env.BLOCKLY_CODE_GENERATION_DEBOUNCE) || 100,
+        codeUpdateDelay: parseInt(process.env.BLOCKLY_CODE_UPDATE_DELAY) || 150,
     },
     editor: {
         defaultTheme: 'monokai',

@@ -5,9 +5,11 @@
 
 const Sentry = require('@sentry/electron/main');
 const { getLogger } = require('./logger');
-require('dotenv').config();
 
 const sentryLog = getLogger('main:sentry');
+
+// Default Sentry DSN (can be overridden by environment variable)
+const DEFAULT_SENTRY_DSN = 'https://2ae6ebdedc136f645a26a5ca186986aa@o4510497957412864.ingest.de.sentry.io/4510497959116880';
 
 function initSentry() {
     // Only initialize Sentry in production
@@ -16,15 +18,17 @@ function initSentry() {
         return;
     }
 
-    // Require DSN to be configured
-    if (!process.env.SENTRY_DSN) {
+    // Use default DSN if not provided via environment variable
+    const sentryDsn = process.env.SENTRY_DSN || DEFAULT_SENTRY_DSN;
+    
+    if (!sentryDsn) {
         sentryLog.warn('[Sentry] DSN not configured, crash reporting disabled');
         return;
     }
 
     try {
         Sentry.init({
-            dsn: process.env.SENTRY_DSN,
+            dsn: sentryDsn,
             environment: process.env.SENTRY_ENVIRONMENT || 'production',
             
             // Capture 100% of errors (adjust if you get rate limited)
