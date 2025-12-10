@@ -18,7 +18,7 @@ import telemetry from "./ScratchDesktopTelemetry";
 import MacOSMenu from "./MacOSMenu";
 import log from "../common/log.js";
 import packageJson from "../../package.json";
-import registerIPCHandlers from "./backend/ipc.js";
+//import registerIPCHandlers from "./backend/ipc.js";
 
 //auto updaterr
 import { autoUpdater } from "electron-updater";
@@ -708,7 +708,7 @@ app.on("ready", () => {
 
     _windows.main = createMainWindow();
     cublocksWin = _windows.main;
-    registerIPCHandlers(cublocksWin, ipcMain, app, dialog);
+    //registerIPCHandlers(cublocksWin, ipcMain, app, dialog);
 
     // 🔹 INIT AUTO UPDATER HERE (after main window exists)
     initAutoUpdater();
@@ -840,3 +840,75 @@ const initialProjectDataPromise = (async () => {
 })();
 
 ipcMain.handle("get-initial-project-data", () => initialProjectDataPromise);
+
+ // Other IPC handlers (unchanged)
+    ipcMain.handle("set-window-size", (_event, minWidth, minHeight) => {
+        
+        if (cublocksWin) {
+            cublocksWin.setMinimumSize(minWidth, minHeight);
+        }
+    });
+
+   /* ipcMain.handle("confirm-close", () => {
+        app.exit();
+    });*/
+
+    ipcMain.handle("is-packaged", () => app.isPackaged);
+    ipcMain.handle("get-app-path", () => app.getAppPath());
+
+    ipcMain.handle("open-dialog", (_event, opt) => {
+        const response = dialog.showMessageBoxSync(cublocksWin, opt);
+        return response !== opt.cancelId;
+    });
+
+    ipcMain.handle("launch-app", async (_event, urlScheme) => {
+        return new Promise((resolve, reject) => {
+            if (app.getApplicationNameForProtocol(urlScheme) === "") {
+                return resolve(false);
+            }
+            try {
+                shell
+                    .openExternal(urlScheme)
+                    .then(() => resolve(true))
+                    .catch(() => resolve(false));
+            } catch (err) {
+                reject(err);
+            }
+        });
+    });
+
+    ipcMain.handle("open-url", async (_event, url) => {
+        shell.openExternal(url);
+    });
+
+    
+    /*cublocksWin.on("close", (event) => {
+        event.preventDefault();
+        cublocksWin.webContents.send("check-before-close");
+    // });*/
+
+    // ipcMain.on("remember-port", (_event, port) => {
+    //     const configPath = path.join(
+    //         app.getPath("userData"),
+    //         "cublock-config.json"
+    //     );
+    //     fs.writeFileSync(
+    //         configPath,
+    //         JSON.stringify({ lastPort: port }, null, 2)
+    //     );
+    // });
+
+    // app.on("window-all-closed", async () => {
+    //     if (isOperationRunning) {
+    //         await cancelOperation();
+    //         await serialQueue;
+    //     }
+    //     try {
+    //         if (board.serial && board.serial.isOpen) {
+    //             await board.close();
+    //         }
+    //     } catch (err) {
+    //         console.error("Failed to close board on exit:", err.message);
+    //     }
+    //     if (process.platform !== "darwin") app.quit();
+    // });
