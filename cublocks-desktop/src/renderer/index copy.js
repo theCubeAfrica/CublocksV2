@@ -5,7 +5,7 @@ import log from "../common/log.js";
 
 import AppElement from "./app.jsx";
 import AppRoboticsElement from "./appRobotics.jsx";
-import RoboticsElement from "./robotics.jsx";
+// import RoboticsElement from "./robotics.jsx";
 import SplashElement from "./splash.jsx";
 
 // Mapping routes to components
