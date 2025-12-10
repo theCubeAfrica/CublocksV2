@@ -109,6 +109,13 @@ module.exports = makeConfig(
                         to: "static",
                     },
                     {
+                        from: path.join(
+                            getModulePath("@cublocks/cublocks-gui"),
+                            "static/assets"
+                        ),
+                        to: "static/assets",
+                    },
+                    {
                         from: "extension-worker.{js,js.map}",
                         context: getModulePath("@scratch/scratch-gui"),
                     },
