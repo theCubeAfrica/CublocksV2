@@ -115,6 +115,7 @@ const GUIComponent = (props) => {
         renderLogin,
         onClickAbout,
         onClickMyButton,
+        onClickLinkButton,
         //serial
         onClickConnectButton,
         //serial
@@ -534,6 +535,7 @@ const GUIComponent = (props) => {
                             showComingSoon={showComingSoon}
                             onClickAbout={onClickAbout}
                             onClickMyButton={onClickMyButton}
+                            onClickLinkButton={onClickLinkButton}
                             //serial
                             // ... all your existing props
                             onClickConnectButton={connectSerial}

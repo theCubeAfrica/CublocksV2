@@ -905,7 +905,7 @@ class MenuBar extends React.Component {
                                         styles.noOffset,
                                     )}
                                     onClick={this.props.esp32Upload}
-                                    style={{ background: "#652FB5" }}
+                                    style={{ background: "#1083efd3" }}
                                     role="button"
                                     tabIndex={0}
                                 >
@@ -970,10 +970,23 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
+                              style={{ background: "#652FB5" }}
+                            onClick={this.props.onClickLinkButton}
+                        >
+                            LINK
+                        </Button>
+                        <Button
+                            className={classNames(
+                                // styles.menuBarButton,
+                                styles.menuBarItem,
+                                // styles.noOffset,
+                                styles.hoverable,
+                            )}
                             onClick={this.props.onClickMyButton}
                         >
                             Change Mode
                         </Button>
+
                         {aboutButton}
                     </div>
                 </div>
@@ -1069,6 +1082,7 @@ MenuBar.propTypes = {
     accountMenuOptions: AccountMenuOptionsPropTypes,
     vm: PropTypes.instanceOf(VM).isRequired,
     onClickMyButton: PropTypes.func,
+    onClickLinkButton: PropTypes.func,
 
     //serial
     onClickConnectButton: PropTypes.func,
