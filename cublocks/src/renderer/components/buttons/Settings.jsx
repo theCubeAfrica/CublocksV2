@@ -5,6 +5,8 @@ const settingsLog = getLogger('renderer:settings');
 import IconButton from "./IconButton";
 import LanguageMenu from "./LanguageMenu";
 import settingicon from "../../../../public/icons8-gear-96.png"; // Adjust path based on file location
+import Language from "../../../../public/icons8-language-96.png"; // Adjust path based on file location
+import Themer from "../../../../public/icons8-theme-96.png"; // Adjust path based on file location
 
 // Only include languages with translations in Robotics playground
 const locales = {
@@ -181,7 +183,7 @@ const Settings = ({ label = "Debug", style = {}, buttonClick }) => {
                 <div style={dropdownStyle}>
                     <div style={{ position: "relative" }} ref={languageMenuRef}>
                         <IconButton
-                            iconSrc="/icons8-language-96.png"
+                            iconSrc={Language}
                             alt="Language"
                             onClick={handleLanguageClick}
                             style={{
@@ -203,7 +205,7 @@ const Settings = ({ label = "Debug", style = {}, buttonClick }) => {
                         )}
                     </div>
                     <IconButton
-                        iconSrc="/icons8-theme-96.png"
+                        iconSrc={Themer}
                         alt="Theme"
                         onClick={() => {
                             setOpen(false);
