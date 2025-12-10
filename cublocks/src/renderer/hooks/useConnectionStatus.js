@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import { getLogger } from "../../common/logger";
+
+const connectionLog = getLogger('renderer:connection-status');
 const { ipcRenderer } = window.require("electron");
 
 const useConnectionStatus = (
@@ -67,7 +70,7 @@ const useConnectionStatus = (
                 ).connect;
                 await connect(lastPort);
             } catch (err) {
-                console.warn("Auto-reconnect failed:", err.message);
+                connectionLog.warn("Auto-reconnect failed:", err.message);
                 showToast(
                     `Auto-reconnect to ${lastPort} failed: ${err.message}`
                 );

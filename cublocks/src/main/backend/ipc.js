@@ -293,10 +293,10 @@ module.exports = function registerIPCHandlers(
             await board.reset();
             await new Promise((resolve) => setTimeout(resolve, 150));
             await resetRepl();
-            console.log("Soft reset the board");
+            ipcLog.info("Soft reset the board");
             return { success: true, message: "Soft reset the board" };
         } catch (err) {
-            console.error("Reset failed:", err.message);
+            ipcLog.error("Reset failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -311,7 +311,7 @@ module.exports = function registerIPCHandlers(
         try {
             const executeListFiles = async () => {
                 try {
-                    console.log(`Starting listFiles operation on ${data.port}`);
+                    ipcLog.info(`Starting listFiles operation on ${data.port}`);
                     isOperationRunning = true;
                     lastOperation = "listFiles";
                     if (!(board.serial && board.serial.isOpen)) {
@@ -327,40 +327,40 @@ module.exports = function registerIPCHandlers(
                             )
                         ),
                     ]);
-                    console.log(`Files at ${data.folder}:`, files);
+                    ipcLog.info(`Files at ${data.folder}:`, files);
                     return { success: true, files };
                 } catch (err) {
-                    console.error("List files error:", err.message);
+                    ipcLog.error("List files error:", err.message);
                     await board
                         .exit_raw_repl()
                         .catch((e) =>
-                            console.error("Exit REPL failed:", e.message)
+                            ipcLog.error("Exit REPL failed:", e.message)
                         );
                     throw new Error(`List files failed: ${err.message}`);
                 } finally {
                     isOperationRunning = false;
                     lastOperation = null;
                     serialQueue = Promise.resolve(); // Reset queue
-                    console.log("List files operation completed");
+                    ipcLog.info("List files operation completed");
                 }
             };
 
             if (isOperationRunning && lastOperation !== "listFiles") {
-                console.log(`Canceling ${lastOperation} for listFiles`);
+                ipcLog.info(`Canceling ${lastOperation} for listFiles`);
                 await cancelOperation();
                 serialQueue = Promise.resolve(); // Reset queue on cancel
             } else if (isOperationRunning) {
-                console.log(`Queuing listFiles after ${lastOperation}`);
+                ipcLog.info(`Queuing listFiles after ${lastOperation}`);
             }
 
             serialQueue = serialQueue.then(executeListFiles, (err) => {
-                console.error("Queue error in listFiles:", err.message);
+                ipcLog.error("Queue error in listFiles:", err.message);
                 serialQueue = Promise.resolve(); // Reset queue on error
                 throw err;
             });
             return await serialQueue;
         } catch (err) {
-            console.error("List files failed:", err.message);
+            ipcLog.error("List files failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -377,17 +377,17 @@ module.exports = function registerIPCHandlers(
             try {
                 const executeSaveFile = async () => {
                     try {
-                        console.log(`Starting saveFile operation on ${data.port}`);
+                        ipcLog.info(`Starting saveFile operation on ${data.port}`);
                         isOperationRunning = true;
                         lastOperation = "saveFile";
                         if (!(board.serial && board.serial.isOpen)) {
                             await board.open(data.port);
                         }
                         await resetRepl();
-                        console.log(`Saving content to ${data.filename}`);
+                        ipcLog.info(`Saving content to ${data.filename}`);
                         await Promise.race([
                             board.fs_save(data.code, data.filename, (progress) => {
-                                console.log(`Upload progress: ${progress}`);
+                                ipcLog.info(`Upload progress: ${progress}`);
                                 cublocksWin.webContents.send(
                                     "serial_progress",
                                     { operation: "saveFile", progress }
@@ -403,40 +403,40 @@ module.exports = function registerIPCHandlers(
                                 )
                             ),
                         ]);
-                        console.log("Done saving");
+                        ipcLog.info("Done saving");
                         return { success: true };
                     } catch (err) {
-                        console.error("Save file error:", err.message);
+                        ipcLog.error("Save file error:", err.message);
                         await board
                             .exit_raw_repl()
                             .catch((e) =>
-                                console.error("Exit REPL failed:", e.message)
+                                ipcLog.error("Exit REPL failed:", e.message)
                             );
                         throw new Error(`Save file failed: ${err.message}`);
                     } finally {
                         isOperationRunning = false;
                         lastOperation = null;
                         serialQueue = Promise.resolve(); // Reset queue
-                        console.log("Save file operation completed");
+                        ipcLog.info("Save file operation completed");
                     }
                 };
 
                 if (isOperationRunning && lastOperation !== "saveFile") {
-                    console.log(`Canceling ${lastOperation} for saveFile`);
+                    ipcLog.info(`Canceling ${lastOperation} for saveFile`);
                     await cancelOperation();
                     serialQueue = Promise.resolve(); // Reset queue on cancel
                 } else if (isOperationRunning) {
-                    console.log(`Queuing saveFile after ${lastOperation}`);
+                    ipcLog.info(`Queuing saveFile after ${lastOperation}`);
                 }
 
                 serialQueue = serialQueue.then(executeSaveFile, (err) => {
-                    console.error("Queue error in saveFile:", err.message);
+                    ipcLog.error("Queue error in saveFile:", err.message);
                     serialQueue = Promise.resolve(); // Reset queue on error
                     throw err;
                 });
                 return await serialQueue;
             } catch (err) {
-                console.error("Save file failed:", err.message);
+                ipcLog.error("Save file failed:", err.message);
                 return { success: false, error: err.message };
             }
         }
@@ -452,14 +452,14 @@ module.exports = function registerIPCHandlers(
         try {
             const executeRemoveFile = async () => {
                 try {
-                    console.log(`Starting removeFile operation on ${data.port}`);
+                    ipcLog.info(`Starting removeFile operation on ${data.port}`);
                     isOperationRunning = true;
                     lastOperation = "removeFile";
                     if (!(board.serial && board.serial.isOpen)) {
                         await board.open(data.port);
                     }
                     await resetRepl();
-                    console.log(`Removing file ${data.filename}`);
+                    ipcLog.info(`Removing file ${data.filename}`);
                     await Promise.race([
                         board.fs_rm(data.filename),
                         new Promise((_, reject) =>
@@ -470,40 +470,40 @@ module.exports = function registerIPCHandlers(
                             )
                         ),
                     ]);
-                    console.log("Done removing");
+                    ipcLog.info("Done removing");
                     return { success: true };
                 } catch (err) {
-                    console.error("Remove file error:", err.message);
+                    ipcLog.error("Remove file error:", err.message);
                     await board
                         .exit_raw_repl()
                         .catch((e) =>
-                            console.error("Exit REPL failed:", e.message)
+                            ipcLog.error("Exit REPL failed:", e.message)
                         );
                     throw new Error(`Remove file failed: ${err.message}`);
                 } finally {
                     isOperationRunning = false;
                     lastOperation = null;
                     serialQueue = Promise.resolve(); // Reset queue
-                    console.log("Remove file operation completed");
+                    ipcLog.info("Remove file operation completed");
                 }
             };
 
             if (isOperationRunning && lastOperation !== "removeFile") {
-                console.log(`Canceling ${lastOperation} for removeFile`);
+                ipcLog.info(`Canceling ${lastOperation} for removeFile`);
                 await cancelOperation();
                 serialQueue = Promise.resolve(); // Reset queue on cancel
             } else if (isOperationRunning) {
-                console.log(`Queuing removeFile after ${lastOperation}`);
+                ipcLog.info(`Queuing removeFile after ${lastOperation}`);
             }
 
             serialQueue = serialQueue.then(executeRemoveFile, (err) => {
-                console.error("Queue error in removeFile:", err.message);
+                ipcLog.error("Queue error in removeFile:", err.message);
                 serialQueue = Promise.resolve(); // Reset queue on error
                 throw err;
             });
             return await serialQueue;
         } catch (err) {
-            console.error("Remove file failed:", err.message);
+            ipcLog.error("Remove file failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -518,7 +518,7 @@ module.exports = function registerIPCHandlers(
         try {
             const executeAddModule = async () => {
                 try {
-                    console.log(`Starting addModule operation on ${data.port}`);
+                    ipcLog.info(`Starting addModule operation on ${data.port}`);
                     isOperationRunning = true;
                     lastOperation = "addModule";
                     const { canceled, filePaths } = await dialog.showOpenDialog(
@@ -535,12 +535,12 @@ module.exports = function registerIPCHandlers(
                         await board.open(data.port);
                     }
                     await resetRepl();
-                    console.log(
+                    ipcLog.info(
                         `Sending file ${filePaths[0]} to ${data.moduleName}`
                     );
                     await Promise.race([
                         board.fs_put(filePaths[0], data.moduleName, (progress) => {
-                            console.log(`Upload progress: ${progress}`);
+                            ipcLog.info(`Upload progress: ${progress}`);
                             cublocksWin.webContents.send("serial_progress", {
                                 operation: "addModule",
                                 progress,
@@ -553,43 +553,43 @@ module.exports = function registerIPCHandlers(
                             )
                         ),
                     ]);
-                    console.log("Done adding module");
+                    ipcLog.info("Done adding module");
                     return {
                         success: true,
                         message: "Module added successfully",
                     };
                 } catch (err) {
-                    console.error("Add module error:", err.message);
+                    ipcLog.error("Add module error:", err.message);
                     await board
                         .exit_raw_repl()
                         .catch((e) =>
-                            console.error("Exit REPL failed:", e.message)
+                            ipcLog.error("Exit REPL failed:", e.message)
                         );
                     throw new Error(`Add module failed: ${err.message}`);
                 } finally {
                     isOperationRunning = false;
                     lastOperation = null;
                     serialQueue = Promise.resolve(); // Reset queue
-                    console.log("Add module operation completed");
+                    ipcLog.info("Add module operation completed");
                 }
             };
 
             if (isOperationRunning && lastOperation !== "addModule") {
-                console.log(`Canceling ${lastOperation} for addModule`);
+                ipcLog.info(`Canceling ${lastOperation} for addModule`);
                 await cancelOperation();
                 serialQueue = Promise.resolve(); // Reset queue on cancel
             } else if (isOperationRunning) {
-                console.log(`Queuing addModule after ${lastOperation}`);
+                ipcLog.info(`Queuing addModule after ${lastOperation}`);
             }
 
             serialQueue = serialQueue.then(executeAddModule, (err) => {
-                console.error("Queue error in addModule:", err.message);
+                ipcLog.error("Queue error in addModule:", err.message);
                 serialQueue = Promise.resolve(); // Reset queue on error
                 throw err;
             });
             return await serialQueue;
         } catch (err) {
-            console.error("Add module failed:", err.message);
+            ipcLog.error("Add module failed:", err.message);
             return { success: false, error: err.message };
         }
     });
@@ -599,7 +599,7 @@ module.exports = function registerIPCHandlers(
         if (board.serial && board.serial.isOpen) {
             board.serial.write(Buffer.from(data));
         } else {
-            console.warn("Serial input received but not connected");
+            ipcLog.warn("Serial input received but not connected");
             cublocksWin.webContents.send("serial_data", {
                 data: "\r\nNot connected to any port.\r\n",
             });
@@ -673,7 +673,7 @@ module.exports = function registerIPCHandlers(
                 await board.close();
             }
         } catch (err) {
-            console.error("Failed to close board on exit:", err.message);
+            ipcLog.error("Failed to close board on exit:", err.message);
         }
         if (process.platform !== "darwin") app.quit();
     });

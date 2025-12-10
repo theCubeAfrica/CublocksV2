@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { getLogger } from "../../common/logger";
+
+const serialLog = getLogger('renderer:serialcontrols');
 import { t, getCurrentLocale } from "../i18n/roboticsTranslations";
 import playicon from "../../../public/icons8-play-button-48.png"; // Adjust path based on file location
 import stopicon from "../../../public/icons8-stop-button-48.png"; // Adjust path based on file location
@@ -23,7 +26,7 @@ const SerialControls = ({
 
     useEffect(() => {
         const handleLocaleChange = (_event, localeCode) => {
-            console.log('SerialControls: locale changed to', localeCode);
+            serialLog.info('SerialControls: locale changed to', localeCode);
             setLocale(localeCode);
         };
         ipcRenderer.on('locale-changed', handleLocaleChange);

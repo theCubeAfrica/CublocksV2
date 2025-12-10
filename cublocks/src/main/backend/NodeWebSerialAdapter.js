@@ -1,5 +1,8 @@
 const { SerialPort } = require("serialport");
 const config = require("../../../config/default");
+const { getLogger } = require("../common/logger");
+
+const serialLog = getLogger('main:serial-adapter');
 
 class NodeWebSerialAdapter {
     constructor(portPath, baudRate = config.serial.baudRate) {
@@ -49,7 +52,7 @@ class NodeWebSerialAdapter {
                     : 0x0000;
             }
         } catch (e) {
-            console.warn("Could not fetch device info:", e);
+            serialLog.warn("Could not fetch device info:", e);
         }
     }
 

@@ -1,4 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
+import { getLogger } from "../../../common/logger";
+
+const settingsLog = getLogger('renderer:settings');
 import IconButton from "./IconButton";
 import LanguageMenu from "./LanguageMenu";
 import settingicon from "../../../../public/icons8-gear-96.png"; // Adjust path based on file location
@@ -125,7 +128,7 @@ const Settings = ({ label = "Debug", style = {}, buttonClick }) => {
                 alert(`Language changed to ${localeName}!\n\nNote: Language change applies to Games & Animations view.\nSwitch to Games & Animations to see the change.`);
             }, 100);
         } catch (error) {
-            console.error('Failed to change locale:', error);
+            settingsLog.error('Failed to change locale:', error);
         }
 
         setLanguageMenuOpen(false);

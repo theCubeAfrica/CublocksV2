@@ -5,6 +5,9 @@ import React, {
     useRef,
     useEffect,
 } from "react";
+import { getLogger } from "../../common/logger.js";
+
+const queueLog = getLogger('renderer:serial-queue');
 
 // Context to expose queue
 const SerialQueueContext = createContext();
@@ -28,7 +31,7 @@ export const SerialQueueProvider = ({ children }) => {
         try {
             await job();
         } catch (e) {
-            console.error("Serial job failed:", e);
+            queueLog.error("Serial job failed:", e);
         } finally {
             isBusyRef.current = false;
             update((n) => n + 1);

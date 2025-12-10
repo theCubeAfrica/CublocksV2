@@ -1,8 +1,3 @@
-/**
- * Structured logging module for Cublocks
- * Replaces scattered console.log statements with organized, filterable logging
- */
-
 const LOG_LEVELS = {
     DEBUG: 0,
     INFO: 1,
@@ -12,7 +7,6 @@ const LOG_LEVELS = {
 
 const LOG_LEVEL_NAMES = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
 
-// Default log level from environment or INFO
 const currentLogLevel = LOG_LEVELS[process.env.LOG_LEVEL?.toUpperCase()] || LOG_LEVELS.INFO;
 
 class Logger {

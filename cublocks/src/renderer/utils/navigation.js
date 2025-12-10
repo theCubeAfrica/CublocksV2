@@ -3,6 +3,9 @@
  * Provides a centralized way to handle navigation with error recovery
  */
 
+import { getLogger } from "../../common/logger";
+
+const navLog = getLogger('renderer:navigation');
 const { ipcRenderer } = window.require ? window.require("electron") : { ipcRenderer: null };
 
 // Route definitions
@@ -26,7 +29,7 @@ export const getCurrentRoute = () => {
 // Navigate to a route
 export const navigateTo = (route, options = {}) => {
     if (!ipcRenderer) {
-        console.warn("IPC Renderer not available, navigation skipped");
+        navLog.warn("IPC Renderer not available, navigation skipped");
         return Promise.resolve();
     }
 
@@ -49,7 +52,7 @@ export const navigateTo = (route, options = {}) => {
 // Navigate back in history
 export const navigateBack = () => {
     if (!ipcRenderer) {
-        console.warn("IPC Renderer not available");
+        navLog.warn("IPC Renderer not available");
         return;
     }
     ipcRenderer.send("go-back");
@@ -81,13 +84,13 @@ export const createNavigationHandler = (route, onError) => {
         try {
             await navigateTo(route);
         } catch (error) {
-            console.error(`Navigation failed: ${error.message}`);
+            navLog.error(`Navigation failed: ${error.message}`);
             if (onError) {
                 onError(error);
             }
             // Fallback: try to reload the page
             if (typeof window !== "undefined") {
-                console.log("Attempting page reload as fallback");
+                navLog.info("Attempting page reload as fallback");
                 window.location.reload();
             }
         }

@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { getLogger } from "../../common/logger";
+
+const xtermLog = getLogger('renderer:xtermterminal');
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "xterm-addon-fit";
 import "@xterm/xterm/css/xterm.css";
@@ -83,7 +86,7 @@ const XtermTerminal = React.forwardRef(({ height = 300 }, ref) => {
                         fitAddon.fit();
                         setIsReady(true);
                     } catch (err) {
-                        console.warn("Initial fit error:", err);
+                        xtermLog.warn("Initial fit error:", err);
                         setIsReady(true);
                     }
                 }, 100);
@@ -147,7 +150,7 @@ const XtermTerminal = React.forwardRef(({ height = 300 }, ref) => {
                         try {
                             terminalRef.current.write(chunk);
                         } catch (err) {
-                            console.warn("Write error:", err);
+                            xtermLog.warn("Write error:", err);
                         }
                     }
                 };
@@ -167,14 +170,14 @@ const XtermTerminal = React.forwardRef(({ height = 300 }, ref) => {
                     try {
                         terminalRef.current.dispose();
                     } catch (err) {
-                        console.warn("Dispose error:", err);
+                        xtermLog.warn("Dispose error:", err);
                     }
                     terminalRef.current = null;
                 }
                 fitAddonRef.current = null;
             };
         } catch (err) {
-            console.error("Terminal initialization error:", err);
+            xtermLog.error("Terminal initialization error:", err);
         }
     }, [ipc]);
 
@@ -191,7 +194,7 @@ const XtermTerminal = React.forwardRef(({ height = 300 }, ref) => {
                     }
                 }
             } catch (err) {
-                console.warn("Terminal resize error:", err);
+                xtermLog.warn("Terminal resize error:", err);
             }
         }, 200);
 
@@ -205,21 +208,21 @@ const XtermTerminal = React.forwardRef(({ height = 300 }, ref) => {
             try {
                 terminalRef.current?.clear();
             } catch (err) {
-                console.warn("Clear error:", err);
+                xtermLog.warn("Clear error:", err);
             }
         },
         write: (data) => {
             try {
                 terminalRef.current?.write(data);
             } catch (err) {
-                console.warn("Write error:", err);
+                xtermLog.warn("Write error:", err);
             }
         },
         writeln: (data) => {
             try {
                 terminalRef.current?.writeln(data);
             } catch (err) {
-                console.warn("Writeln error:", err);
+                xtermLog.warn("Writeln error:", err);
             }
         },
     }));

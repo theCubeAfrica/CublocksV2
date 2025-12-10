@@ -1,8 +1,10 @@
 const fs = require("fs");
 const path = require("path");
 const Board = require("micropython.js");
+const { getLogger } = require("../common/logger");
 
-const log = console.log;
+const cliLog = getLogger('main:cli');
+const log = cliLog.info.bind(cliLog);
 
 const extractArguments = (args) => {
     return args.slice(2);
@@ -197,7 +199,7 @@ const operations = {
     "--removefile": removeFile,
     "--removefolder": removeFolder,
     "--verbose": () => false,
-    "--help": () => console.log(Object.keys(operations)),
+    "--help": () => log(Object.keys(operations)),
 };
 
 let args = extractArguments(process.argv);

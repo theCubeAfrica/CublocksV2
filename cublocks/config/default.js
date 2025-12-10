@@ -1,7 +1,3 @@
-/**
- * Centralized configuration for Cublocks
- * All magic numbers and hardcoded values go here
- */
 require('dotenv').config();
 
 module.exports = {

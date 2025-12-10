@@ -1,5 +1,8 @@
 import React from 'react';
 
+import { getLogger } from "../../common/logger";
+
+const boundaryLog = getLogger('renderer:errorboundary');
 class ErrorBoundary extends React.Component {
     constructor(props) {
         super(props);
@@ -11,7 +14,7 @@ class ErrorBoundary extends React.Component {
     }
 
     componentDidCatch(error, errorInfo) {
-        console.error('React error boundary caught:', error, errorInfo);
+        boundaryLog.error('React error boundary caught:', error, errorInfo);
         this.setState({ errorInfo });
     }
 

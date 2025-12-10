@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { getLogger } from "../common/logger";
+
+const splashLog = getLogger('renderer:splash');
 import styles from "./splash.css";
 import happyRobot from "../assets/icon/happyRobot.png"; // Adjust path based on file location
 import { navigateTo, ROUTES } from "./utils/navigation";
@@ -28,7 +31,7 @@ const SplashElement = () => {
     const handleSelect = useCallback((mode) => {
         // Prevent multiple clicks during animation
         if (isNavigating) {
-            console.log("Navigation already in progress");
+            splashLog.info("Navigation already in progress");
             return;
         }
         setIsNavigating(true);
@@ -153,7 +156,7 @@ const SplashElement = () => {
             emoji.textContent =
                 emojis[Math.floor(Math.random() * emojis.length)];
             floatingContainer.appendChild(emoji);
-            console.log("Emoji added:", emoji.textContent); // Debug log
+            splashLog.info("Emoji added:", emoji.textContent); // Debug log
         }
 
         return () => floatingContainer.remove();

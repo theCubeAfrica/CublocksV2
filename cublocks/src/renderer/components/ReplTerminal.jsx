@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { getLogger } from "../../common/logger";
+
+const replLog = getLogger('renderer:replterminal');
 import TerminalCommandHandler from "../utils/terminalCommands";
 import config from "../../../config/default.js";
 
@@ -119,7 +122,7 @@ const ReplTerminal = React.forwardRef(({
         }
         setHistoryIndex(-1);
         
-        console.log("Processing command:", { command, port: defaultPortPath });
+        replLog.info("Processing command:", { command, port: defaultPortPath });
 
         // Check if command should be handled locally
         if (commandHandlerRef.current && commandHandlerRef.current.isLocalCommand(command)) {
@@ -155,7 +158,7 @@ const ReplTerminal = React.forwardRef(({
                     defaultPortPath,
                     command
                 );
-                console.log("serial_run result:", result);
+                replLog.info("serial_run result:", result);
                 if (!result.success) {
                     setOutput(
                         (prev) =>
@@ -164,7 +167,7 @@ const ReplTerminal = React.forwardRef(({
                     );
                 }
             } catch (err) {
-                console.error("serial_run failed:", err.message);
+                replLog.error("serial_run failed:", err.message);
                 setOutput(
                     (prev) =>
                         prev +
@@ -235,9 +238,9 @@ const ReplTerminal = React.forwardRef(({
                 );
                 if (selectedText) {
                     navigator.clipboard.writeText(selectedText).then(() => {
-                        console.log("Copied to clipboard:", selectedText);
+                        replLog.info("Copied to clipboard:", selectedText);
                     }).catch(err => {
-                        console.error("Failed to copy:", err);
+                        replLog.error("Failed to copy:", err);
                     });
                 }
             }
@@ -298,7 +301,7 @@ const ReplTerminal = React.forwardRef(({
                     }
                 }
             }).catch(err => {
-                console.error("Failed to paste:", err);
+                replLog.error("Failed to paste:", err);
             });
             return;
         }
@@ -469,7 +472,7 @@ const ReplTerminal = React.forwardRef(({
             
             if (ipc) {
                 ipc.invoke("serial_stop").then((result) => {
-                    console.log("serial_stop result:", result);
+                    replLog.info("serial_stop result:", result);
                     if (result.success) {
                         setOutput((prev) => prev + "\n[Interrupted]\n$ ");
                     } else {
@@ -491,7 +494,7 @@ const ReplTerminal = React.forwardRef(({
             e.preventDefault();
             if (ipc) {
                 ipc.invoke("serial_reset").then((result) => {
-                    console.log("serial_reset result:", result);
+                    replLog.info("serial_reset result:", result);
                     if (result.success) {
                         setOutput((prev) => prev + "\n[Soft Reset]\n$ ");
                     } else {
@@ -575,8 +578,8 @@ const ReplTerminal = React.forwardRef(({
             const bannerFragments = ['on', 'with', 'module', 'dirty', 'preview', 'ore', 'ion', '0-'];
             if (bannerFragments.some(frag => chunk.toLowerCase().trim() === frag)) return;
             
-            console.log("Raw:", originalChunk);
-            console.log("Filtered:", chunk);
+            replLog.info("Raw:", originalChunk);
+            replLog.info("Filtered:", chunk);
             
             setOutput((prev) => {
                 // Don't add duplicates

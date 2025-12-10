@@ -1,4 +1,7 @@
 import { ipcRenderer, remote } from "electron";
+import { getLogger } from "../common/logger";
+
+const scratchLog = getLogger('renderer:scratchdesktopguihoc');
 import bindAll from "lodash.bindall";
 import omit from "lodash.omit";
 import PropTypes from "prop-types";
@@ -108,7 +111,7 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
         handleClickMyButton() {
             // Prevent multiple rapid clicks
             if (this.state.isNavigating) {
-                console.log("Navigation already in progress, ignoring click");
+                scratchLog.info("Navigation already in progress, ignoring click");
                 return;
             }
             

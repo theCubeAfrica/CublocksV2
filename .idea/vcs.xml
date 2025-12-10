@@ -2,5 +2,13 @@
 <project version="4">
   <component name="VcsDirectoryMappings">
     <mapping directory="" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/blockly-develop" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/cublocks" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/scratch-blocks-develop" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/scratch-editor/packages/scratch-gui" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/scratch-editor/packages/scratch-l10n" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/scratch-editor/packages/scratch-render" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/scratch-editor/packages/scratch-svg-renderer" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/scratch-editor/packages/scratch-vm" vcs="Git" />
   </component>
 </project>

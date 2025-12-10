@@ -4,19 +4,21 @@
  */
 
 const Sentry = require('@sentry/electron/main');
+const { getLogger } = require('./logger');
 require('dotenv').config();
 
+const sentryLog = getLogger('main:sentry');
 
 function initSentry() {
     // Only initialize Sentry in production
     if (process.env.NODE_ENV !== 'production') {
-        console.log('[Sentry] Skipped (not production environment)');
+        sentryLog.info('[Sentry] Skipped (not production environment)');
         return;
     }
 
     // Require DSN to be configured
     if (!process.env.SENTRY_DSN) {
-        console.warn('[Sentry] DSN not configured, crash reporting disabled');
+        sentryLog.warn('[Sentry] DSN not configured, crash reporting disabled');
         return;
     }
 
@@ -64,9 +66,9 @@ function initSentry() {
             ],
         });
 
-        console.log('[Sentry] Initialized successfully');
+        sentryLog.info('[Sentry] Initialized successfully');
     } catch (error) {
-        console.error('[Sentry] Failed to initialize:', error);
+        sentryLog.error('[Sentry] Failed to initialize:', error);
     }
 }
 

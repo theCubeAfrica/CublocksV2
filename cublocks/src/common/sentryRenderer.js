@@ -4,17 +4,20 @@
  */
 
 const Sentry = require('@sentry/electron/renderer');
+const { getLogger } = require('./logger');
+
+const sentryLog = getLogger('renderer:sentry');
 
 function initRendererSentry() {
     // Only initialize in production
     if (process.env.NODE_ENV !== 'production') {
-        console.log('[Sentry Renderer] Skipped (not production environment)');
+        sentryLog.info('[Sentry Renderer] Skipped (not production environment)');
         return;
     }
 
     // Require DSN to be configured
     if (!process.env.SENTRY_DSN) {
-        console.warn('[Sentry Renderer] DSN not configured, crash reporting disabled');
+        sentryLog.warn('[Sentry Renderer] DSN not configured, crash reporting disabled');
         return;
     }
 
@@ -80,9 +83,9 @@ function initRendererSentry() {
             },
         });
 
-        console.log('[Sentry Renderer] Initialized successfully');
+        sentryLog.info('[Sentry Renderer] Initialized successfully');
     } catch (error) {
-        console.error('[Sentry Renderer] Failed to initialize:', error);
+        sentryLog.error('[Sentry Renderer] Failed to initialize:', error);
     }
 }
 

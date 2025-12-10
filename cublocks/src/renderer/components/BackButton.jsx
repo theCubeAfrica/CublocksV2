@@ -1,4 +1,7 @@
 import React from "react";
+import { getLogger } from "../../common/logger";
+
+const navLog = getLogger('renderer:backbutton');
 import { navigateBack, navigateToSplash } from "../utils/navigation";
 
 /**
@@ -23,7 +26,7 @@ const BackButton = ({
             try {
                 await navigateBack();
             } catch (error) {
-                console.error("Back navigation failed, going to splash:", error);
+                navLog.error("Back navigation failed, going to splash:", error);
                 await navigateToSplash();
             }
         } else {

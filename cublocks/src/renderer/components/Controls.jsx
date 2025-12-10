@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { getLogger } from "../../common/logger";
+
+const controlsLog = getLogger('renderer:controls');
 import { t, getCurrentLocale } from "../i18n/roboticsTranslations";
 import useTextPrompt from "../hooks/useTextPrompt";
 import useSelectPrompt from "../hooks/useSelectPrompt";
@@ -48,7 +51,7 @@ const Controls = ({
 
     useEffect(() => {
         const handleLocaleChange = (_event, localeCode) => {
-            console.log('Controls: locale changed to', localeCode);
+            controlsLog.info('Controls: locale changed to', localeCode);
             setLocale(localeCode);
         };
         ipcRenderer.on('locale-changed', handleLocaleChange);
@@ -183,7 +186,7 @@ const Controls = ({
 
     const handleChangeMode = useCallback(() => {
         if (isChangingMode) {
-            console.log("Mode change already in progress");
+            controlsLog.info("Mode change already in progress");
             return;
         }
         

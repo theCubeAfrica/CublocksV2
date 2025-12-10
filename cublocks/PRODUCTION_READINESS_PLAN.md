@@ -1005,29 +1005,451 @@ ANALYZE=true npm run compile:renderer
 
 ---
 
-#### **Task 15: Telemetry (Optional)**
-**Time**: 8 hours  
-**Risk**: Medium (privacy concerns)  
-**Impact**: Medium (usage insights)
+#### **Task 15: Privacy-First Usage Analytics (REQUIRED for Sponsors)**
+**Time**: 12 hours  
+**Risk**: Medium (privacy/GDPR compliance)  
+**Impact**: **CRITICAL** (sponsor reporting requirements)
 
-**ONLY IF**: You have user consent and privacy policy.
+**Business Requirement**: Sponsors need to track:
+1. **Active user count** (daily/monthly)
+2. **Geographic distribution** (country-level only)
+3. **Feature adoption** (which tools are being used)
+4. **Program success metrics** (session duration, project completion)
 
-**Use privacy-friendly analytics**:
-- **Plausible Analytics**: GDPR compliant, no cookies
-- **PostHog**: Self-hostable, feature flags
+**Privacy-First Approach**: Use **PostHog** (self-hosted recommended)
 
-**Track**:
-- Most-used Blockly blocks
-- Crash frequency (already in Sentry)
-- Average session length
-- Language preferences
-- Serial port success/failure rates
+**Why PostHog?**
+- ✅ Self-hostable (you control the data)
+- ✅ GDPR/COPPA compliant by default
+- ✅ No cookies or persistent tracking
+- ✅ Anonymous by default
+- ✅ Feature flags for gradual rollouts
+- ✅ FREE for self-hosted
 
-**DO NOT track**:
-- Student names
-- Project content
-- File paths
-- IP addresses
+---
+
+### Implementation Plan
+
+**Step 1: Install PostHog Client**
+```bash
+npm install posthog-js posthog-node --save
+```
+
+**Step 2: Create Privacy-First Telemetry Module**
+
+Create `src/common/telemetry.js`:
+```javascript
+import posthog from 'posthog-js';
+import { app } from 'electron';
+import { getLogger } from './logger';
+
+const telemetryLog = getLogger('telemetry');
+
+// Generate anonymous session ID (changes per app launch)
+function generateSessionId() {
+    return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+}
+
+let sessionId = null;
+let isEnabled = false;
+
+export function initTelemetry() {
+    // Only enable if explicitly opted-in via environment variable
+    if (process.env.ENABLE_TELEMETRY !== 'true') {
+        telemetryLog.info('Telemetry disabled (ENABLE_TELEMETRY not set)');
+        return;
+    }
+
+    const posthogHost = process.env.POSTHOG_HOST || 'https://app.posthog.com';
+    const posthogKey = process.env.POSTHOG_API_KEY;
+
+    if (!posthogKey) {
+        telemetryLog.warn('Telemetry enabled but POSTHOG_API_KEY not configured');
+        return;
+    }
+
+    try {
+        posthog.init(posthogKey, {
+            api_host: posthogHost,
+            
+            // Privacy settings
+            disable_session_recording: true,  // Never record screens
+            disable_cookie: true,             // No cookies
+            property_blacklist: ['$ip'],      // Block IP tracking
+            
+            // Anonymous user ID (session-based)
+            loaded: (posthog) => {
+                sessionId = generateSessionId();
+                posthog.identify(sessionId);
+            },
+            
+            // Performance
+            autocapture: false,  // Only track explicit events
+            capture_pageview: false,
+        });
+
+        isEnabled = true;
+        telemetryLog.info('Privacy-first telemetry initialized');
+        
+        // Track app launch
+        trackEvent('app_launched', {
+            app_version: app.getVersion(),
+            platform: process.platform,
+            electron_version: process.versions.electron,
+        });
+    } catch (error) {
+        telemetryLog.error('Failed to initialize telemetry:', error);
+    }
+}
+
+// Safe event tracking function
+export function trackEvent(eventName, properties = {}) {
+    if (!isEnabled) return;
+
+    try {
+        // Strip any PII from properties
+        const sanitizedProps = sanitizeProperties(properties);
+        
+        // Add session context
+        const enrichedProps = {
+            ...sanitizedProps,
+            session_id: sessionId,
+            timestamp: new Date().toISOString(),
+        };
+
+        posthog.capture(eventName, enrichedProps);
+        telemetryLog.debug(`Event tracked: ${eventName}`, enrichedProps);
+    } catch (error) {
+        telemetryLog.error(`Failed to track event ${eventName}:`, error);
+    }
+}
+
+// Remove any potential PII from event properties
+function sanitizeProperties(props) {
+    const sanitized = { ...props };
+    
+    // Remove common PII fields
+    const piiFields = [
+        'name', 'username', 'email', 'password', 
+        'student_name', 'teacher_name', 'school_name',
+        'ip', 'ip_address', 'mac_address',
+        'filepath', 'file_path', 'project_path',
+        'content', 'code_content', 'project_content'
+    ];
+    
+    piiFields.forEach(field => {
+        delete sanitized[field];
+    });
+    
+    return sanitized;
+}
+
+// Track app session end
+export function trackSessionEnd(sessionDuration) {
+    trackEvent('app_closed', {
+        session_duration_seconds: Math.floor(sessionDuration / 1000),
+    });
+}
+
+export function isEnabled() {
+    return isEnabled;
+}
+```
+
+**Step 3: Update Main Process** (`src/main/index.js`):
+```javascript
+import { initTelemetry, trackSessionEnd } from '../common/telemetry';
+
+// Track session start time
+const sessionStartTime = Date.now();
+
+// Initialize after Sentry
+initSentry();
+initTelemetry();  // Add this line
+
+// Track app close
+app.on('before-quit', () => {
+    const sessionDuration = Date.now() - sessionStartTime;
+    trackSessionEnd(sessionDuration);
+});
+```
+
+**Step 4: Track Key User Actions**
+
+Add tracking to critical events in `src/renderer/robotics.jsx`:
+
+```javascript
+import { trackEvent } from '../common/telemetry';
+
+// Track Blockly workspace usage
+const updateCodeFromBlockly = useCallback(() => {
+    if (workspaceRef.current && !isUpdatingCode) {
+        setIsUpdatingCode(true);
+        
+        const topBlocks = workspaceRef.current.getTopBlocks(false);
+        
+        // Track block types being used (anonymous)
+        const blockTypes = topBlocks.map(b => b.type);
+        const uniqueBlockTypes = [...new Set(blockTypes)];
+        
+        trackEvent('blockly_code_generated', {
+            block_count: topBlocks.length,
+            unique_block_types: uniqueBlockTypes.length,
+            // Don't send actual block names for privacy
+        });
+        
+        // ... rest of code generation
+    }
+}, []);
+
+// Track project save
+const saveToFile = async (fileName) => {
+    try {
+        // ... existing save logic
+        
+        trackEvent('project_saved', {
+            has_filename: !!fileName,
+            block_count: workspaceRef.current.getTopBlocks(false).length,
+        });
+    } catch (error) {
+        trackEvent('project_save_failed', {
+            error_type: error.name,
+        });
+    }
+};
+
+// Track serial connection attempts
+const handleConnect = async () => {
+    try {
+        // ... existing connect logic
+        
+        trackEvent('serial_connected', {
+            success: true,
+        });
+    } catch (error) {
+        trackEvent('serial_connection_failed', {
+            error_type: error.name,
+        });
+    }
+};
+```
+
+**Step 5: Track in IPC handlers** (`src/main/backend/ipc.js`):
+```javascript
+import { trackEvent } from '../../common/telemetry';
+
+ipcMain.handle('serial_run', async (event, code) => {
+    const startTime = Date.now();
+    
+    try {
+        // ... existing run logic
+        
+        trackEvent('code_executed', {
+            code_size_bytes: code.length,
+            execution_time_ms: Date.now() - startTime,
+            success: true,
+        });
+        
+        return { success: true };
+    } catch (error) {
+        trackEvent('code_execution_failed', {
+            code_size_bytes: code.length,
+            error_type: error.name,
+        });
+        
+        return { success: false, error: error.message };
+    }
+});
+```
+
+---
+
+### What Gets Tracked (Privacy-Safe)
+
+**✅ TRACK** (Anonymous, Aggregatable):
+1. **User Activity**:
+   - Daily active users (unique session IDs)
+   - Monthly active users
+   - Session duration
+   - Time of day usage patterns
+
+2. **Feature Usage**:
+   - Blockly workspace opened/closed
+   - Code execution count
+   - Project save/load count
+   - Serial connection success/failure rates
+   - Number of blocks used per project
+
+3. **Technical Metrics**:
+   - App version distribution
+   - Operating system distribution
+   - Electron version
+   - Average session length
+   - Crash frequency (already in Sentry)
+
+4. **Educational Insights**:
+   - Most popular block categories
+   - Average project complexity (block count)
+   - Language preference distribution
+   - Feature adoption rates
+
+5. **Geographic Distribution** (Country-level only):
+   - Derived from IP → Country → Immediately discarded IP
+   - Example: "Kenya: 45 users, Uganda: 23 users"
+   - NO city, NO school, NO specific location
+
+**❌ DO NOT TRACK** (PII/FERPA/COPPA Protected):
+- Student names, teacher names, school names
+- Project content or code
+- File paths or filenames
+- Exact IP addresses or MAC addresses
+- Screenshots or recordings
+- Keystroke logs
+- Any personally identifiable information
+
+---
+
+### Sponsor Dashboard Queries
+
+**PostHog provides built-in dashboards for:**
+
+1. **Active Users Report**:
+   ```
+   Daily Active Users: [Graph]
+   Monthly Active Users: [Graph]
+   User Retention Rate: [Percentage]
+   ```
+
+2. **Feature Adoption**:
+   ```
+   Blockly Usage: 87% of sessions
+   Serial Connection Usage: 64% of sessions
+   Project Save Rate: 45% of sessions
+   ```
+
+3. **Geographic Distribution**:
+   ```
+   Top 5 Countries:
+   1. Kenya: 1,234 users
+   2. Uganda: 567 users
+   3. Tanzania: 432 users
+   4. Rwanda: 234 users
+   5. Ethiopia: 198 users
+   ```
+
+4. **Engagement Metrics**:
+   ```
+   Average Session Duration: 23 minutes
+   Average Blocks Per Project: 18 blocks
+   Project Completion Rate: 34%
+   ```
+
+5. **Technical Health**:
+   ```
+   Crash Rate: 0.02% (2 per 10,000 sessions)
+   Serial Connection Success: 94%
+   Code Execution Success: 98%
+   ```
+
+---
+
+### Privacy Compliance Checklist
+
+**GDPR Compliance**:
+- [ ] Data processing agreement with PostHog
+- [ ] Privacy policy updated with telemetry disclosure
+- [ ] Opt-out mechanism in app settings
+- [ ] Data retention policy (recommend 12 months)
+- [ ] Right to erasure process documented
+
+**COPPA Compliance** (For users under 13):
+- [ ] Parental consent mechanism
+- [ ] No persistent user IDs
+- [ ] No behavioral profiling
+- [ ] Minimal data collection
+- [ ] Clear privacy notice
+
+**FERPA Compliance** (US schools):
+- [ ] No student-identifiable information
+- [ ] No education records tracked
+- [ ] School approval process documented
+
+---
+
+### Implementation Timeline
+
+**Week 1**: Setup Infrastructure
+- [ ] Self-host PostHog (Docker recommended) OR use PostHog Cloud
+- [ ] Configure environment variables
+- [ ] Test in development mode
+
+**Week 2**: Integrate Tracking
+- [ ] Add telemetry.js module
+- [ ] Integrate into main process
+- [ ] Add key event tracking (5-7 events)
+
+**Week 3**: Privacy Review
+- [ ] Legal review of tracked data
+- [ ] Update privacy policy
+- [ ] Add opt-out UI in settings
+- [ ] Test anonymization
+
+**Week 4**: Sponsor Dashboard
+- [ ] Create PostHog dashboard for sponsors
+- [ ] Export sample reports
+- [ ] Train sponsors on dashboard usage
+- [ ] Document reporting process
+
+---
+
+### Cost Analysis
+
+**Self-Hosted PostHog** (Recommended):
+- **Infrastructure**: $20-50/month (DigitalOcean/AWS)
+- **Setup Time**: 4 hours
+- **Maintenance**: 2 hours/month
+- **Data Ownership**: 100% yours
+- **Scalability**: Up to 1M events/month free
+
+**PostHog Cloud**:
+- **Free Tier**: 1M events/month
+- **Paid Tier**: $0.00031 per event after 1M
+- **Setup Time**: 1 hour
+- **Maintenance**: 0 hours
+- **Data Ownership**: Hosted by PostHog (GDPR compliant)
+
+**Recommended**: Start with PostHog Cloud Free Tier, migrate to self-hosted if needed.
+
+---
+
+### Alternative: Simple CSV Export
+
+If sponsors only need **quarterly reports** (not real-time):
+
+**Create** `src/main/backend/simpleAnalytics.js`:
+```javascript
+import fs from 'fs';
+import path from 'path';
+import { app } from 'electron';
+
+const analyticsFile = path.join(app.getPath('userData'), 'usage_analytics.csv');
+
+export function logUsageEvent(eventType, metadata = {}) {
+    const timestamp = new Date().toISOString();
+    const row = `${timestamp},${eventType},${JSON.stringify(metadata)}\n`;
+    
+    fs.appendFileSync(analyticsFile, row, 'utf8');
+}
+
+export function exportAnalytics() {
+    // Copy analytics file to user-specified location
+    // Teachers/admins can email this to sponsors
+    return analyticsFile;
+}
+```
+
+**Pros**: No external service, complete data ownership  
+**Cons**: Manual reporting, no real-time dashboard
 
 ---
 

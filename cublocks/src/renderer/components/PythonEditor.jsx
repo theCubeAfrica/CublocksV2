@@ -1,4 +1,7 @@
 import React, { useRef, useEffect } from "react";
+import { getLogger } from "../../common/logger";
+
+const editorLog = getLogger('renderer:pythoneditor');
 import PropTypes from "prop-types";
 import AceEditor from "react-ace";
 import ReplTerminal from "./ReplTerminal";
@@ -189,7 +192,7 @@ const PythonEditor = ({
     useEffect(() => {
         if (aceEditorRef.current) {
             aceEditorRef.current.editor.resize();
-            console.log("Ace editor resized on mount");
+            editorLog.info("Ace editor resized on mount");
         }
     }, [terminalHeight]);
 
@@ -237,7 +240,7 @@ const PythonEditor = ({
         if (aceEditorRef.current && aceEditorRef.current.editor) {
             const editor = aceEditorRef.current.editor;
             if (editor.getValue() !== code) {
-                console.log("[PythonEditor] Updating AceEditor value:", code);
+                editorLog.info("[PythonEditor] Updating AceEditor value:", code);
                 const cursor = editor.getCursorPosition();
                 editor.setValue(code || "", -1); // -1 keeps cursor position at start
                 editor.moveCursorToPosition(cursor);
@@ -258,7 +261,7 @@ const PythonEditor = ({
                 // Small delay to ensure the container is properly sized
                 setTimeout(() => {
                     if (editor.getValue() !== code) {
-                        console.log("[PythonEditor] Syncing on visibility change:", code);
+                        editorLog.info("[PythonEditor] Syncing on visibility change:", code);
                         editor.setValue(code || "", -1);
                     }
                     editor.resize();
@@ -277,7 +280,7 @@ const PythonEditor = ({
                     const editor = aceEditorRef.current.editor;
                     setTimeout(() => {
                         if (editor.getValue() !== code) {
-                            console.log("[PythonEditor] Syncing on intersection:", code);
+                            editorLog.info("[PythonEditor] Syncing on intersection:", code);
                             editor.setValue(code || "", -1);
                         }
                         editor.resize();

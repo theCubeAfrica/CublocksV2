@@ -5,6 +5,9 @@ import {
     v1 as uuidv1, // semi-persistent client ID
     v4 as uuidv4 // random ID
 } from 'uuid';
+import { getLogger } from '../common/logger';
+
+const telemetryLog = getLogger('main:telemetry-client');
 
 /**
  * Basic telemetry event data. These fields are filled automatically by the `addEvent` call.
@@ -272,8 +275,7 @@ class TelemetryClient {
                     if (packetInfo.attempts < this._deliveryAttemptLimit) {
                         this._packetQueue.push(packetInfo);
                     } else {
-                        // eslint-disable-next-line no-console
-                        console.warn('Dropping packet which exceeded retry limit', packet);
+                        telemetryLog.warn('Dropping packet which exceeded retry limit', packet);
                     }
                 }
                 this.saveQueue();

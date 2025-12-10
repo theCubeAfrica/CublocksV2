@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
+import { getLogger } from "../../common/logger";
+
+const fileLog = getLogger('renderer:filedropdown');
 import { t, getCurrentLocale } from "../i18n/roboticsTranslations";
 
 const FileDropdown = ({
@@ -15,7 +18,7 @@ const FileDropdown = ({
 
   useEffect(() => {
     const handleLocaleChange = (_event, localeCode) => {
-      console.log('FileDropdown: locale changed to', localeCode);
+      fileLog.info('FileDropdown: locale changed to', localeCode);
       setLocale(localeCode);
     };
     ipcRenderer.on('locale-changed', handleLocaleChange);

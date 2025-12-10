@@ -7,6 +7,9 @@ import React, { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
 import log from "../common/log.js";
 import { initRendererSentry } from "../common/sentryRenderer.js";
+import { getLogger } from "../common/logger.js";
+
+const routerLog = getLogger('renderer:router');
 
 // Initialize Sentry for renderer process (React UI)
 initRendererSentry();
@@ -25,11 +28,11 @@ window.addEventListener('unhandledrejection', (event) => {
             reasonStr.includes('Asset') ||
             reasonStr.includes('Linking')) {
             event.preventDefault();
-            console.debug('Suppressed benign promise rejection:', event.reason);
+            routerLog.debug('Suppressed benign promise rejection:', event.reason);
             return;
         }
     }
-    console.error('Unhandled promise rejection:', event.reason);
+    routerLog.error('Unhandled promise rejection:', event.reason);
 });
 
 // Disable Ctrl+A (Select All) outside of input fields, textareas, and content-editable elements
