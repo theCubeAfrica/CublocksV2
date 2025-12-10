@@ -7,7 +7,10 @@ const LOG_LEVELS = {
 
 const LOG_LEVEL_NAMES = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
 
-const currentLogLevel = LOG_LEVELS[process.env.LOG_LEVEL?.toUpperCase()] || LOG_LEVELS.INFO;
+// Dynamic log level reading for testability
+function getCurrentLogLevel() {
+    return LOG_LEVELS[process.env.LOG_LEVEL?.toUpperCase()] || LOG_LEVELS.INFO;
+}
 
 class Logger {
     constructor(namespace) {
@@ -15,7 +18,7 @@ class Logger {
     }
 
     _log(level, ...args) {
-        if (level < currentLogLevel) return;
+        if (level < getCurrentLogLevel()) return;
         
         const levelName = LOG_LEVEL_NAMES[level];
         const timestamp = new Date().toISOString();
