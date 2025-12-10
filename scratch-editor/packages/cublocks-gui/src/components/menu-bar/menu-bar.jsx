@@ -104,7 +104,7 @@ import sharedMessages from "../../lib/shared-messages";
 import { AccountMenuOptionsPropTypes } from "../../lib/account-menu-options";
 
 import connectIcon from "./chain1.png";
-import disconnectIcon from "./chain2.png";
+import disconectIcon from "./chain2.png";
 
 const ariaMessages = defineMessages({
     tutorials: {
@@ -824,7 +824,7 @@ class MenuBar extends React.Component {
                                 src={
                                     this.props.esp32Port
                                         ? connectIcon
-                                        : disconnectIcon
+                                        : disconectIcon
                                 }
                                 style={{ width: "20px", height: "20px" }}
                                 alt=""
