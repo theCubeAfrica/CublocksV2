@@ -105,6 +105,10 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
             //ipcRenderer.send("open-splash-window");
             ipcRenderer.send("go-to", "splash");
         }
+        handleClickLinkButton() {
+            //ipcRenderer.send("open-splash-window");
+            ipcRenderer.send("open-linkApp-window");
+        }
         handleProjectTelemetryEvent(event, metadata) {
             ipcRenderer.send(event, metadata);
         }
@@ -146,6 +150,7 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
                         },
                     ]}
                     onClickMyButton={() => this.handleClickMyButton()}
+                    onClickLinkButton={() => this.handleClickLinkButton()}
                     onProjectTelemetryEvent={this.handleProjectTelemetryEvent}
                     // onShowPrivacyPolicy={showPrivacyPolicy}
                     onStorageInit={this.handleStorageInit}
