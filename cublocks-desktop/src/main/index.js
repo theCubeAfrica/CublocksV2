@@ -287,13 +287,53 @@ const createWindow = ({
     // ses.setDevicePermissionHandler((details) => details.deviceType === 'serial');
 
     // Handle port selection (auto-select the first available port)
+    // ses.on("select-serial-port", (event, portList, webContents, callback) => {
+    //     event.preventDefault();
+    //     if (portList.length > 0) {
+    //         console.log("Available ports:", portList);
+    //         callback(portList[0].portId); // Select first port
+    //     } else {
+    //         callback(""); // No port selected
+    //     }
+    // });
+
     ses.on("select-serial-port", (event, portList, webContents, callback) => {
         event.preventDefault();
-        if (portList.length > 0) {
-            console.log("Available ports:", portList);
-            callback(portList[0].portId); // Select first port
+
+        console.log("Detected ports:", portList);
+
+        const esp32Port = portList.find((port) => {
+            // Electron on Windows gives VID/PID as DECIMAL strings!
+            const vidDec = port.vendorId; // e.g. "6790"
+            const pidDec = port.productId; // e.g. "29987"
+
+            // Convert to number (or keep as string, both work)
+            const vid = Number(vidDec);
+            const pid = Number(pidDec);
+
+            // CH340/CH341 (by far the most common on ESP32 boards)
+            if (vid === 0x1a86 && (pid === 0x7523 || pid === 0x5523))
+                return true;
+
+            // CP210x
+            if (vid === 0x10c4 && pid === 0xea60) return true;
+
+            // Native USB ESP32-S2/S3/C3/C6/H2
+            if (vid === 0x303a) return true;
+
+            // FTDI
+            if (vid === 0x0403 && pid === 0x6001) return true;
+
+            return false;
+        });
+
+        if (esp32Port) {
+            const port = esp32Port.portId;
+            console.log("Auto-selected ESP32 (CH340) on", port);
+            callback(port);
         } else {
-            callback(""); // No port selected
+            console.log("No ESP32 detected – showing manual selector");
+            callback(""); // forces the built-in port picker
         }
     });
 
