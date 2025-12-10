@@ -275,28 +275,34 @@ const createWindow = ({
         }
     );
 
-    // 🔹 Web Serial API permission handling
-    webContents.session.setPermissionRequestHandler(
-        (webContents, permission, callback, details) => {
-            if (permission === "serial") {
-                console.log(
-                    "Web Serial permission requested from:",
-                    details.requestingUrl
-                );
-                // Allow the pop-up to appear
-                callback(true);
-            } else {
-                // fallback to existing permission handler
-                callback(false);
-            }
-        }
+    // --- Web Serial API handling ---
+    const ses = window.webContents.session;
+
+    // Automatically grant serial permission
+    ses.setPermissionCheckHandler(
+        (webContents, permission) => permission === "serial"
     );
-    // 🔹 Log serial ports added/removed
-    webContents.session.on("serial-port-added", (_event, port) => {
+
+    // Or use setDevicePermissionHandler for more control
+    // ses.setDevicePermissionHandler((details) => details.deviceType === 'serial');
+
+    // Handle port selection (auto-select the first available port)
+    ses.on("select-serial-port", (event, portList, webContents, callback) => {
+        event.preventDefault();
+        if (portList.length > 0) {
+            console.log("Available ports:", portList);
+            callback(portList[0].portId); // Select first port
+        } else {
+            callback(""); // No port selected
+        }
+    });
+
+    // Optional: react to plug/unplug (only fires after requestPort)
+    ses.on("serial-port-added", (event, port) => {
         console.log("Serial port added:", port);
     });
 
-    webContents.session.on("serial-port-removed", (_event, port) => {
+    ses.on("serial-port-removed", (event, port) => {
         console.log("Serial port removed:", port);
     });
 
