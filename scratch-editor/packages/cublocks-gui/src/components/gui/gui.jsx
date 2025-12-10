@@ -53,6 +53,7 @@ import { PLATFORM } from "../../lib/platform.js";
 
 import AceTab from "../AceTab/AceTab.jsx";
 import { blocksToPython } from "../blocks-to-python/blocks-to-python.js"; // Add this import!
+import Toast from "../Toast/Toast.jsx"; // import it
 
 const messages = defineMessages({
     addExtension: {
@@ -161,6 +162,11 @@ const GUIComponent = (props) => {
         return <Box {...componentProps}>{children}</Box>;
     }
     // -------------------------------
+    const [toast, setToast] = useState(null);
+
+    const showToast = (message, duration = 3000) => {
+        setToast({ message, duration });
+    };
 
     const [generatedPythonCode, setGeneratedPythonCode] =
         useState("# Loading...");
@@ -238,10 +244,14 @@ const GUIComponent = (props) => {
             try {
                 if (readerRef.current) await readerRef.current.cancel();
                 await serialPort.close();
-            } catch (e) {}
+                // showToast("Connected to ESP32!", 3000);
+            } catch (e) {
+                // showToast("Connected to ESP32!", 3000);
+            }
             setSerialPort(null);
             setConnectionStatus("Disconnected");
             setTerminalOutput(""); // clear terminal
+            showToast("Disconnected from Microcontroller", 3000);
             return;
         }
 
@@ -256,6 +266,7 @@ const GUIComponent = (props) => {
             setSerialPort(port);
             setConnectionStatus("Connected");
             setTerminalOutput((prev) => prev + "Connected to ESP32!\n");
+            showToast("Connected to Microcontroller", 3000);
 
             // Live reading loop
             (async () => {
@@ -272,6 +283,10 @@ const GUIComponent = (props) => {
                     }
                 } catch (e) {
                     setTerminalOutput((prev) => prev + "\n[Disconnected]\n");
+                    showToast(
+                        "Microcontroller disconnected unexpectedly",
+                        3000,
+                    );
                 } finally {
                     readerRef.current = null;
                     setSerialPort(null);
@@ -280,6 +295,7 @@ const GUIComponent = (props) => {
             })();
         } catch (err) {
             setConnectionStatus("Access denied");
+            showToast("Access denied to Microcontroller", 3000);
         }
     };
     const sendTerminalCommand = async (command) => {
@@ -301,6 +317,7 @@ const GUIComponent = (props) => {
         if (!serialPort) return;
         await sendCtrl("\x03"); // Ctrl-C
         setConnectionStatus("Stopped (Ctrl-C)");
+        showToast("Execution stopped (Ctrl-C)", 2000);
         setTimeout(() => setConnectionStatus("Connected"), 1500);
     };
 
@@ -308,15 +325,18 @@ const GUIComponent = (props) => {
         if (!serialPort) return;
         await sendCtrl("\x04"); // Ctrl-D
         setConnectionStatus("Soft reset sent");
+        showToast("Soft reset sent to Microntroller", 2000);
         setTimeout(() => setConnectionStatus("Connected"), 2000);
     };
 
     const runCode = async () => {
         if (!serialPort) {
             setConnectionStatus("Not connected");
+            showToast("Cannot run code: Microcontroller not connected", 3000);
             return;
         }
         setConnectionStatus("Running...");
+        showToast("Running code on Microcontroller...", 2000);
         await sendCtrl("\x03");
         await new Promise((r) => setTimeout(r, 300));
         await sendCtrl("\x01");
@@ -325,15 +345,18 @@ const GUIComponent = (props) => {
         writer.releaseLock();
         await sendCtrl("\x02");
         setConnectionStatus("Run complete");
+        showToast("Code run completed", 2000);
         setTimeout(() => setConnectionStatus("Connected"), 2000);
     };
 
     const uploadToMainPy = async () => {
         if (!serialPort) {
             setConnectionStatus("Not connected");
+            showToast("Cannot upload: Microcontroller not connected", 3000);
             return;
         }
         setConnectionStatus("Uploading...");
+        showToast("Uploading code to Microcontroller...", 3000);
 
         await sendCtrl("\x03");
         await new Promise((r) => setTimeout(r, 500));
@@ -358,6 +381,7 @@ const GUIComponent = (props) => {
         await new Promise((r) => setTimeout(r, 300));
         await sendCtrl("\x04"); // soft reset
         setConnectionStatus("Uploaded & restarted");
+        showToast("Code uploaded and Microcontroller restarted", 3000);
     };
 
     //serial
@@ -425,6 +449,14 @@ const GUIComponent = (props) => {
                         dir={isRtl ? "rtl" : "ltr"}
                         {...componentProps}
                     >
+                        {/* TOAST */}
+                        {toast && (
+                            <Toast
+                                message={toast.message}
+                                duration={toast.duration}
+                                onClose={() => setToast(null)}
+                            />
+                        )}
                         {telemetryModalVisible ? (
                             <TelemetryModal
                                 isRtl={isRtl}
@@ -680,7 +712,6 @@ const GUIComponent = (props) => {
                                                 >
                                                     {/* ------ TERMINAL OUTPUT ------ */}
                                                     <div
-                                                        
                                                         style={{
                                                             flex: 1,
                                                             background:
