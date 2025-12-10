@@ -4,8 +4,6 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 const makeConfig = require("./webpack.makeConfig.js");
 
-const isProduction = (process.env.NODE_ENV === 'production');
-
 const getModulePath = (moduleName) =>
     path.dirname(require.resolve(`${moduleName}`));
 

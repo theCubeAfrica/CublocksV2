@@ -196,9 +196,9 @@ const loadBlocklyLocale = (localeCode) => {
     if (translations) {
         // Apply translations to Blockly.Msg
         Object.assign(Blockly.Msg, translations);
-        blocklyLog.info(`Applied Blockly translations for: ${localeCode}`);
+        console.log(`Applied Blockly translations for: ${localeCode}`);
     } else {
-        blocklyLog.warn(`No Blockly translations available for: ${localeCode}`);
+        console.warn(`No Blockly translations available for: ${localeCode}`);
     }
 };
 
@@ -246,7 +246,7 @@ const Robotics = () => {
                 // If workspace is empty, clear the code editor
                 const topBlocks = workspaceRef.current.getTopBlocks(false);
                 if (topBlocks.length === 0) {
-                    blocklyLog.debug("[updateCodeFromBlockly] Workspace empty, clearing code");
+                    console.log("[updateCodeFromBlockly] Workspace empty, clearing code");
                     setCode("");
                     setIsUpdatingCode(false);
                     return;
@@ -254,19 +254,8 @@ const Robotics = () => {
                 const generated = pythonGenerator.workspaceToCode(
                     workspaceRef.current
                 );
-                blocklyLog.debug("[updateCodeFromBlockly] Generated code:", generated);
+                console.log("[updateCodeFromBlockly] Generated code:", generated);
                 setCode(generated);
-                
-                // Track code generation for analytics
-                if (generated && generated.length > 0) {
-                    ipcRenderer.send('track-event', {
-                        eventName: 'blockly_code_generated',
-                        properties: {
-                            code_length: generated.length,
-                            block_count: topBlocks.length,
-                        }
-                    });
-                }
                 
                 // Hide updating indicator after a brief moment
                 setTimeout(() => setIsUpdatingCode(false), 150);
@@ -318,7 +307,7 @@ const Robotics = () => {
             setLastSavedFileName(fileName);
             saveToFile(fileName);
         } catch (error) {
-            roboticsLog.error("Save As failed:", error);
+            console.error("Save As failed:", error);
             showToast("An error occurred while saving.");
         }
     };
@@ -396,7 +385,7 @@ const Robotics = () => {
                         return originalHide.call(this);
                     } catch (e) {
                         // Silently ignore missing DIV errors during resize
-                        blocklyLog.debug('DropDownDiv hide error (ignored):', e.message);
+                        console.debug('DropDownDiv hide error (ignored):', e.message);
                     }
                 };
             }
@@ -414,14 +403,14 @@ const Robotics = () => {
                                     const text = opt.displayText(scope);
                                     return text !== undefined && text !== null;
                                 } catch (e) {
-                                    blocklyLog.debug('Context menu displayText error (filtered):', e.message);
+                                    console.debug('Context menu displayText error (filtered):', e.message);
                                     return false;
                                 }
                             }
                             return opt.displayText !== undefined && opt.displayText !== null;
                         });
                     } catch (e) {
-                        blocklyLog.warn('Context menu error:', e);
+                        console.warn('Context menu error:', e);
                         return [];
                     }
                 };
@@ -495,7 +484,7 @@ const Robotics = () => {
                         showToast(`Loaded project "${filePath.split(/[\\/]/).pop()}"`);
                     }
                 } catch (error) {
-                    roboticsLog.error("Failed to load .cube file:", error);
+                    console.error("Failed to load .cube file:", error);
                     showToast("Failed to load project file");
                 }
             };
@@ -540,7 +529,7 @@ const Robotics = () => {
                         }));
                     }
                 } catch (e) {
-                    roboticsLog.error('Autosave failed:', e);
+                    console.error('Autosave failed:', e);
                 }
             }
         }, config.app.autosaveInterval); // Configurable autosave interval (default: 30 seconds)
@@ -572,7 +561,7 @@ const Robotics = () => {
                     }
                 }
             } catch (e) {
-                roboticsLog.error('Failed to restore autosave:', e);
+                console.error('Failed to restore autosave:', e);
             }
         }
     }, []);

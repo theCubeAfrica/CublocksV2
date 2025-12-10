@@ -741,4 +741,57 @@ module.exports = function registerIPCHandlers(
         
         return { success: true, message: "Native crash will occur in 500ms" };
     });
+
+    // ==========================================
+    // TELEMETRY & ANALYTICS (OFFLINE-FIRST)
+    // ==========================================
+    
+    const { exportEventsForInvestors, syncLocalEvents, getStoragePath } = require("../../common/telemetry");
+
+    // Export analytics data for manual delivery (USB/email)
+    ipcMain.handle("export-analytics", async () => {
+        try {
+            ipcLog.info("Exporting analytics data for investor report...");
+            const result = exportEventsForInvestors();
+            
+            if (!result) {
+                return { success: false, error: "No events to export" };
+            }
+
+            // Open folder in file explorer
+            shell.showItemInFolder(result.csv);
+
+            return {
+                success: true,
+                csvPath: result.csv,
+                summaryPath: result.summary,
+                message: `Exported analytics data. You can now copy these files to USB or email them.`
+            };
+        } catch (error) {
+            ipcLog.error("Failed to export analytics:", error);
+            return { success: false, error: error.message };
+        }
+    });
+
+    // Manual sync to PostHog (when internet available)
+    ipcMain.handle("sync-analytics", async () => {
+        try {
+            ipcLog.info("Manually syncing analytics to PostHog...");
+            await syncLocalEvents();
+            return { success: true, message: "Analytics synced successfully" };
+        } catch (error) {
+            ipcLog.error("Failed to sync analytics:", error);
+            return { success: false, error: error.message };
+        }
+    });
+
+    // Get analytics storage location
+    ipcMain.handle("get-analytics-path", async () => {
+        try {
+            const storagePath = getStoragePath();
+            return { success: true, path: storagePath };
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
 };

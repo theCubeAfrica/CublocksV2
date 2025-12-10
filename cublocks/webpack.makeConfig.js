@@ -3,11 +3,17 @@ const fs = require('fs');
 const path = require('path');
 const util = require('util');
 
+// Load .env file for build-time environment variables
+require('dotenv').config();
+
 const electronPath = require('electron');
 const webpack = require('webpack');
 const merge = require('webpack-merge');
 
 const isProduction = (process.env.NODE_ENV === 'production');
+
+// Log build mode for debugging
+console.log(`[Webpack] Building in ${isProduction ? 'PRODUCTION' : 'DEVELOPMENT'} mode (NODE_ENV=${process.env.NODE_ENV})`);
 
 const electronVersion = childProcess.execSync(`${electronPath} --version`, {encoding: 'utf8'}).trim();
 console.log(`Targeting Electron ${electronVersion}`); // eslint-disable-line no-console
@@ -161,10 +167,10 @@ const makeConfig = function (defaultConfig, options) {
                     'process.resourcesPath + "/static"' :
                     JSON.stringify(path.resolve(process.cwd(), 'static')),
                 // Expose environment variables to renderer process
-                'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
-                'process.env.ENABLE_TELEMETRY': JSON.stringify(process.env.ENABLE_TELEMETRY),
-                'process.env.POSTHOG_API_KEY': JSON.stringify(process.env.POSTHOG_API_KEY),
-                'process.env.POSTHOG_HOST': JSON.stringify(process.env.POSTHOG_HOST),
+                'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development'),
+                'process.env.ENABLE_TELEMETRY': JSON.stringify(process.env.ENABLE_TELEMETRY || 'true'),
+                'process.env.POSTHOG_API_KEY': JSON.stringify(process.env.POSTHOG_API_KEY || 'phc_n1FVGhzdp4vdGzOHHti9U8Gh5ThnDbBC6wzONYbk9oJ'),
+                'process.env.POSTHOG_HOST': JSON.stringify(process.env.POSTHOG_HOST || 'https://app.posthog.com'),
             })
         ].concat(options.plugins || []),
         resolve: {

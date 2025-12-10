@@ -2,29 +2,29 @@ require('dotenv').config();
 
 module.exports = {
     serial: {
-        operationTimeout: parseInt(process.env.SERIAL_TIMEOUT) || 20000,     // 20 seconds
-        connectTimeout: parseInt(process.env.CONNECT_TIMEOUT) || 5000,        // 5 seconds
-        baudRate: parseInt(process.env.SERIAL_BAUDRATE) || 115200,
+        operationTimeout: parseInt(process.env.SERIAL_TIMEOUT), 
+        connectTimeout: parseInt(process.env.CONNECT_TIMEOUT), 
+        baudRate: parseInt(process.env.SERIAL_BAUDRATE),
         autoReconnect: process.env.SERIAL_AUTO_RECONNECT !== 'false',
-        replResetDelay: 150,  // ms to wait after stop before get_prompt
+        replResetDelay: 150,
     },
     app: {
-        port: parseInt(process.env.APP_PORT) || 8601,
-        autosaveInterval: parseInt(process.env.AUTOSAVE_INTERVAL) || 30000,     // 30 seconds
+        port: parseInt(process.env.APP_PORT),
+        autosaveInterval: parseInt(process.env.AUTOSAVE_INTERVAL),
         autosaveMaxAge: 3600000,  // 1 hour
-        maxRecentProjects: parseInt(process.env.MAX_RECENT_PROJECTS) || 10,
+        maxRecentProjects: parseInt(process.env.MAX_RECENT_PROJECTS),
     },
     gpu: {
-        numRasterThreads: parseInt(process.env.GPU_NUM_RASTER_THREADS) || 2,
-        maxActiveWebGLContexts: parseInt(process.env.GPU_MAX_WEBGL_CONTEXTS) || 2,
+        numRasterThreads: parseInt(process.env.GPU_NUM_RASTER_THREADS),
+        maxActiveWebGLContexts: parseInt(process.env.GPU_MAX_WEBGL_CONTEXTS),
     },
     logging: {
-        level: process.env.LOG_LEVEL || 'info',
-        fileLogging: process.env.LOG_TO_FILE === 'true',
+        level: process.env.LOG_LEVEL,
+        fileLogging: process.env.LOG_TO_FILE,
     },
     blockly: {
-        codeGenerationDebounce: 100,  // ms to wait before generating code
-        codeUpdateDelay: 150,  // ms to show "updating" indicator
+        codeGenerationDebounce: parseInt(process.env.BLOCKLY_CODE_GENERATION_DEBOUNCE),
+        codeUpdateDelay: parseInt(process.env.BLOCKLY_CODE_UPDATE_DELAY),
     },
     editor: {
         defaultTheme: 'monokai',
@@ -36,6 +36,9 @@ module.exports = {
     },
     network: {
         localhost: '127.0.0.1',
+    },
+    production: {
+        nodeEnv: process.env.NODE_ENV
     }
 };
 
