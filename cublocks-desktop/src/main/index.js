@@ -265,15 +265,40 @@ const createWindow = ({
     const webContents = window.webContents;
 
     webContents.session.setPermissionRequestHandler(
-        (wc, permission, cb, details) => {
+        (webContents, permission, cb, details) => {
             if (permission === "bluetooth") {
                 log.info("Granting Bluetooth permission");
                 cb(true);
             } else {
-                handlePermissionRequest(wc, permission, cb, details);
+                handlePermissionRequest(webContents, permission, cb, details);
             }
         }
     );
+
+    // 🔹 Web Serial API permission handling
+    webContents.session.setPermissionRequestHandler(
+        (webContents, permission, callback, details) => {
+            if (permission === "serial") {
+                console.log(
+                    "Web Serial permission requested from:",
+                    details.requestingUrl
+                );
+                // Allow the pop-up to appear
+                callback(true);
+            } else {
+                // fallback to existing permission handler
+                callback(false);
+            }
+        }
+    );
+    // 🔹 Log serial ports added/removed
+    webContents.session.on("serial-port-added", (_event, port) => {
+        console.log("Serial port added:", port);
+    });
+
+    webContents.session.on("serial-port-removed", (_event, port) => {
+        console.log("Serial port removed:", port);
+    });
 
     webContents.on("before-input-event", (event, input) => {
         if (
@@ -491,6 +516,30 @@ const createMainWindow = () => {
         title: `${packageJson.productName} ${packageJson.version}`,
     });
     const wc = window.webContents;
+    // 🔹 Web Serial API permission handling
+    wc.session.setPermissionRequestHandler(
+        (webContents, permission, callback, details) => {
+            if (permission === "serial") {
+                console.log(
+                    "Web Serial permission requested from:",
+                    details.requestingUrl
+                );
+                // Allow the pop-up to appear
+                callback(true);
+            } else {
+                // fallback to existing permission handler
+                callback(false);
+            }
+        }
+    );
+    // 🔹 Log serial ports added/removed
+    wc.session.on("serial-port-added", (_event, port) => {
+        console.log("Serial port added:", port);
+    });
+
+    wc.session.on("serial-port-removed", (_event, port) => {
+        console.log("Serial port removed:", port);
+    });
 
     wc.session.on("will-download", (event, item) => {
         const isProject = getIsProjectSave(item);

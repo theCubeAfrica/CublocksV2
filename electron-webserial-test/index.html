@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Electron Web Serial Example</title>
+  </head>
+  <body>
+    <h1>Web Serial API in Electron</h1>
+    <button id="connect">Connect to Serial Port</button>
+    <button id="send" disabled>Send "Hello"</button>
+    <pre id="output"></pre>
+
+    <script>
+      const connectBtn = document.getElementById("connect");
+      const sendBtn = document.getElementById("send");
+      const output = document.getElementById("output");
+
+      let port;
+      let reader;
+      let keepReading = true;
+
+      connectBtn.onclick = async () => {
+        if (!("serial" in navigator)) {
+          output.textContent += "Web Serial API not supported!\n";
+          return;
+        }
+
+        try {
+          port = await navigator.serial.requestPort(); // Triggers select-serial-port in main
+          await port.open({ baudRate: 9600 }); // Change baud rate as needed
+
+          output.textContent += "Connected!\n";
+          connectBtn.disabled = true;
+          sendBtn.disabled = false;
+
+          // Start reading loop
+          readLoop();
+        } catch (err) {
+          output.textContent += `Error: ${err.message}\n`;
+        }
+      };
+
+      sendBtn.onclick = async () => {
+        if (!port?.writable) return;
+        const writer = port.writable.getWriter();
+        await writer.write(new TextEncoder().encode("Hello\n"));
+        writer.releaseLock();
+        output.textContent += "Sent: Hello\n";
+      };
+
+      async function readLoop() {
+        while (keepReading && port?.readable) {
+          reader = port.readable.getReader();
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              const text = new TextDecoder().decode(value);
+              output.textContent += `Received: ${text}`;
+            }
+          } catch (err) {
+            output.textContent += `Read error: ${err.message}\n`;
+          } finally {
+            reader.releaseLock();
+          }
+        }
+      }
+
+      // Cleanup on window close
+      window.addEventListener("beforeunload", async () => {
+        keepReading = false;
+        if (reader) reader.cancel();
+        if (port) await port.close();
+      });
+    </script>
+  </body>
+</html>
