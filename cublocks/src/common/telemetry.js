@@ -139,7 +139,12 @@ function trackEvent(eventName, properties = {}) {
         // Try to send to PostHog if online
         if (posthogClient && !offlineMode) {
             try {
-                posthogClient.capture(event);
+                // PostHog API expects: { distinctId, event, properties }
+                posthogClient.capture({
+                    distinctId: event.distinctId,
+                    event: event.event,
+                    properties: event.properties
+                });
                 telemetryLog.debug(`Event tracked online: ${eventName}`);
             } catch (error) {
                 telemetryLog.warn(`Failed to send event online, saved locally: ${error.message}`);
@@ -228,7 +233,12 @@ async function syncLocalEvents() {
 
                 // Send events to PostHog
                 for (const event of events) {
-                    posthogClient.capture(event);
+                    // PostHog API expects: { distinctId, event, properties }
+                    posthogClient.capture({
+                        distinctId: event.distinctId,
+                        event: event.event,
+                        properties: event.properties
+                    });
                 }
 
                 totalSynced += events.length;

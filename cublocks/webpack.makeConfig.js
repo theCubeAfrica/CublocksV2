@@ -166,11 +166,15 @@ const makeConfig = function (defaultConfig, options) {
                 __static: isProduction ?
                     'process.resourcesPath + "/static"' :
                     JSON.stringify(path.resolve(process.cwd(), 'static')),
-                // Expose environment variables to renderer process
+                // Expose environment variables to both main and renderer processes
                 'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development'),
                 'process.env.ENABLE_TELEMETRY': JSON.stringify(process.env.ENABLE_TELEMETRY || 'true'),
                 'process.env.POSTHOG_API_KEY': JSON.stringify(process.env.POSTHOG_API_KEY || 'phc_n1FVGhzdp4vdGzOHHti9U8Gh5ThnDbBC6wzONYbk9oJ'),
                 'process.env.POSTHOG_HOST': JSON.stringify(process.env.POSTHOG_HOST || 'https://app.posthog.com'),
+                'process.env.SENTRY_DSN': JSON.stringify(process.env.SENTRY_DSN || 'https://2ae6ebdedc136f645a26a5ca186986aa@o4510497957412864.ingest.de.sentry.io/4510497959116880'),
+                'process.env.SENTRY_ENVIRONMENT': JSON.stringify(process.env.SENTRY_ENVIRONMENT || 'production'),
+                'process.env.LOG_LEVEL': JSON.stringify(process.env.LOG_LEVEL || 'info'),
+                'process.env.LOG_TO_FILE': JSON.stringify(process.env.LOG_TO_FILE || 'true'),
             })
         ].concat(options.plugins || []),
         resolve: {
