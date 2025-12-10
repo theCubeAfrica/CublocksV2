@@ -245,6 +245,14 @@ const makeFullUrl = (url, search = null) => {
     const baseUrl = isDevelopment
         ? `http://localhost:${PORT}/`
         : `file://${path.join(__dirname, "../renderer")}/`;
+    
+    // Handle empty URL by using baseUrl directly
+    if (!url || url === "") {
+        const result = baseUrl;
+        log.info(`makeFullUrl: ${result}`);
+        return result;
+    }
+    
     const fullUrl = new URL(url, baseUrl);
     if (search) fullUrl.search = search;
     const result = fullUrl.toString();
