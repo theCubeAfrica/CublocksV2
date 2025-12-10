@@ -5,7 +5,7 @@ import {
     v1 as uuidv1, // semi-persistent client ID
     v4 as uuidv4 // random ID
 } from 'uuid';
-import { getLogger } from '../common/logger';
+import { getLogger } from '../../common/logger';
 
 const telemetryLog = getLogger('main:telemetry-client');
 

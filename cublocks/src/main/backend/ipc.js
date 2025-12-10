@@ -5,6 +5,7 @@ const { shell } = require("electron");
 const { SerialPort } = require("serialport");
 const MicroPythonBoard = require("./micropython.js");
 const { ipcLog, serialLog } = require("../../common/logger");
+const { trackEvent } = require("../../common/telemetry");
 const config = require("../../../config/default");
 const { validate } = require("./ipcValidation");
 
@@ -161,9 +162,21 @@ module.exports = function registerIPCHandlers(
             await resetRepl();
             setupSerialListener(); // XTERM: Start serial data listener for terminal
             serialLog.info(`Connected to ${data.port}`);
+            
+            // Track successful connection for analytics
+            trackEvent('device_connected', {
+                port_type: data.port.startsWith('COM') ? 'windows' : 'unix',
+            });
+            
             return { success: true };
         } catch (err) {
             serialLog.error("Connection failed:", err.message);
+            
+            // Track connection failure
+            trackEvent('device_connection_failed', {
+                error: err.message.substring(0, 100), // Limit error length
+            });
+            
             return { success: false, error: err.message };
         }
     });
@@ -238,9 +251,23 @@ module.exports = function registerIPCHandlers(
                     ]);
                     serialLog.debug("Output:", output);
                     await board.exit_raw_repl();
+                    
+                    // Track successful code execution
+                    trackEvent('code_executed', {
+                        code_length: data.code.length,
+                        has_output: output && output.length > 0,
+                    });
+                    
                     return { success: true, output };
                 } catch (err) {
                     serialLog.error("Run error:", err.message);
+                    
+                    // Track execution error
+                    trackEvent('code_execution_failed', {
+                        error_type: err.message.includes('timeout') ? 'timeout' : 'runtime',
+                        code_length: data.code.length,
+                    });
+                    
                     await board
                         .exit_raw_repl()
                         .catch((e) =>
@@ -676,6 +703,15 @@ module.exports = function registerIPCHandlers(
             ipcLog.error("Failed to close board on exit:", err.message);
         }
         if (process.platform !== "darwin") app.quit();
+    });
+
+    // ========================================
+    // TELEMETRY EVENT TRACKING
+    // ========================================
+    // Receive events from renderer process and forward to analytics
+    
+    ipcMain.on("track-event", (_event, { eventName, properties }) => {
+        trackEvent(eventName, properties);
     });
 
     // ========================================

@@ -30,6 +30,16 @@ function initSentry() {
             // Capture 100% of errors (adjust if you get rate limited)
             tracesSampleRate: 1.0,
             
+            // Max breadcrumbs to store (logs captured as breadcrumbs)
+            maxBreadcrumbs: 100,
+            
+            // Capture all console levels as breadcrumbs
+            integrations: [
+                new Sentry.Integrations.Console({
+                    levels: ['log', 'info', 'warn', 'error', 'debug']
+                }),
+            ],
+            
             // Strip out PII (Personally Identifiable Information)
             beforeSend(event) {
                 // Remove IP addresses (GDPR compliance)

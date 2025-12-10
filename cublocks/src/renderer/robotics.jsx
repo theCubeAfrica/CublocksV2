@@ -257,6 +257,17 @@ const Robotics = () => {
                 blocklyLog.debug("[updateCodeFromBlockly] Generated code:", generated);
                 setCode(generated);
                 
+                // Track code generation for analytics
+                if (generated && generated.length > 0) {
+                    ipcRenderer.send('track-event', {
+                        eventName: 'blockly_code_generated',
+                        properties: {
+                            code_length: generated.length,
+                            block_count: topBlocks.length,
+                        }
+                    });
+                }
+                
                 // Hide updating indicator after a brief moment
                 setTimeout(() => setIsUpdatingCode(false), 150);
             }, 100); // 100ms debounce for smooth updates

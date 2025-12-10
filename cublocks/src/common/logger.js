@@ -1,3 +1,12 @@
+// Try to load Sentry (may not be available in dev mode)
+let Sentry;
+try {
+    Sentry = require('@sentry/electron/main');
+} catch (e) {
+    // Sentry not available (development mode)
+    Sentry = null;
+}
+
 const LOG_LEVELS = {
     DEBUG: 0,
     INFO: 1,
@@ -30,6 +39,39 @@ class Logger {
                       'log';
         
         console[method](prefix, ...args);
+        
+        // Send to Sentry as breadcrumb (for context in error reports)
+        if (Sentry) {
+            Sentry.addBreadcrumb({
+                category: this.namespace,
+                message: args.map(arg => 
+                    typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+                ).join(' '),
+                level: levelName.toLowerCase(),
+                timestamp: Date.now() / 1000
+            });
+            
+            // For errors and warnings, also send to Sentry
+            if (level === LOG_LEVELS.ERROR) {
+                const message = args.map(arg => 
+                    typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+                ).join(' ');
+                
+                Sentry.captureMessage(
+                    `[${this.namespace}] ${message}`,
+                    'error'
+                );
+            } else if (level === LOG_LEVELS.WARN) {
+                const message = args.map(arg => 
+                    typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+                ).join(' ');
+                
+                Sentry.captureMessage(
+                    `[${this.namespace}] ${message}`,
+                    'warning'
+                );
+            }
+        }
     }
 
     debug(...args) {

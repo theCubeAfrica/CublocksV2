@@ -7,12 +7,16 @@ import React, { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
 import log from "../common/log.js";
 import { initRendererSentry } from "../common/sentryRenderer.js";
+import { initRendererTelemetry, shutdownRendererTelemetry } from "./telemetry.js";
 import { getLogger } from "../common/logger.js";
 
 const routerLog = getLogger('renderer:router');
 
 // Initialize Sentry for renderer process (React UI)
 initRendererSentry();
+
+// Initialize PostHog analytics for renderer process
+initRendererTelemetry();
 
 // Disable React DevTools in production for performance
 if (typeof window !== 'undefined' && typeof window.__REACT_DEVTOOLS_GLOBAL_HOOK__ === 'object') {
@@ -248,3 +252,8 @@ ReactDOM.render(
     ),
     appTarget
 );
+
+// Cleanup telemetry on window unload
+window.addEventListener('beforeunload', () => {
+    shutdownRendererTelemetry();
+});

@@ -159,7 +159,12 @@ const makeConfig = function (defaultConfig, options) {
             new webpack.DefinePlugin({
                 __static: isProduction ?
                     'process.resourcesPath + "/static"' :
-                    JSON.stringify(path.resolve(process.cwd(), 'static'))
+                    JSON.stringify(path.resolve(process.cwd(), 'static')),
+                // Expose environment variables to renderer process
+                'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
+                'process.env.ENABLE_TELEMETRY': JSON.stringify(process.env.ENABLE_TELEMETRY),
+                'process.env.POSTHOG_API_KEY': JSON.stringify(process.env.POSTHOG_API_KEY),
+                'process.env.POSTHOG_HOST': JSON.stringify(process.env.POSTHOG_HOST),
             })
         ].concat(options.plugins || []),
         resolve: {

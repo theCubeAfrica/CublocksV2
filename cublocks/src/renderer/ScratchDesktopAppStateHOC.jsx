@@ -2,6 +2,7 @@ import {ipcRenderer} from 'electron';
 import bindAll from 'lodash.bindall';
 import PropTypes from 'prop-types';
 import React from 'react';
+import { trackRendererEvent } from './telemetry';
 
 const SELECT_LOCALE = 'scratch-gui/locales/SELECT_LOCALE';
 
@@ -45,6 +46,11 @@ const ScratchDesktopAppStateHOC = function (WrappedComponent) {
             if (this.context && this.context.store) {
                 this.context.store.dispatch({
                     type: SELECT_LOCALE,
+                    locale: localeCode
+                });
+                
+                // Track locale change for investor metrics (geographic distribution)
+                trackRendererEvent('locale_changed', {
                     locale: localeCode
                 });
             }

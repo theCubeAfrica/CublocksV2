@@ -23,10 +23,14 @@ import packageJson from "../../package.json";
 import registerIPCHandlers from "./backend/ipc.js";
 import { autoUpdater } from "electron-updater";
 import { initSentry } from "../common/sentry.js";
+import { initTelemetry, shutdownTelemetry } from "../common/telemetry.js";
 import config from "../../config/default.js";
 
 // Initialize Sentry crash reporting (production only)
 initSentry();
+
+// Initialize telemetry for investor metrics (production only)
+initTelemetry();
 
 // Suppress deprecation warning
 app.allowRendererProcessReuse = true;
@@ -608,7 +612,10 @@ app.on("window-all-closed", () => {
     app.quit();
 });
 
-app.on("will-quit", () => telemetry.appWillClose());
+app.on("will-quit", async () => {
+    telemetry.appWillClose();
+    await shutdownTelemetry(); // Flush analytics before quit
+});
 
 if (process.platform === "win32") {
     try {
