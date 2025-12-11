@@ -23,71 +23,93 @@ class CommunicationExtension {
 
             blocks: [
                 {
-                    opcode: "whenEsp32Start",
-                    blockType: "hat",
-                    text: "when ESP32 Start",
-                },
-                {
-                    opcode: "Esp32DigitalWrite",
-                    text: "Set Digital Pin [ESP_DPIN_OUT] Output as [ESP_DPIN_OUT_STATE]",
+                    opcode: "CommunicationSrialInit",
+                    text: "Set Serial[CS_PORT_NO] baudrate to [BAUD_RATE] use Pin [CS_PORT_TX]as TX and Pin[CS_PORT_RX] as RX",
                     blockType: "command",
                     arguments: {
-                        ESP_DPIN_OUT: {
+                        CS_PORT_NO: {
                             type: "string",
-                            menu: "ESP_DPIN_OUT",
-                            defaultValue: "2",
-                        },
-                        ESP_DPIN_OUT_STATE: {
-                            type: "string",
-                            menu: "ESP_DPIN_OUT_STATE",
+                            menu: "CS_PORT_NO",
                             defaultValue: "1",
                         },
-                    },
-                },
-                {
-                    opcode: "Esp32AnalogWrite",
-                    text: "Set PWM Pin [ESP_PWMPIN_OUT] Output as [ESP_DPIN_OUT_VALUE]",
-                    blockType: "command",
-                    arguments: {
-                        ESP_PWMPIN_OUT: {
+                        BAUD_RATE: {
                             type: "string",
-                            menu: "ESP_PWMPIN_OUT",
+                            menu: "BAUD_RATE",
                             defaultValue: "2",
                         },
-                        ESP_DPIN_OUT_VALUE: {
-                            type: "number",
-                            defaultValue: 255,
+                        CS_PORT_TX: {
+                            type: "string",
+                            menu: "CS_PORT_TX",
+                            defaultValue: "2",
+                        },
+                        CS_PORT_RX: {
+                            type: "string",
+                            menu: "CS_PORT_RX",
+                            defaultValue: "4",
                         },
                     },
                 },
+                {
+                    opcode: "CommunicationSrialSend",
+                    text: "Write [CS_SEND_DATA] on Serial [CS_PORT_NO]",
+                    blockType: "command",
+                    arguments: {
+                        CS_PORT_NO: {
+                            type: "string",
+                            menu: "CS_PORT_NO",
+                            defaultValue: "1",
+                        },
+                        CS_SEND_DATA: {
+                            type: "string",
+                            defaultValue: "Hello",
+                        },
+                    },
+                },
+
                 "---",
                 {
-                    opcode: "Esp32DigitalRead",
+                    opcode: "CommunicationSCDAvalability",
                     blockType: "Boolean",
-                    text: "Read Digital Pin [ESP_DPIN_IN]",
+                    text: "Is data available on serial [CS_PORT_NO]",
                     arguments: {
-                        ESP_DPIN_IN: {
+                        CS_PORT_NO: {
                             type: "number",
-                            menu: "ESP_DPIN_IN",
-                            defaultValue: 4,
+                            menu: "CS_PORT_NO",
+                            defaultValue: 1,
                         },
                     },
                 },
                 {
-                    opcode: "Esp32AnalogRead",
+                    opcode: "CommunicationSRD",
                     blockType: "reporter",
-                    text: "Read Analog Pin [ESP_APIN_IN]",
+                    text: "Read data from Serial [CS_PORT_NO]",
                     arguments: {
-                        ESP_APIN_IN: {
+                        CS_PORT_NO: {
+                            type: "string",
+                            menu: "CS_PORT_NO",
+                            defaultValue: 1,
+                        },
+                    },
+                },
+                {
+                    opcode: "CommunicationSRCDR",
+                    blockType: "Boolean",
+                    text: "Is data serial [CS_PORT_NO] equals to [CS_DATA_TO_COMPARE]",
+                    arguments: {
+                        CS_PORT_NO: {
                             type: "number",
-                            menu: "ESP_APIN_IN",
-                            defaultValue: 39,
+                            menu: "CS_PORT_NO",
+                            defaultValue: 1,
+                        },
+                        CS_DATA_TO_COMPARE: {
+                            type: "string",
+                            defaultValue: "Hello",
                         },
                     },
                 },
             ],
             menus: {
-                ESP_DPIN_OUT: {
+                CS_PORT_TX: {
                     acceptReporters: true,
                     items: [
                         {
@@ -187,238 +209,165 @@ class CommunicationExtension {
                         },
                     ],
                 },
-                ESP_DPIN_OUT_STATE: {
+                CS_PORT_RX: {
                     acceptReporters: true,
                     items: [
                         {
-                            text: "HIGH",
+                            text: "IO0",
+
+                            value: "0",
+                        },
+                        {
+                            text: "IO2",
+
+                            value: "2",
+                        },
+                        {
+                            text: "IO4",
+
+                            value: "4",
+                        },
+                        {
+                            text: "IO5",
+
+                            value: "5",
+                        },
+                        {
+                            text: "IO12",
+
+                            value: "12",
+                        },
+                        {
+                            text: "IO13",
+
+                            value: "13",
+                        },
+                        {
+                            text: "IO14",
+
+                            value: "4",
+                        },
+                        {
+                            text: "IO15",
+
+                            value: "15",
+                        },
+                        {
+                            text: "IO17",
+
+                            value: "17",
+                        },
+                        {
+                            text: "IO18",
+
+                            value: "18",
+                        },
+                        {
+                            text: "IO19",
+
+                            value: "19",
+                        },
+                        {
+                            text: "IO21",
+
+                            value: "21",
+                        },
+                        {
+                            text: "IO22",
+
+                            value: "22",
+                        },
+                        {
+                            text: "IO23",
+
+                            value: "23",
+                        },
+                        {
+                            text: "IO25",
+
+                            value: "25",
+                        },
+                        {
+                            text: "IO26",
+
+                            value: "26",
+                        },
+                        {
+                            text: "IO27",
+
+                            value: "27",
+                        },
+                        {
+                            text: "IO32",
+
+                            value: "32",
+                        },
+                        {
+                            text: "IO33",
+
+                            value: "33",
+                        },
+                    ],
+                },
+                CS_PORT_NO: {
+                    acceptReporters: true,
+                    items: [
+                        {
+                            text: "0",
+
+                            value: "0",
+                        },
+                        {
+                            text: "1",
 
                             value: "1",
                         },
                         {
-                            text: "LOW",
-
-                            value: "0",
-                        },
-                    ],
-                },
-                ESP_PWMPIN_OUT: {
-                    acceptReporters: true,
-                    items: [
-                        {
-                            text: "IO2",
+                            text: "2",
 
                             value: "2",
                         },
-
-                        {
-                            text: "IO5",
-
-                            value: "5",
-                        },
-                        {
-                            text: "IO12",
-
-                            value: "12",
-                        },
-                        {
-                            text: "IO13",
-
-                            value: "13",
-                        },
-                        {
-                            text: "IO14",
-
-                            value: "4",
-                        },
-                        {
-                            text: "IO15",
-
-                            value: "15",
-                        },
-
-                        {
-                            text: "IO18",
-
-                            value: "18",
-                        },
-                        {
-                            text: "IO19",
-
-                            value: "19",
-                        },
-                        {
-                            text: "IO21",
-
-                            value: "21",
-                        },
-                        {
-                            text: "IO22",
-
-                            value: "22",
-                        },
-
-                        {
-                            text: "IO25",
-
-                            value: "25",
-                        },
-                        {
-                            text: "IO26",
-
-                            value: "26",
-                        },
-                        {
-                            text: "IO27",
-
-                            value: "27",
-                        },
                     ],
                 },
-                ESP_APIN_IN: {
+                BAUD_RATE: {
                     acceptReporters: true,
                     items: [
                         {
-                            text: "IO32",
+                            text: "9600",
 
-                            value: "32",
+                            value: "9600",
                         },
 
                         {
-                            text: "IO33",
+                            text: "19200",
 
-                            value: "33",
+                            value: "19200",
                         },
                         {
-                            text: "IO34",
+                            text: "38400",
 
-                            value: "34",
+                            value: "38400",
                         },
                         {
-                            text: "IO35",
+                            text: "57600",
 
-                            value: "35",
+                            value: "57600",
                         },
                         {
-                            text: "IO36",
+                            text: "74880",
 
-                            value: "36",
+                            value: "74880",
                         },
                         {
-                            text: "IO37",
+                            text: "115200",
 
-                            value: "37",
+                            value: "115200",
                         },
 
                         {
-                            text: "IO38",
+                            text: "25000",
 
-                            value: "38",
-                        },
-                        {
-                            text: "IO39",
-
-                            value: "39",
-                        },
-                    ],
-                },
-                ESP_DPIN_IN: {
-                    acceptReporters: true,
-                    items: [
-                        {
-                            text: "IO0",
-
-                            value: "0",
-                        },
-                        {
-                            text: "IO2",
-
-                            value: "2",
-                        },
-                        {
-                            text: "IO4",
-
-                            value: "4",
-                        },
-                        {
-                            text: "IO5",
-
-                            value: "5",
-                        },
-                        {
-                            text: "IO12",
-
-                            value: "12",
-                        },
-                        {
-                            text: "IO13",
-
-                            value: "13",
-                        },
-                        {
-                            text: "IO14",
-
-                            value: "4",
-                        },
-                        {
-                            text: "IO15",
-
-                            value: "15",
-                        },
-                        {
-                            text: "IO17",
-
-                            value: "17",
-                        },
-                        {
-                            text: "IO18",
-
-                            value: "18",
-                        },
-                        {
-                            text: "IO19",
-
-                            value: "19",
-                        },
-                        {
-                            text: "IO21",
-
-                            value: "21",
-                        },
-                        {
-                            text: "IO22",
-
-                            value: "22",
-                        },
-                        {
-                            text: "IO23",
-
-                            value: "23",
-                        },
-                        {
-                            text: "IO25",
-
-                            value: "25",
-                        },
-                        {
-                            text: "IO26",
-
-                            value: "26",
-                        },
-                        {
-                            text: "IO27",
-
-                            value: "27",
-                        },
-                        {
-                            text: "IO32",
-
-                            value: "32",
-                        },
-                        {
-                            text: "IO33",
-
-                            value: "33",
+                            value: "25000",
                         },
                     ],
                 },
@@ -431,26 +380,28 @@ class CommunicationExtension {
         };
     }
 
-    // Required hat function (empty)
-    whenEsp32Start() {}
-
     // These must exist or VM will crash
-    Esp32DigitalWrite(args) {
-        console.log("DigitalWrite called", args);
+    CommunicationSrialInit(args) {
+        console.log("CommunicationSrialInit called", args);
         // optionally send over serial
     }
 
-    Esp32AnalogWrite(args) {
-        console.log("AnalogWrite called", args);
+    CommunicationSrialSend(args) {
+        console.log("CommunicationSrialSend called", args);
     }
 
-    Esp32DigitalRead(args) {
-        console.log("DigitalRead called", args);
+    CommunicationSCDAvalability(args) {
+        console.log("CommunicationSCDAvalability called", args);
         return 0; // if it's a reporter block
     }
 
-    Esp32AnalogRead(args) {
-        console.log("AnalogRead called", args);
+    CommunicationSRD(args) {
+        console.log("CommunicationSRD called", args);
+        return 0; // if it's a reporter block
+    }
+
+    CommunicationSRCDR(args) {
+        console.log("CommunicationSRCDR called", args);
         return 0; // if it's a reporter block
     }
 }
