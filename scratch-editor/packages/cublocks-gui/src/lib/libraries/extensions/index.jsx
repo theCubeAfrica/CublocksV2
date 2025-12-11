@@ -47,6 +47,10 @@ import gdxforConnectionIconURL from "./gdxfor/gdxfor-illustration.svg";
 import gdxforConnectionSmallIconURL from "./gdxfor/gdxfor-small.svg";
 
 import esp32Icon from "./esp32/esp32.png"; // your icon
+import actuatorsIcon from "./actuators/actuators.png"; // your icon
+import communicationIcon from "./communication/communication.jpg"; // your icon
+import linkIcon from "./link/link.png"; // your icon
+import sensorsIcon from "./sensors/sensors.jpg"; // your icon
 
 export default [
     // {
@@ -98,7 +102,41 @@ export default [
         name: "ESP32",
         extensionId: "esp32serial",
         iconURL: esp32Icon,
-        description: "Connect to ESP32 via USB Serial.",
+        description:
+            "Connect to an ESP32 to build smart and interactive projects.",
+        featured: true,
+        collaborator: "www.mitzkits.co.tz",
+    },
+    {
+        name: "Actuators",
+        extensionId: "actuators",
+        iconURL: actuatorsIcon,
+        description: "Make your project move, blink, or create fun actions.",
+        featured: true,
+    },
+    {
+        name: "communication",
+        extensionId: "communication",
+        iconURL: communicationIcon,
+        description:
+            "Use a cable(wire) to talk to your board and control cool stuff.",
+        featured: true,
+    },
+    {
+        name: "LINK",
+        extensionId: "link",
+        iconURL: linkIcon,
+        description:
+            "Control devices and robots wirelessly using the LINK app.",
+        featured: true,
+        bluetoothRequired: true,
+    },
+    {
+        name: "sensors",
+        extensionId: "sensors",
+        iconURL: sensorsIcon,
+        description:
+            "Let your project feel things like light, sound,distance,and other changes around you.",
         featured: true,
     },
 ];

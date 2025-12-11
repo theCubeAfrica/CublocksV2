@@ -18,7 +18,7 @@ class ESP32SerialExtension {
             id: "esp32serial",
             name: "ESP32",
 
-            color1: "#0055D1",
+            color1: "#066066",
             color2: "#003C97",
 
             blocks: [

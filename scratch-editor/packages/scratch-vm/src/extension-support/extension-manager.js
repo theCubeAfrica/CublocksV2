@@ -3,6 +3,11 @@ const log = require("../util/log");
 const maybeFormatMessage = require("../util/maybe-format-message");
 const ESP32SerialExtension = require("../extensions/scratch3_esp32serial");
 
+const ActuatorsExtension = require("../extensions/scratch3_actuators");
+const CommunicationExtension = require("../extensions/scratch3_communication");
+const LinkExtension = require("../extensions/scratch3_link");
+const SensorsExtension = require("../extensions/scratch3_sensors");
+
 const BlockType = require("./block-type");
 
 // These extensions are currently built into the VM repository but should not be loaded at startup.
@@ -15,6 +20,12 @@ const builtinExtensions = {
     coreExample: () => require("../blocks/scratch3_core_example"),
     // These are the non-core built-in extensions.
     esp32serial: () => ESP32SerialExtension,
+
+    actuators: () => ActuatorsExtension,
+    communication: () => CommunicationExtension,
+    link: () => LinkExtension,
+    sensors: () => SensorsExtension,
+
     pen: () => require("../extensions/scratch3_pen"),
     wedo2: () => require("../extensions/scratch3_wedo2"),
     music: () => require("../extensions/scratch3_music"),
