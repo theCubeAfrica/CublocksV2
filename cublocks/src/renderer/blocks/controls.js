@@ -31,10 +31,10 @@ Blockly.Blocks["controls_repeat_ext"] = {
   init: function () {
     this.appendValueInput("TIMES")
       .setCheck("Number")
-      .appendField("repeat")
-      .appendField(new Blockly.FieldNumber(10, 0, 100000, 1), "DEFAULT_TIMES")
+      .appendField("repeat");
+    this.appendDummyInput()
       .appendField("times");
-    this.appendStatementInput("DO").setCheck(null).appendField("");
+    this.appendStatementInput("DO").setCheck(null).appendField("do");
     this.setInputsInline(true);
     this.setPreviousStatement(true, null);
     this.setNextStatement(true, null);
@@ -53,7 +53,7 @@ Blockly.Blocks["controls_whileUntil"] = {
     this.appendValueInput("BOOL")
       .setCheck("Boolean")
       .appendField(new Blockly.FieldDropdown([["while","WHILE"], ["until","UNTIL"]]), "MODE");
-    this.appendStatementInput("DO").setCheck(null).appendField("");
+    this.appendStatementInput("DO").setCheck(null).appendField("do");
     this.setPreviousStatement(true, null);
     this.setNextStatement(true, null);
     if (this.setStyle) {

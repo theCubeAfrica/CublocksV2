@@ -10,13 +10,18 @@ import * as Blockly from "blockly/core";
 Blockly.Blocks["init_dfplayer"] = {
     init: function () {
         this.appendDummyInput()
-            .appendField("set serial")
-            .appendField(new Blockly.FieldDropdown([["1", "1"]]), "serial")
-
-            .appendField(" for DFPlayer and use PIN")
-            .appendField(new Blockly.FieldDropdown([["IO2", "2"]]), "tx")
-            .appendField("as TX and")
-            .appendField(new Blockly.FieldDropdown([["IO39", "39"]]), "rx")
+            .appendField("set serial");
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([["1", "1"]]), "serial");
+        this.appendDummyInput()
+            .appendField("for DFPlayer and use PIN");
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([["IO2", "2"]]), "tx");
+        this.appendDummyInput()
+            .appendField("as TX and");
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([["IO39", "39"]]), "rx");
+        this.appendDummyInput()
             .appendField("as RX");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
@@ -74,7 +79,8 @@ Blockly.Blocks["ultrasonic_bottom"] = {
             .appendField("ultrasonic connected ")
             .appendField("FRONT: left");
         this.appendDummyInput()
-            .appendField("trig")
+            .appendField("trig");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -100,7 +106,8 @@ Blockly.Blocks["ultrasonic_bottom"] = {
                 "TRIGFL"
             );
         this.appendDummyInput()
-            .appendField("echo")
+            .appendField("echo");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -127,7 +134,8 @@ Blockly.Blocks["ultrasonic_bottom"] = {
             );
         this.appendDummyInput().appendField("center");
         this.appendDummyInput()
-            .appendField("trig")
+            .appendField("trig");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -153,7 +161,8 @@ Blockly.Blocks["ultrasonic_bottom"] = {
                 "TRIGFC"
             );
         this.appendDummyInput()
-            .appendField("echo")
+            .appendField("echo");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -180,7 +189,8 @@ Blockly.Blocks["ultrasonic_bottom"] = {
             );
         this.appendDummyInput().appendField("right");
         this.appendDummyInput()
-            .appendField("trig")
+            .appendField("trig");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -206,7 +216,8 @@ Blockly.Blocks["ultrasonic_bottom"] = {
                 "TRIGFR"
             );
         this.appendDummyInput()
-            .appendField("echo")
+            .appendField("echo");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -233,7 +244,8 @@ Blockly.Blocks["ultrasonic_bottom"] = {
             );
         this.appendDummyInput().appendField("BACK: Center");
         this.appendDummyInput()
-            .appendField("trig")
+            .appendField("trig");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -259,7 +271,8 @@ Blockly.Blocks["ultrasonic_bottom"] = {
                 "TRIGBC"
             );
         this.appendDummyInput()
-            .appendField("echo")
+            .appendField("echo");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -363,7 +376,8 @@ Blockly.Blocks["ultrasonic_on_top"] = {
     init: function () {
         this.appendDummyInput().appendField("connect ultrasonic sensor on |");
         this.appendDummyInput()
-            .appendField("trig")
+            .appendField("trig");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -389,7 +403,8 @@ Blockly.Blocks["ultrasonic_on_top"] = {
                 "TRIG"
             );
         this.appendDummyInput()
-            .appendField("echo")
+            .appendField("echo");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -585,7 +600,8 @@ Blockly.Blocks["digital_sensor"] = {
             "SENSOR"
         );
         this.appendDummyInput()
-            .appendField("at")
+            .appendField("at");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],
@@ -633,7 +649,8 @@ Blockly.Blocks["analog_sensor"] = {
             "SENSOR"
         );
         this.appendDummyInput()
-            .appendField("at")
+            .appendField("at");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO13", "13"],
@@ -667,7 +684,8 @@ Blockly.Blocks["dht_sensor"] = {
             "SENSOR"
         );
         this.appendDummyInput()
-            .appendField("from DHT11 sensor at pin")
+            .appendField("from DHT11 sensor at pin");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO2", "2"],

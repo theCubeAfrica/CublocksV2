@@ -10,7 +10,8 @@ import * as Blockly from "blockly/core";
 Blockly.Blocks["init_serial"] = {
     init: function () {
         this.appendDummyInput()
-            .appendField("set serial")
+            .appendField("set serial");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["2", "2"],
@@ -18,8 +19,10 @@ Blockly.Blocks["init_serial"] = {
                     ["0", "0"],
                 ]),
                 "serial"
-            )
-            .appendField("baudrate to")
+            );
+        this.appendDummyInput()
+            .appendField("baudrate to");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["9600", "9600"],
@@ -31,8 +34,10 @@ Blockly.Blocks["init_serial"] = {
                     ["250000", "250000"],
                 ]),
                 "baudrate"
-            )
-            .appendField("use PIN")
+            );
+        this.appendDummyInput()
+            .appendField("use PIN");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO0", "0"],
@@ -56,8 +61,10 @@ Blockly.Blocks["init_serial"] = {
                     ["IO33", "33"],
                 ]),
                 "tx"
-            )
-            .appendField("as TX and")
+            );
+        this.appendDummyInput()
+            .appendField("as TX and");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO0", "0"],
@@ -81,7 +88,8 @@ Blockly.Blocks["init_serial"] = {
                     ["IO33", "33"],
                 ]),
                 "rx"
-            )
+            );
+        this.appendDummyInput()
             .appendField("as RX");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
@@ -93,14 +101,16 @@ Blockly.Blocks["init_serial"] = {
 
 Blockly.Blocks["serial_write"] = {
     init: function () {
-        this.appendDummyInput("serialWrite")
-            .appendField("write")
+        this.appendDummyInput()
+            .appendField("write");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldTextInput("send serial data"),
                 "serialInput"
-            )
-
-            .appendField("on serial")
+            );
+        this.appendDummyInput()
+            .appendField("on serial");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["2", "2"],
@@ -160,7 +170,8 @@ Blockly.Blocks["serial_input_equals"] = {
     init: function () {
         // Main input with editable text field
         this.appendDummyInput()
-            .appendField("Is data from serial ")
+            .appendField("Is data from serial ");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["2", "2"],
@@ -168,8 +179,10 @@ Blockly.Blocks["serial_input_equals"] = {
                     ["0", "0"],
                 ]),
                 "serialselct"
-            )
-            .appendField("equals to")
+            );
+        this.appendDummyInput()
+            .appendField("equals to");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("Hello"), "input_value");
 
         this.setOutput(true, "Boolean");
@@ -202,13 +215,16 @@ Blockly.Blocks["wifi"] = {
     init: function () {
         this.appendDummyInput().appendField("Configure Wi-Fi:");
         this.appendDummyInput()
-            .appendField("SSID")
+            .appendField("SSID");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("ssid"), "SSID");
         this.appendDummyInput()
-            .appendField("PASSWORD")
+            .appendField("PASSWORD");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("password"), "PASSWORD");
         this.appendDummyInput()
-            .appendField("IP ADDRESS")
+            .appendField("IP ADDRESS");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("IP address"), "IPADDRESS");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
@@ -223,13 +239,16 @@ Blockly.Blocks["wifi_navigation"] = {
     init: function () {
         this.appendDummyInput().appendField("Configure Wi-Fi:");
         this.appendDummyInput()
-            .appendField("SSID")
+            .appendField("SSID");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("ssid"), "SSID");
         this.appendDummyInput()
-            .appendField("PASSWORD")
+            .appendField("PASSWORD");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("password"), "PASSWORD");
         this.appendDummyInput()
-            .appendField("IP ADDRESS")
+            .appendField("IP ADDRESS");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("IP address"), "IPADDRESS");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
@@ -331,7 +350,8 @@ Blockly.Blocks["morse_key_indicator"] = {
     init: function () {
         this.appendDummyInput().appendField("Morse");
         this.appendDummyInput()
-            .appendField("Key")
+            .appendField("Key");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO0", "0"],
@@ -357,7 +377,8 @@ Blockly.Blocks["morse_key_indicator"] = {
                 "KEY"
             );
         this.appendDummyInput()
-            .appendField("Indicator")
+            .appendField("Indicator");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO0", "0"],
@@ -426,13 +447,16 @@ Blockly.Blocks["gateway_ip_config"] = {
     init: function () {
         this.appendDummyInput().appendField("Configure Gateway ");
         this.appendDummyInput()
-            .appendField("SSID")
+            .appendField("SSID");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("ssid"), "SSID");
         this.appendDummyInput()
-            .appendField("PASSWORD")
+            .appendField("PASSWORD");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("Password"), "PASSWORD");
         this.appendDummyInput()
-            .appendField("IP ")
+            .appendField("IP ");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("ip"), "IP_ADDRESS");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
@@ -489,11 +513,16 @@ Blockly.Blocks["print_variable"] = {
 Blockly.Blocks["print_formatted"] = {
     init: function () {
         this.appendDummyInput()
-            .appendField("print")
-            .appendField(new Blockly.FieldTextInput("Temperature: "), "LABEL")
-            .appendField("variable")
-            .appendField(new Blockly.FieldTextInput("temp"), "VAR_NAME")
-            .appendField("unit")
+            .appendField("print");
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldTextInput("Temperature: "), "LABEL");
+        this.appendDummyInput()
+            .appendField("variable");
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldTextInput("temp"), "VAR_NAME");
+        this.appendDummyInput()
+            .appendField("unit");
+        this.appendDummyInput()
             .appendField(new Blockly.FieldTextInput("°C"), "UNIT");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);

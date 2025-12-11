@@ -127,7 +127,8 @@ Blockly.Blocks["run_motor"] = {
                     { alt: "🚗", flipRtl: "FALSE" }
                 )
             )
-            .appendField("🚀 GO Motor ")
+            .appendField("🚀 GO Motor ");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["M1 🟢", "1"],
@@ -136,18 +137,22 @@ Blockly.Blocks["run_motor"] = {
                     ["M4 🟣", "4"],
                 ]),
                 "motor_number"
-            )
-            .appendField("in direction")
+            );
+        this.appendDummyInput()
+            .appendField("in direction");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["forward 🚀", "FORWARD"],
                     ["reverse 🔙", "BACKWARD"],
                 ]),
                 "motor_direction"
-            )
-            .appendField("💨 with Speed:")
-
-            .appendField(new Blockly.FieldTextInput("50"), "speed_value")
+            );
+        this.appendDummyInput()
+            .appendField("💨 with Speed:");
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldTextInput("50"), "speed_value");
+        this.appendDummyInput()
             .appendField("%");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
@@ -169,12 +174,15 @@ Blockly.Blocks["stop_motor"] = {
                     { alt: "🛑", flipRtl: "FALSE" }
                 )
             )
-            .appendField("🛑 STOP MOTOR!")
+            .appendField("🛑 STOP MOTOR!");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([["stop", "STOP"]]),
                 "motor_status"
-            )
-            .appendField("motor")
+            );
+        this.appendDummyInput()
+            .appendField("motor");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["M1", "1"],
@@ -204,8 +212,10 @@ Blockly.Blocks["setting_our_servo"] = {
                     { alt: "🦾", flipRtl: "FALSE" }
                 )
             )
-            .appendField("🦾 Move ROBOT")
-            .appendField("set servo on")
+            .appendField("🦾 Move ROBOT");
+        this.appendDummyInput()
+            .appendField("set servo on");
+        this.appendDummyInput()
             .appendField(
                 new Blockly.FieldDropdown([
                     ["IO0", "0"],
@@ -229,9 +239,12 @@ Blockly.Blocks["setting_our_servo"] = {
                     ["IO33", "33"],
                 ]),
                 "our_servo_set"
-            )
-            .appendField("✋ to angle:")
-            .appendField(new Blockly.FieldTextInput("90"), "our_angle_set")
+            );
+        this.appendDummyInput()
+            .appendField("✋ to angle:");
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldTextInput("90"), "our_angle_set");
+        this.appendDummyInput()
             .appendField("°");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);

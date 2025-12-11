@@ -4,7 +4,8 @@ import * as Blockly from "blockly/core";
 Blockly.Blocks["digital_write"] = {
   init: function () {
     this.appendDummyInput()
-      .appendField("set digital pin")
+      .appendField("set digital pin");
+    this.appendDummyInput()
       .appendField(
         new Blockly.FieldDropdown([
           ["IO0", "0"], ["IO2", "2"], ["IO4", "4"], ["IO5", "5"],
@@ -14,8 +15,10 @@ Blockly.Blocks["digital_write"] = {
           ["IO27", "27"], ["IO32", "32"], ["IO33", "33"]
         ]),
         "PIN"
-      )
-      .appendField("output as")
+      );
+    this.appendDummyInput()
+      .appendField("output as");
+    this.appendDummyInput()
       .appendField(
         new Blockly.FieldDropdown([["HIGH", "1"], ["LOW", "0"]]),
         "STATE"
@@ -52,7 +55,8 @@ Blockly.Blocks["digital_read"] = {
 Blockly.Blocks["analog_write"] = {
   init: function () {
     this.appendDummyInput()
-      .appendField("set PWM pin")
+      .appendField("set PWM pin");
+    this.appendDummyInput()
       .appendField(
         new Blockly.FieldDropdown([
           ["IO2", "2"], ["IO5", "5"], ["IO12", "12"], ["IO13", "13"],
@@ -61,8 +65,10 @@ Blockly.Blocks["analog_write"] = {
           ["IO27", "27"]
         ]),
         "PIN"
-      )
-      .appendField("duty")
+      );
+    this.appendDummyInput()
+      .appendField("duty");
+    this.appendDummyInput()
       .appendField(new Blockly.FieldNumber(512, 0, 1023, 1), "PWM");
     this.setPreviousStatement(true);
     this.setNextStatement(true);
