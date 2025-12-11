@@ -19,7 +19,7 @@ class ActuatorsExtension {
             name: "Actuators",
 
             color1: "#b303a4",
-            color2: "#003C97",
+            color2: "#b303a4",
 
             blocks: [
                 {

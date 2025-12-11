@@ -19,7 +19,7 @@ class LinkExtension {
             name: "LINK",
 
             color1: "#574f9f",
-            color2: "#003C97",
+            color2: "#574f9f",
 
             blocks: [
                 {

@@ -19,7 +19,7 @@ class CommunicationExtension {
             name: "Communication",
 
             color1: "#ff6b3d",
-            color2: "#003C97",
+            color2: "#ff6b3d",
 
             blocks: [
                 {
