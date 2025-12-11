@@ -131,6 +131,205 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         case "esp32serial_whenEsp32Start":
             line = `${indent}# When ESP32 Start\n`;
             break;
+        //..............................Actuators............................................................
+
+        case "actuators_ActuatorMoveMotor": {
+            const amno =
+                getInputOrFieldValue(block, "ACTUATOR_MOTOR_NO", blocks) ||
+                getMenuValueFromBlock(block, "ACTUATOR_MOTOR_NO", blocks);
+            const amdir =
+                getInputOrFieldValue(block, "ACTUATOR_MOTOR_DIR", blocks) ||
+                getMenuValueFromBlock(block, "ACTUATOR_MOTOR_DIR", blocks);
+            const pwmVal = getInputOrFieldValue(
+                block,
+                "ACTUATOR_MOTOR_SPEED",
+                blocks,
+            );
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "actuators_ActuatorStopMotor": {
+            const amno =
+                getInputOrFieldValue(block, "ACTUATOR_MOTOR_NO", blocks) ||
+                getMenuValueFromBlock(block, "ACTUATOR_MOTOR_NO", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "actuators_ActuatorMoveServo": {
+            const spno =
+                getInputOrFieldValue(block, "SERVO_PIN_NO", blocks) ||
+                getMenuValueFromBlock(block, "SERVO_PIN_NO", blocks);
+            const sangle = getInputOrFieldValue(block, "SERVO_ANGLE", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+        //..................................................................................................
+
+        //..............................Sensors............................................................
+
+        case "sensors_DigitalSensorRead": {
+            const dstype =
+                getInputOrFieldValue(block, "D_SENSOR_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "D_SENSOR_TYPE", blocks);
+            const sdin =
+                getInputOrFieldValue(block, "SENSOR_DPIN_IN", blocks) ||
+                getMenuValueFromBlock(block, "SENSOR_DPIN_IN", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "sensors_AnalogSensorRead": {
+            const astype =
+                getInputOrFieldValue(block, "A_SENSOR_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "A_SENSOR_TYPE", blocks);
+            const sain =
+                getInputOrFieldValue(block, "SENSOR_APIN_IN", blocks) ||
+                getMenuValueFromBlock(block, "SENSOR_APIN_IN", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "sensors_TouchSensorRead": {
+            const stin =
+                getInputOrFieldValue(block, "SENSOR_TPIN_IN", blocks) ||
+                getMenuValueFromBlock(block, "SENSOR_TPIN_IN", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "sensors_DHTSensorRead": {
+            const dtype =
+                getInputOrFieldValue(block, "DATA_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "DATA_TYPE", blocks);
+            const dhtst =
+                getInputOrFieldValue(block, "DHT_SENSOR_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "DHT_SENSOR_TYPE", blocks);
+            const dhtsp =
+                getInputOrFieldValue(block, "DHT_SENSOR_PIN", blocks) ||
+                getMenuValueFromBlock(block, "DHT_SENSOR_PIN", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+        //..................................................................................................
+
+        //..............................LINK............................................................
+
+        case "link_LinkBLEname": {
+            const lbn = getInputOrFieldValue(block, "LINK_BLE_NAME", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "link_LinkBrightnessControl": {
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "link_LinkGamepadPState": {
+            const lgs =
+                getInputOrFieldValue(block, "LINK_GP_STATE", blocks) ||
+                getMenuValueFromBlock(block, "LINK_GP_STATE", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "link_LinkSendToTerminal": {
+            const ltts = getInputOrFieldValue(
+                block,
+                "LINK_TO_TERMINAL_SEND",
+                blocks,
+            );
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "link_LinkisDFTerminal": {
+            const lic = getInputOrFieldValue(block, "LINK_IDFT_CHECK", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+        case "link_LinkGetDFTerminal": {
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+        //..................................................................................................
+
+        //..............................Communication............................................................
+
+        case "communication_CommunicationSrialInit": {
+            const cspn =
+                getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
+            const brate =
+                getInputOrFieldValue(block, "BAUD_RATE", blocks) ||
+                getMenuValueFromBlock(block, "BAUD_RATE", blocks);
+            const csptx =
+                getInputOrFieldValue(block, "CS_PORT_TX", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_TX", blocks);
+            const csprx =
+                getInputOrFieldValue(block, "CS_PORT_RX", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_RX", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "communication_CommunicationSrialSend": {
+            const cssd = getInputOrFieldValue(block, "CS_SEND_DATA", blocks);
+            const cspn =
+                getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "communication_CommunicationSCDAvalability": {
+            const cspn =
+                getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "communication_CommunicationSRD": {
+            const cspn =
+                getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        case "communication_CommunicationSRCDR": {
+            const cspn =
+                getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
+            const csdtc = getInputOrFieldValue(
+                block,
+                "CS_DATA_TO_COMPARE",
+                blocks,
+            );
+
+            line = `${indent}ADC(Pin(${1})).read()\n`;
+            break;
+        }
+
+        //..................................................................................................
 
         // Fallback
         default:
