@@ -140,13 +140,13 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const amdir =
                 getInputOrFieldValue(block, "ACTUATOR_MOTOR_DIR", blocks) ||
                 getMenuValueFromBlock(block, "ACTUATOR_MOTOR_DIR", blocks);
-            const pwmVal = getInputOrFieldValue(
+            const amspeed = getInputOrFieldValue(
                 block,
                 "ACTUATOR_MOTOR_SPEED",
                 blocks,
             );
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}motor${amno}.run(${amspeed},"${amdir}")\n`;
             break;
         }
 
@@ -155,7 +155,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "ACTUATOR_MOTOR_NO", blocks) ||
                 getMenuValueFromBlock(block, "ACTUATOR_MOTOR_NO", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}motor${amno}.stop_motor()\n`;
             break;
         }
 
@@ -165,7 +165,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getMenuValueFromBlock(block, "SERVO_PIN_NO", blocks);
             const sangle = getInputOrFieldValue(block, "SERVO_ANGLE", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}servo${spno}.set_angle(${sangle})\n`;
             break;
         }
         //..................................................................................................
@@ -180,7 +180,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "SENSOR_DPIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_DPIN_IN", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}Pin(${sdin}, Pin.IN).value()\n`;
             break;
         }
 
@@ -192,7 +192,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "SENSOR_APIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_APIN_IN", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}ADC(Pin(${sain})).read()\n`;
             break;
         }
 
@@ -201,7 +201,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "SENSOR_TPIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_TPIN_IN", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}touch${stin}.read()\n`;
             break;
         }
 
@@ -216,7 +216,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "DHT_SENSOR_PIN", blocks) ||
                 getMenuValueFromBlock(block, "DHT_SENSOR_PIN", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}sensor.${dtype}()\n`;
             break;
         }
         //..................................................................................................
@@ -226,12 +226,12 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         case "link_LinkBLEname": {
             const lbn = getInputOrFieldValue(block, "LINK_BLE_NAME", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}print("BLE initialized as ${lbn}")\n`;
             break;
         }
 
         case "link_LinkBrightnessControl": {
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}brightness.update()\n`;
             break;
         }
 
@@ -240,7 +240,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "LINK_GP_STATE", blocks) ||
                 getMenuValueFromBlock(block, "LINK_GP_STATE", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}gamepad.is_pressed("${lgs}")\n`;
             break;
         }
 
@@ -251,18 +251,18 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 blocks,
             );
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}terminal.send("${ltts}")\n`;
             break;
         }
 
         case "link_LinkisDFTerminal": {
             const lic = getInputOrFieldValue(block, "LINK_IDFT_CHECK", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}terminal.get_message() == "${lic}"\n`;
             break;
         }
         case "link_LinkGetDFTerminal": {
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}terminal.get_message()\n`;
             break;
         }
         //..................................................................................................
@@ -283,7 +283,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "CS_PORT_RX", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_RX", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}uart${cspn} = UART(${cspn}, baudrate = ${brate} , tx = ${csptx} , rx = ${csprx})\n`;
             break;
         }
 
@@ -293,7 +293,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}uart${cspn}.write("${cssd}")\n`;
             break;
         }
 
@@ -302,7 +302,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}uart${cspn}.any()\n`;
             break;
         }
 
@@ -311,7 +311,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}uart${cspn}.read().decode('utf-8')\n`;
             break;
         }
 
@@ -325,7 +325,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 blocks,
             );
 
-            line = `${indent}ADC(Pin(${1})).read()\n`;
+            line = `${indent}uart${cspn}.read().decode('utf-8') == '${csdtc}'\n`;
             break;
         }
 
