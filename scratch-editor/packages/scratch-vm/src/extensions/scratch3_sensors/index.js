@@ -68,6 +68,13 @@ class SensorsExtension {
                         },
                     },
                 },
+
+                "---",
+                {
+                    opcode: "DHTSensorMesure",
+                    text: "Update DTH sensor Measurements",
+                    blockType: "command",
+                },
                 {
                     opcode: "DHTSensorRead",
                     blockType: "reporter",
@@ -513,6 +520,9 @@ class SensorsExtension {
     DHTSensorRead(args) {
         console.log("DHTSensorRead  called", args);
         return 0; // if it's a reporter block
+    }
+    DHTSensorMesure(args) {
+        console.log("DHTSensorMesure  called", args);
     }
 }
 

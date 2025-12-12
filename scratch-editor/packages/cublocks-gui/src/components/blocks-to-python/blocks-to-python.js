@@ -54,6 +54,19 @@ const getInputOrFieldValue = (block, inputName, blocks) => {
 };
 
 let esp32serial_sendtext;
+let setup_gmno;
+let setup_enpin;
+let setup_in1pin;
+let setup_in2pin;
+let setup_servopin;
+let setup_touchpin;
+let setup_ghttype;
+let setup_dhtpin;
+let setup_blename;
+let setup_uartno;
+let setup_baudi;
+let setup_tx;
+let setup_rx;
 const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     if (!block || !block.opcode) return "";
 
@@ -72,7 +85,10 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
 
         // Control
         case "control_wait":
-            const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
+            // const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
+            const wait =
+                getInputOrFieldValue(block, "DURATION", blocks) ||
+                getMenuValueFromBlock(block, "DURATION", blocks);
             line = `${indent}sleep(${wait})\n`;
             break;
 
@@ -145,6 +161,27 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 "ACTUATOR_MOTOR_SPEED",
                 blocks,
             );
+            setup_gmno = amno;
+            if (setup_gmno == 1) {
+                setup_enpin = 23;
+                setup_in1pin = 13;
+                setup_in2pin = 5;
+            }
+            if (setup_gmno == 2) {
+                setup_enpin = 25;
+                setup_in1pin = 19;
+                setup_in2pin = 4;
+            }
+            if (setup_gmno == 3) {
+                setup_enpin = 16;
+                setup_in1pin = 12;
+                setup_in2pin = 17;
+            }
+            if (setup_gmno == 4) {
+                setup_enpin = 27;
+                setup_in1pin = 2;
+                setup_in2pin = 26;
+            }
 
             line = `${indent}motor${amno}.run(${amspeed},"${amdir}")\n`;
             break;
@@ -164,7 +201,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "SERVO_PIN_NO", blocks) ||
                 getMenuValueFromBlock(block, "SERVO_PIN_NO", blocks);
             const sangle = getInputOrFieldValue(block, "SERVO_ANGLE", blocks);
-
+            setup_servopin = spno;
             line = `${indent}servo${spno}.set_angle(${sangle})\n`;
             break;
         }
@@ -200,7 +237,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const stin =
                 getInputOrFieldValue(block, "SENSOR_TPIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_TPIN_IN", blocks);
-
+            setup_touchpin = stin;
             line = `${indent}touch${stin}.read()\n`;
             break;
         }
@@ -215,8 +252,13 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const dhtsp =
                 getInputOrFieldValue(block, "DHT_SENSOR_PIN", blocks) ||
                 getMenuValueFromBlock(block, "DHT_SENSOR_PIN", blocks);
-
+            setup_ghttype = dtype;
+            setup_dhtpin = dhtsp;
             line = `${indent}sensor.${dtype}()\n`;
+            break;
+        }
+        case "sensors_DHTSensorMesure": {
+            line = `${indent}sensor.measure()\n`;
             break;
         }
         //..................................................................................................
@@ -225,8 +267,10 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
 
         case "link_LinkBLEname": {
             const lbn = getInputOrFieldValue(block, "LINK_BLE_NAME", blocks);
-
-            line = `${indent}print("BLE initialized as ${lbn}")\n`;
+            // Remove wrapping quotes if they exist
+            const newlbn = lbn.replace(/^['"]|['"]$/g, "");
+            setup_blename = lbn;
+            line = `${indent}print("BLE initialized as ${newlbn}")\n`;
             break;
         }
 
@@ -240,7 +284,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "LINK_GP_STATE", blocks) ||
                 getMenuValueFromBlock(block, "LINK_GP_STATE", blocks);
 
-            line = `${indent}gamepad.is_pressed("${lgs}")\n`;
+            line = `${indent}gamepad.is_pressed(${lgs})\n`;
             break;
         }
 
@@ -251,14 +295,14 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 blocks,
             );
 
-            line = `${indent}terminal.send("${ltts}")\n`;
+            line = `${indent}terminal.send(${ltts})\n`;
             break;
         }
 
         case "link_LinkisDFTerminal": {
             const lic = getInputOrFieldValue(block, "LINK_IDFT_CHECK", blocks);
 
-            line = `${indent}terminal.get_message() == "${lic}"\n`;
+            line = `${indent}terminal.get_message() == ${lic}\n`;
             break;
         }
         case "link_LinkGetDFTerminal": {
@@ -282,7 +326,10 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const csprx =
                 getInputOrFieldValue(block, "CS_PORT_RX", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_RX", blocks);
-
+            setup_uartno = cspn;
+            setup_baudi = brate;
+            setup_tx = csptx;
+            setup_rx = csprx;
             line = `${indent}uart${cspn} = UART(${cspn}, baudrate = ${brate} , tx = ${csptx} , rx = ${csprx})\n`;
             break;
         }
@@ -441,6 +488,8 @@ export const blocksToPython = (vm) => {
     //     preambleimport += `from machine import Pin \n`;
     //     preamblesetup += `led2 = Pin(2, Pin.OUT)\n`;
     // }
+
+    //....................................esp32..............................................................
     const esp32Used = [...usedOpcodes].some((op) =>
         [
             "esp32serial_whenEsp32Start",
@@ -455,13 +504,117 @@ export const blocksToPython = (vm) => {
         preambleimport += `from machine import Pin, PWM, ADC\n`;
     }
 
+    //..................................................................................................
+    //.................................Actuators.............................................
+    const actuatorsmotorUsed = [...usedOpcodes].some((op) =>
+        ["actuators_ActuatorMoveMotor", "actuators_ActuatorStopMotor"].includes(
+            op,
+        ),
+    );
+
+    if (actuatorsmotorUsed) {
+        preambleimport += `from motor_module import L293D\n`;
+        preamblesetup += `motor${setup_gmno} = L293D(enable_pin = ${setup_enpin}, in1_pin = ${setup_in1pin}, in2_pin = ${setup_in2pin})\n`;
+    }
+
+    const actuatorsservoUsed = [...usedOpcodes].some((op) =>
+        ["actuators_ActuatorMoveServo"].includes(op),
+    );
+
+    if (actuatorsservoUsed) {
+        preambleimport += `from motor_module import ServoMotor\n`;
+        preamblesetup += `servo${setup_servopin} = ServoMotor(${setup_servopin})\n`;
+    }
+
+    //..................................................................................................
+
+    //.................................Sensors.............................................
+    const sensorsTouchUsed = [...usedOpcodes].some((op) =>
+        ["sensors_TouchSensorRead"].includes(op),
+    );
+
+    if (sensorsTouchUsed) {
+        preambleimport += `from machine import TouchPad\n`;
+        preamblesetup += `touch${setup_touchpin} = TouchPad(Pin(${setup_touchpin}))\n`;
+    }
+
+    const sensorsdhtUsed = [...usedOpcodes].some((op) =>
+        ["sensors_DHTSensorRead"].includes(op),
+    );
+
+    if (sensorsdhtUsed) {
+        preambleimport += `import dht\n`;
+        preamblesetup += `sensor = dht.${setup_ghttype}(Pin(${setup_dhtpin}))\n`;
+    }
+
+    //..................................................................................................
+
+    //....................................LINK..............................................................
+    const linkbleenUsed = [...usedOpcodes].some((op) =>
+        ["link_LinkBLEname"].includes(op),
+    );
+
+    if (linkbleenUsed) {
+        preambleimport += `from link_module import LinkBLE\n`;
+        preamblesetup += `ble = LinkBLE("${setup_blename}")\n`;
+    }
+
+    const linkbrighUsed = [...usedOpcodes].some((op) =>
+        ["link_LinkBrightnessControl"].includes(op),
+    );
+
+    if (linkbrighUsed) {
+        preambleimport += `from brightness_module import BrightnessControl\n`;
+        preamblesetup += `brightness = BrightnessControl(ble)\n`;
+    }
+
+    const linkgpadUsed = [...usedOpcodes].some((op) =>
+        ["link_LinkGamepadPState"].includes(op),
+    );
+
+    if (linkgpadUsed) {
+        preambleimport += `from gamepadmult_module import GamepadControl\n`;
+        preamblesetup += `gamepad = GamepadControl(ble)\n`;
+    }
+    const linkterminalUsed = [...usedOpcodes].some((op) =>
+        [
+            "link_LinkSendToTerminal",
+            "link_LinkisDFTerminal",
+            "link_LinkGetDFTerminal",
+        ].includes(op),
+    );
+
+    if (linkterminalUsed) {
+        preambleimport += `from terminal_module import Terminal\n`;
+        preamblesetup += `terminal = Terminal(ble)\n`;
+    }
+    //..................................................................................................
+
+    //....................................Communication..............................................................
+    const communicationUsed = [...usedOpcodes].some((op) =>
+        [
+            "communication_CommunicationSrialInit",
+            "communication_CommunicationSrialSend",
+            "communication_CommunicationSCDAvalability",
+            "communication_CommunicationSRD",
+            "communication_CommunicationSRCDR",
+        ].includes(op),
+    );
+
+    if (communicationUsed) {
+        preambleimport += `from machine import UART\n`;
+        preamblesetup += `uart${setup_uartno} = UART(${setup_uartno},baudirate = ${setup_baudi},tx = ${setup_tx},rx = ${setup_rx})\n`;
+    }
+    //..................................................................................................
+
+    //...............................Control_Wait...................................................................
     const waitUsed = [...usedOpcodes].some((op) =>
         ["control_wait"].includes(op),
     );
     if (waitUsed) {
         preambleimport += `from time import sleep \n`;
     }
-
+    //..................................................................................................
     return (
         preambleimport +
         "\n\n" +

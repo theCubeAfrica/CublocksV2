@@ -35,7 +35,7 @@ class CommunicationExtension {
                         BAUD_RATE: {
                             type: "string",
                             menu: "BAUD_RATE",
-                            defaultValue: "2",
+                            defaultValue: "115200",
                         },
                         CS_PORT_TX: {
                             type: "string",
@@ -145,7 +145,7 @@ class CommunicationExtension {
                         {
                             text: "IO14",
 
-                            value: "4",
+                            value: "14",
                         },
                         {
                             text: "IO15",
