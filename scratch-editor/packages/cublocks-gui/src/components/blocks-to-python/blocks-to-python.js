@@ -100,22 +100,67 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `${indent}while True:\n`;
             break;
         case "control_if": {
-            const cifcondition =
-                getInputOrFieldValue(block, "CONDITION", blocks) ||
-                getMenuValueFromBlock(block, "CONDITION", blocks);
+            const conditionBlockId = block.inputs?.CONDITION?.block;
+            const condition = conditionBlockId
+                ? (
+                      getInputValue({ block: conditionBlockId }, blocks) ||
+                      "True"
+                  ).trim()
+                : "True";
 
-            const cifstatement =
-                getInputOrFieldValue(block, "SUBSTACK", blocks) ||
-                getMenuValueFromBlock(block, "SUBSTACK", blocks);
-            line = `${indent}if ${cifcondition}:\n`;
-            line += `${indent}${cifstatement}\n`;
+            line = `${indent}if ${condition}:\n`;
 
-            break;
+            // Manually process SUBSTACK with correct indentation
+            if (block.inputs?.SUBSTACK?.block) {
+                line += processBlockRecursively(
+                    block.inputs.SUBSTACK.block,
+                    blocks,
+                    new Set(),
+                    indentLevel + 1,
+                    null,
+                );
+            }
+
+            // IMPORTANT: Do NOT process CONDITION or SUBSTACK generically later
+            // So we return early — the rest will be handled by recursion on 'next'
+            return line;
         }
-        case "control_if_else": {
-            line = `${indent}if condition:\n${indent}else:\n`;
 
-            break;
+        case "control_if_else": {
+            const conditionBlockId = block.inputs?.CONDITION?.block;
+            const condition = conditionBlockId
+                ? (
+                      getInputValue({ block: conditionBlockId }, blocks) ||
+                      "True"
+                  ).trim()
+                : "True";
+
+            line = `${indent}if ${condition}:\n`;
+
+            if (block.inputs?.SUBSTACK?.block) {
+                line += processBlockRecursively(
+                    block.inputs.SUBSTACK.block,
+                    blocks,
+                    new Set(),
+                    indentLevel + 1,
+                    null,
+                );
+            }
+
+            line += `${indent}else:\n`;
+
+            if (block.inputs?.SUBSTACK2?.block) {
+                line += processBlockRecursively(
+                    block.inputs.SUBSTACK2.block,
+                    blocks,
+                    new Set(),
+                    indentLevel + 1,
+                    null,
+                );
+            }
+
+            // Return early to prevent double processing
+            return line;
         }
         // === ESP32 Serial Extension ===
         case "esp32serial_Esp32DigitalWrite": {
@@ -488,19 +533,72 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     return line;
 };
 
+// const processBlockRecursively = (
+//     blockId,
+//     blocks,
+//     processed,
+//     level = 0,
+//     usedOpcodes,
+// ) => {
+//     if (processed.has(blockId) || !blockId) return "";
+//     const block = blocks.getBlock(blockId);
+//     if (!block) return "";
+//     processed.add(blockId);
+
+//     if (block.opcode) usedOpcodes.add(block.opcode);
+
+//     let result = convertBlockToPython(block, blocks, level);
+
+//     if (block.next) {
+//         result += processBlockRecursively(
+//             block.next,
+//             blocks,
+//             processed,
+//             level,
+//             usedOpcodes,
+//         );
+//     }
+
+//     ["SUBSTACK", "SUBSTACK1", "SUBSTACK2"].forEach((name) => {
+//         if (block.inputs?.[name]?.block) {
+//             result += processBlockRecursively(
+//                 block.inputs[name].block,
+//                 blocks,
+//                 processed,
+//                 level + 1,
+//                 usedOpcodes,
+//             );
+//         }
+//     });
+
+//     if (block.inputs?.CONDITION?.block) {
+//         result += processBlockRecursively(
+//             block.inputs.CONDITION.block,
+//             blocks,
+//             processed,
+//             level,
+//             usedOpcodes,
+//         );
+//     }
+
+//     return result;
+// };
+// === UPDATED: processBlockRecursively (make usedOpcodes optional) ===
 const processBlockRecursively = (
     blockId,
     blocks,
     processed,
     level = 0,
-    usedOpcodes,
+    usedOpcodes = null
 ) => {
     if (processed.has(blockId) || !blockId) return "";
     const block = blocks.getBlock(blockId);
     if (!block) return "";
     processed.add(blockId);
 
-    if (block.opcode) usedOpcodes.add(block.opcode);
+    if (block.opcode && usedOpcodes !== null) {
+        usedOpcodes.add(block.opcode);
+    }
 
     let result = convertBlockToPython(block, blocks, level);
 
@@ -514,19 +612,24 @@ const processBlockRecursively = (
         );
     }
 
-    ["SUBSTACK", "SUBSTACK1", "SUBSTACK2"].forEach((name) => {
-        if (block.inputs?.[name]?.block) {
-            result += processBlockRecursively(
-                block.inputs[name].block,
-                blocks,
-                processed,
-                level + 1,
-                usedOpcodes,
-            );
-        }
-    });
+    // Only process SUBSTACK generically if NOT control_if or control_if_else
+    const isIfBlock = block.opcode === "control_if" || block.opcode === "control_if_else";
+    if (!isIfBlock) {
+        ["SUBSTACK", "SUBSTACK1", "SUBSTACK2"].forEach((name) => {
+            if (block.inputs?.[name]?.block) {
+                result += processBlockRecursively(
+                    block.inputs[name].block,
+                    blocks,
+                    processed,
+                    level + 1,
+                    usedOpcodes,
+                );
+            }
+        });
+    }
 
-    if (block.inputs?.CONDITION?.block) {
+    // Only process CONDITION generically if NOT an if block
+    if (!isIfBlock && block.inputs?.CONDITION?.block) {
         result += processBlockRecursively(
             block.inputs.CONDITION.block,
             blocks,
@@ -538,7 +641,6 @@ const processBlockRecursively = (
 
     return result;
 };
-
 export const blocksToPython = (vm) => {
     if (!vm?.runtime) return "# No project loaded\n";
 
