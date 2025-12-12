@@ -41,7 +41,7 @@ const getInputValue = (input, blocks) => {
         case "data_variable":
             return block.fields?.VARIABLE?.value || "my_var";
 
-        // === Custom ESP32 Sensor Reads (Reporters) ===
+        // === Custom ESP32 pin Reads (Reporters) ===
         case "esp32serial_Esp32DigitalRead": {
             const dIn =
                 getMenuValueFromBlock(block, "ESP_DPIN_IN", blocks) || "4";
@@ -53,6 +53,96 @@ const getInputValue = (input, blocks) => {
             return `ADC(Pin(${aIn})).read()`;
         }
 
+        // === Custom  Sensor Reads (Reporters) ===
+        case "sensors_DigitalSensorRead": {
+            const dstype =
+                getInputOrFieldValue(block, "D_SENSOR_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "D_SENSOR_TYPE", blocks);
+            const sdin =
+                getInputOrFieldValue(block, "SENSOR_DPIN_IN", blocks) ||
+                getMenuValueFromBlock(block, "SENSOR_DPIN_IN", blocks);
+
+            return `Pin(${sdin}, Pin.IN).value()`;
+        }
+        case "sensors_AnalogSensorRead": {
+            const astype =
+                getInputOrFieldValue(block, "A_SENSOR_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "A_SENSOR_TYPE", blocks);
+            const sain =
+                getInputOrFieldValue(block, "SENSOR_APIN_IN", blocks) ||
+                getMenuValueFromBlock(block, "SENSOR_APIN_IN", blocks);
+
+            return `ADC(Pin(${sain})).read()`;
+        }
+
+        case "sensors_TouchSensorRead": {
+            const stin =
+                getInputOrFieldValue(block, "SENSOR_TPIN_IN", blocks) ||
+                getMenuValueFromBlock(block, "SENSOR_TPIN_IN", blocks);
+            setup_touchpin = stin;
+            return `touch${stin}.read()`;
+        }
+        case "sensors_DHTSensorRead": {
+            const dtype =
+                getInputOrFieldValue(block, "DATA_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "DATA_TYPE", blocks);
+            const dhtst =
+                getInputOrFieldValue(block, "DHT_SENSOR_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "DHT_SENSOR_TYPE", blocks);
+            const dhtsp =
+                getInputOrFieldValue(block, "DHT_SENSOR_PIN", blocks) ||
+                getMenuValueFromBlock(block, "DHT_SENSOR_PIN", blocks);
+            setup_ghttype = dtype;
+            setup_dhtpin = dhtsp;
+            return `sensor.${dtype}()`;
+        }
+
+        // === Custom  link Reads (Reporters) ===
+        case "link_LinkGamepadPState": {
+            const lgs =
+                getInputOrFieldValue(block, "LINK_GP_STATE", blocks) ||
+                getMenuValueFromBlock(block, "LINK_GP_STATE", blocks);
+
+            return `gamepad.is_pressed(${lgs})`;
+        }
+        case "link_LinkisDFTerminal": {
+            const lic = getInputOrFieldValue(block, "LINK_IDFT_CHECK", blocks);
+
+            return `terminal.get_message() == ${lic}`;
+        }
+        case "link_LinkGetDFTerminal": {
+            return `terminal.get_message()`;
+        }
+        // === Custom  communication Reads (Reporters) ===
+        case "communication_CommunicationSCDAvalability": {
+            const cspn =
+                getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
+
+            return `uart${cspn}.any()`;
+        }
+
+        case "communication_CommunicationSRD": {
+            const cspn =
+                getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
+
+            return `uart${cspn}.read().decode('utf-8')`;
+        }
+
+        case "communication_CommunicationSRCDR": {
+            const cspn =
+                getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
+                getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
+            const csdtc = getInputOrFieldValue(
+                block,
+                "CS_DATA_TO_COMPARE",
+                blocks,
+            );
+            const newcsdtc = csdtc.replace(/^['"]|['"]$/g, "");
+
+            return `uart${cspn}.read().decode('utf-8') == '${newcsdtc}'`;
+        }
         // === Operators (already handled recursively) ===
         default:
             if (block.opcode.startsWith("operator_")) {
@@ -262,13 +352,13 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
 
         case "esp32serial_Esp32DigitalRead": {
             const dIn = getMenuValueFromBlock(block, "ESP_DPIN_IN", blocks);
-            line = `${indent}Pin(${dIn}, Pin.IN).value()\n`;
+            line = `Pin(${dIn}, Pin.IN).value()\n`;
             break;
         }
 
         case "esp32serial_Esp32AnalogRead": {
             const aIn = getMenuValueFromBlock(block, "ESP_APIN_IN", blocks);
-            line = `${indent}ADC(Pin(${aIn})).read()\n`;
+            line = `ADC(Pin(${aIn})).read()\n`;
             break;
         }
 
@@ -367,6 +457,23 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `${indent}not(${finalleftValuelt})`;
             break;
         }
+        case "operator_join": {
+            const firststring =
+                getInputOrFieldValue(block, "STRING1", blocks) ||
+                getMenuValueFromBlock(block, "STRING1", blocks) ||
+                "0";
+
+            const secondstring =
+                getInputOrFieldValue(block, "STRING2", blocks) ||
+                getMenuValueFromBlock(block, "STRING2", blocks) ||
+                "0";
+
+            const finalfirststring = firststring.replace(/^['"]|['"]$/g, "");
+            const finalsecondstring = secondstring.replace(/^['"]|['"]$/g, "");
+
+            line = `${indent}${firststring} + ${secondstring}`;
+            break;
+        }
         //.......................................................................................
         //..............................Actuators............................................................
 
@@ -438,7 +545,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "SENSOR_DPIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_DPIN_IN", blocks);
 
-            line = `${indent}Pin(${sdin}, Pin.IN).value()\n`;
+            line = `Pin(${sdin}, Pin.IN).value()`;
             break;
         }
 
@@ -450,7 +557,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "SENSOR_APIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_APIN_IN", blocks);
 
-            line = `${indent}ADC(Pin(${sain})).read()\n`;
+            line = `ADC(Pin(${sain})).read()`;
             break;
         }
 
@@ -459,10 +566,13 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "SENSOR_TPIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_TPIN_IN", blocks);
             setup_touchpin = stin;
-            line = `${indent}touch${stin}.read()\n`;
+            line = `touch${stin}.read()`;
             break;
         }
-
+        case "sensors_DHTSensorMesure": {
+            line = `${indent}sensor.measure()\n`;
+            break;
+        }
         case "sensors_DHTSensorRead": {
             const dtype =
                 getInputOrFieldValue(block, "DATA_TYPE", blocks) ||
@@ -475,13 +585,10 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getMenuValueFromBlock(block, "DHT_SENSOR_PIN", blocks);
             setup_ghttype = dtype;
             setup_dhtpin = dhtsp;
-            line = `${indent}sensor.${dtype}()\n`;
+            line = `sensor.${dtype}()`;
             break;
         }
-        case "sensors_DHTSensorMesure": {
-            line = `${indent}sensor.measure()\n`;
-            break;
-        }
+
         //..................................................................................................
 
         //..............................LINK............................................................
@@ -505,7 +612,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "LINK_GP_STATE", blocks) ||
                 getMenuValueFromBlock(block, "LINK_GP_STATE", blocks);
 
-            line = `${indent}gamepad.is_pressed(${lgs})\n`;
+            line = `gamepad.is_pressed(${lgs})`;
             break;
         }
 
@@ -523,11 +630,11 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         case "link_LinkisDFTerminal": {
             const lic = getInputOrFieldValue(block, "LINK_IDFT_CHECK", blocks);
 
-            line = `${indent}terminal.get_message() == ${lic}\n`;
+            line = `terminal.get_message() == ${lic}`;
             break;
         }
         case "link_LinkGetDFTerminal": {
-            line = `${indent}terminal.get_message()\n`;
+            line = `terminal.get_message()`;
             break;
         }
         //..................................................................................................
@@ -570,7 +677,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
 
-            line = `${indent}uart${cspn}.any()\n`;
+            line = `uart${cspn}.any()`;
             break;
         }
 
@@ -579,7 +686,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
 
-            line = `${indent}uart${cspn}.read().decode('utf-8')\n`;
+            line = `uart${cspn}.read().decode('utf-8')`;
             break;
         }
 
@@ -592,8 +699,17 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 "CS_DATA_TO_COMPARE",
                 blocks,
             );
+            const newcsdtc = csdtc.replace(/^['"]|['"]$/g, "");
+            line = `uart${cspn}.read().decode('utf-8') == '${newcsdtc}'`;
+            break;
+        }
 
-            line = `${indent}uart${cspn}.read().decode('utf-8') == '${csdtc}'\n`;
+        case "communication_CommunicationTerminalPrint": {
+            const cspd =
+                getInputOrFieldValue(block, "CS_PRINT_DATA", blocks) ||
+                getMenuValueFromBlock(block, "CS_PRINT_DATA", blocks);
+
+            line = `${indent}print(${cspd})\n`;
             break;
         }
 

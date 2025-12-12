@@ -107,6 +107,18 @@ class CommunicationExtension {
                         },
                     },
                 },
+                "---",
+                {
+                    opcode: "CommunicationTerminalPrint",
+                    text: "Print [CS_PRINT_DATA] on Terminal",
+                    blockType: "command",
+                    arguments: {
+                        CS_PRINT_DATA: {
+                            type: "string",
+                            defaultValue: "Hello",
+                        },
+                    },
+                },
             ],
             menus: {
                 CS_PORT_TX: {
