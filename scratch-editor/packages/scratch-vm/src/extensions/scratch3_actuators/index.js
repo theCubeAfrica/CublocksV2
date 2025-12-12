@@ -24,7 +24,7 @@ class ActuatorsExtension {
             blocks: [
                 {
                     opcode: "ActuatorMoveMotor",
-                    text: "Move Motor [ACTUATOR_MOTOR_NO] in direction [ACTUATOR_MOTOR_DIR] with speed [ACTUATOR_MOTOR_SPEED]%",
+                    text: "⚙ Move Motor [ACTUATOR_MOTOR_NO] in direction [ACTUATOR_MOTOR_DIR] with speed🚀[ACTUATOR_MOTOR_SPEED]%",
                     blockType: "command",
                     arguments: {
                         ACTUATOR_MOTOR_NO: {
@@ -45,7 +45,7 @@ class ActuatorsExtension {
                 },
                 {
                     opcode: "ActuatorStopMotor",
-                    text: "Stop MOTOR [ACTUATOR_MOTOR_NO]",
+                    text: "🛑 Stop MOTOR [ACTUATOR_MOTOR_NO]",
                     blockType: "command",
                     arguments: {
                         ACTUATOR_MOTOR_NO: {
@@ -58,7 +58,7 @@ class ActuatorsExtension {
 
                 {
                     opcode: "ActuatorMoveServo",
-                    text: "Set Servo on [SERVO_PIN_NO] to angle [SERVO_ANGLE]°",
+                    text: "🦾Set Servo on [SERVO_PIN_NO] to angle [SERVO_ANGLE]°",
                     blockType: "command",
                     arguments: {
                         SERVO_PIN_NO: {

@@ -24,7 +24,7 @@ class LinkExtension {
             blocks: [
                 {
                     opcode: "LinkBLEname",
-                    text: "Set Bluetooth name to [LINK_BLE_NAME]",
+                    text: "📱Set Bluetooth name to [LINK_BLE_NAME]",
                     blockType: "command",
                     arguments: {
                         LINK_BLE_NAME: {
@@ -35,7 +35,7 @@ class LinkExtension {
                 },
                 {
                     opcode: "LinkBrightnessControl",
-                    text: "Magic Light Control",
+                    text: "💡 Magic Light Control",
                     blockType: "command",
                 },
                 "---",
@@ -85,42 +85,42 @@ class LinkExtension {
                     acceptReporters: true,
                     items: [
                         {
-                            text: "UP Button",
+                            text: "⬆️UP Button",
 
                             value: "U",
                         },
                         {
-                            text: "Left Button",
+                            text: "⬅️Left Button",
 
                             value: "L",
                         },
                         {
-                            text: "Right Button",
+                            text: "➡️Right Button",
 
                             value: "R",
                         },
                         {
-                            text: "Down Button",
+                            text: "⬇️Down Button",
 
                             value: "D",
                         },
                         {
-                            text: "Triangle Button",
+                            text: "🔺Triangle Button",
 
                             value: "T",
                         },
                         {
-                            text: "Circle Button",
+                            text: "⭕Circle Button",
 
                             value: "C",
                         },
                         {
-                            text: "Cross",
+                            text: "❌Cross",
 
                             value: "X",
                         },
                         {
-                            text: "Square",
+                            text: "🟦Square",
 
                             value: "S",
                         },
