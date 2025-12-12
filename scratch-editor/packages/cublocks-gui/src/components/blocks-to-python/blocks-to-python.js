@@ -92,13 +92,49 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `${indent}sleep(${wait})\n`;
             break;
 
-        case "control_repeat":
-            const times = getInputValue(block.inputs?.TIMES, blocks) || 10;
+        case "control_repeat": {
+            // Get the number of times (from the TIMES input)
+            const timesBlockId = block.inputs?.TIMES?.block;
+            const times = timesBlockId
+                ? (
+                      getInputValue({ block: timesBlockId }, blocks) || "10"
+                  ).trim()
+                : "10";
+
             line = `${indent}for _ in range(${times}):\n`;
-            break;
+
+            // Process the body (SUBSTACK) with proper indentation
+            if (block.inputs?.SUBSTACK?.block) {
+                line += processBlockRecursively(
+                    block.inputs.SUBSTACK.block,
+                    blocks,
+                    new Set(),
+                    indentLevel + 1,
+                    null, // safe, no opcode collection needed here
+                );
+            }
+
+            // Prevent generic SUBSTACK processing from adding duplicate code
+            return line;
+        }
         case "control_forever":
             line = `${indent}while True:\n`;
             break;
+        // case "control_forever":
+        //     line = `${indent}while True:\n`;
+
+        //     if (block.inputs?.SUBSTACK?.block) {
+        //         line += processBlockRecursively(
+        //             block.inputs.SUBSTACK.block,
+        //             blocks,
+        //             new Set(),
+        //             indentLevel + 1,
+        //             null,
+        //         );
+        //     }
+        //     return line; // Add this return!
+        //     break;
+
         case "control_if": {
             const conditionBlockId = block.inputs?.CONDITION?.block;
             const condition = conditionBlockId
@@ -589,7 +625,7 @@ const processBlockRecursively = (
     blocks,
     processed,
     level = 0,
-    usedOpcodes = null
+    usedOpcodes = null,
 ) => {
     if (processed.has(blockId) || !blockId) return "";
     const block = blocks.getBlock(blockId);
@@ -613,7 +649,10 @@ const processBlockRecursively = (
     }
 
     // Only process SUBSTACK generically if NOT control_if or control_if_else
-    const isIfBlock = block.opcode === "control_if" || block.opcode === "control_if_else";
+    const isIfBlock =
+        block.opcode === "control_if" ||
+        block.opcode === "control_if_else" ||
+        block.opcode === "control_repeat";
     if (!isIfBlock) {
         ["SUBSTACK", "SUBSTACK1", "SUBSTACK2"].forEach((name) => {
             if (block.inputs?.[name]?.block) {
