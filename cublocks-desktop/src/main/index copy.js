@@ -563,29 +563,29 @@ const createMainWindow = () => {
     });
     const wc = window.webContents;
     // 🔹 Web Serial API permission handling
-    wc.session.setPermissionRequestHandler(
-        (webContents, permission, callback, details) => {
-            if (permission === "serial") {
-                console.log(
-                    "Web Serial permission requested from:",
-                    details.requestingUrl
-                );
-                // Allow the pop-up to appear
-                callback(true);
-            } else {
-                // fallback to existing permission handler
-                callback(false);
-            }
-        }
-    );
-    // 🔹 Log serial ports added/removed
-    wc.session.on("serial-port-added", (_event, port) => {
-        console.log("Serial port added:", port);
-    });
+    // wc.session.setPermissionRequestHandler(
+    //     (webContents, permission, callback, details) => {
+    //         if (permission === "serial") {
+    //             console.log(
+    //                 "Web Serial permission requested from:",
+    //                 details.requestingUrl
+    //             );
+    //             // Allow the pop-up to appear
+    //             callback(true);
+    //         } else {
+    //             // fallback to existing permission handler
+    //             callback(false);
+    //         }
+    //     }
+    // );
+    // // 🔹 Log serial ports added/removed
+    // wc.session.on("serial-port-added", (_event, port) => {
+    //     console.log("Serial port added:", port);
+    // });
 
-    wc.session.on("serial-port-removed", (_event, port) => {
-        console.log("Serial port removed:", port);
-    });
+    // wc.session.on("serial-port-removed", (_event, port) => {
+    //     console.log("Serial port removed:", port);
+    // });
 
     wc.session.on("will-download", (event, item) => {
         const isProject = getIsProjectSave(item);
