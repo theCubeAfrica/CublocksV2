@@ -3,6 +3,7 @@ const fsExtra = require("fs-extra");
 
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
+const TerserPlugin = require("terser-webpack-plugin"); // ← Added
 
 const makeConfig = require("./webpack.makeConfig.js");
 
@@ -72,6 +73,19 @@ module.exports = makeConfig(
             },
         },
         // END OF FIX
+
+        // END OF FIX
+
+        // ← NEW: Override minimizer to disable parallel Terser workers
+        optimization: {
+            minimizer: [
+                new TerserPlugin({
+                    parallel: false, // Disables multi-worker minification → much lower memory usage
+                    // parallel: 2,   // Uncomment and adjust if you want limited parallelism instead
+                }),
+            ],
+        },
+        // ← END NEW
     },
     {
         name: "renderer",
