@@ -2,6 +2,29 @@
 // Full smart Scratch → Python code generator
 // Only imports modules when blocks are actually used!
 
+// const getInputValue = (input, blocks) => {
+//     if (!input || !input.block) return null;
+//     const block = blocks.getBlock(input.block);
+//     if (!block) return null;
+
+//     switch (block.opcode) {
+//         case "math_number":
+//             return block.fields?.NUM?.value || "0";
+//         case "text":
+//             return `"${block.fields?.TEXT?.value || ""}"`;
+//         case "argument_reporter_string_number":
+//         case "argument_reporter_boolean":
+//             return block.fields?.VALUE?.value || "0";
+//         case "data_variable":
+//             return block.fields?.VARIABLE?.value || "my_var";
+//         default:
+//             if (block.opcode.startsWith("operator_")) {
+//                 return convertBlockToPython(block, blocks, 0).trim();
+//             }
+//             return null;
+//     }
+// };
+
 const getInputValue = (input, blocks) => {
     if (!input || !input.block) return null;
     const block = blocks.getBlock(input.block);
@@ -17,6 +40,20 @@ const getInputValue = (input, blocks) => {
             return block.fields?.VALUE?.value || "0";
         case "data_variable":
             return block.fields?.VARIABLE?.value || "my_var";
+
+        // === Custom ESP32 Sensor Reads (Reporters) ===
+        case "esp32serial_Esp32DigitalRead": {
+            const dIn =
+                getMenuValueFromBlock(block, "ESP_DPIN_IN", blocks) || "4";
+            return `Pin(${dIn}, Pin.IN).value()`;
+        }
+        case "esp32serial_Esp32AnalogRead": {
+            const aIn =
+                getMenuValueFromBlock(block, "ESP_APIN_IN", blocks) || "39";
+            return `ADC(Pin(${aIn})).read()`;
+        }
+
+        // === Operators (already handled recursively) ===
         default:
             if (block.opcode.startsWith("operator_")) {
                 return convertBlockToPython(block, blocks, 0).trim();
