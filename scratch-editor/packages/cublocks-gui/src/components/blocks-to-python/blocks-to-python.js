@@ -99,22 +99,57 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         case "control_forever":
             line = `${indent}while True:\n`;
             break;
-        case "control_if":
-            line = `${indent}if condition:\n`;
-            break;
-        case "control_if_else":
-            line = `${indent}if condition:\n${indent}else:\n`;
-            break;
+        case "control_if": {
+            // break; // line = `${indent}if condition:\n`;
+            const conditionInput = block.inputs?.CONDITION?.block;
+            const condition = conditionInput
+                ? getInputValue({ block: conditionInput }, blocks) || "True"
+                : "True";
 
-        // === ESP32 Serial Extension ===
-        case "esp32serial_Esp32DigitalWrite": {
-            const dPin = getMenuValueFromBlock(block, "ESP_DPIN_OUT", blocks);
-            const dState = getMenuValueFromBlock(
-                block,
-                "ESP_DPIN_OUT_STATE",
-                blocks,
-            );
-            line = `${indent}Pin(${dPin}, Pin.OUT).value(${dState})\n`;
+            line = `${indent}if ${condition}:\n`;
+
+            // Process the body (SUBSTACK) with increased indentation
+            if (block.inputs?.SUBSTACK?.block) {
+                line += processBlockRecursively(
+                    block.inputs.SUBSTACK.block,
+                    blocks,
+                    new Set(), // new processed set for this substack
+                    indentLevel + 1,
+                    // Do NOT pass usedOpcodes here — it's collected globally anyway
+                );
+            }
+            break;
+        }
+        case "control_if_else": {
+            // break; // line = `${indent}if condition:\n${indent}else:\n`;
+            const conditionInput = block.inputs?.CONDITION?.block;
+            const condition = conditionInput
+                ? getInputValue({ block: conditionInput }, blocks) || "True"
+                : "True";
+
+            line = `${indent}if ${condition}:\n`;
+
+            // True branch
+            if (block.inputs?.SUBSTACK?.block) {
+                line += processBlockRecursively(
+                    block.inputs.SUBSTACK.block,
+                    blocks,
+                    new Set(),
+                    indentLevel + 1,
+                );
+            }
+
+            // Else branch
+            line += `${indent}else:\n`;
+
+            if (block.inputs?.SUBSTACK2?.block) {
+                line += processBlockRecursively(
+                    block.inputs.SUBSTACK2.block,
+                    blocks,
+                    new Set(),
+                    indentLevel + 1,
+                );
+            }
             break;
         }
 
@@ -147,6 +182,94 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         case "esp32serial_whenEsp32Start":
             line = `${indent}# When ESP32 Start\n`;
             break;
+        //...........................operator.....................................................
+        case "operator_lt": {
+            const leftValuelt =
+                getInputOrFieldValue(block, "OPERAND1", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND1", blocks);
+
+            const rightValuelt =
+                getInputOrFieldValue(block, "OPERAND2", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND2", blocks);
+
+            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
+            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+
+            line = `${indent}${finalleftValuelt} < ${finalrightValuelt}`;
+            break;
+        }
+        case "operator_gt": {
+            const leftValuelt =
+                getInputOrFieldValue(block, "OPERAND1", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND1", blocks);
+
+            const rightValuelt =
+                getInputOrFieldValue(block, "OPERAND2", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND2", blocks);
+
+            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
+            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+
+            line = `${indent}${finalleftValuelt} > ${finalrightValuelt}`;
+            break;
+        }
+        case "operator_equals": {
+            const leftValuelt =
+                getInputOrFieldValue(block, "OPERAND1", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND1", blocks);
+
+            const rightValuelt =
+                getInputOrFieldValue(block, "OPERAND2", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND2", blocks);
+
+            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
+            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+
+            line = `${indent}${finalleftValuelt} == ${finalrightValuelt}`;
+            break;
+        }
+        case "operator_and": {
+            const leftValuelt =
+                getInputOrFieldValue(block, "OPERAND1", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND1", blocks)|| "1";
+
+            const rightValuelt =
+                getInputOrFieldValue(block, "OPERAND2", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND2", blocks)|| "1";
+
+            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
+            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+
+            line = `${indent}${finalleftValuelt} and ${finalrightValuelt}`;
+            break;
+        }
+
+        case "operator_or": {
+            const leftValuelt =
+                getInputOrFieldValue(block, "OPERAND1", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND1", blocks) || "0";
+
+            const rightValuelt =
+                getInputOrFieldValue(block, "OPERAND2", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND2", blocks)|| "0";
+
+            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
+            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+
+            line = `${indent}${finalleftValuelt} or ${finalrightValuelt}`;
+            break;
+        }
+        case "operator_not": {
+            const leftValuelt =
+                getInputOrFieldValue(block, "OPERAND", blocks) ||
+                getMenuValueFromBlock(block, "OPERAND", blocks)|| "0";
+
+            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
+
+            line = `${indent}not(${finalleftValuelt})`;
+            break;
+        }
+        //.......................................................................................
         //..............................Actuators............................................................
 
         case "actuators_ActuatorMoveMotor": {
