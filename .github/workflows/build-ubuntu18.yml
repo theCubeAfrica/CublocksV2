@@ -1,0 +1,93 @@
+name: Build on Ubuntu 18.04
+
+on:
+  push:
+    branches:
+      - main
+      - physicalComputing-Feature
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  build-linux:
+    name: Build Cublocks AppImage (Ubuntu 18.04)
+    runs-on: ubuntu-20.04  # GitHub Actions doesn't support 18.04 anymore, using Docker instead
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0  # Full history for proper versioning
+      
+      - name: Build in Ubuntu 18.04 Docker container
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            ubuntu:18.04 \
+            bash -c '
+              set -e
+              echo "=== Setting up Ubuntu 18.04 environment ==="
+              
+              # Update package lists
+              apt-get update
+              
+              # Install basic dependencies
+              apt-get install -y curl git build-essential python3 pkg-config libx11-dev libxkbfile-dev libsecret-1-dev
+              
+              # Install Node.js 18.x (compatible with Ubuntu 18.04)
+              curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
+              apt-get install -y nodejs
+              
+              # Verify installation
+              echo "Node version: $(node --version)"
+              echo "NPM version: $(npm --version)"
+              echo "GLIBC version: $(ldd --version | head -1)"
+              
+              echo ""
+              echo "=== Building scratch-editor monorepo ==="
+              cd /workspace/scratch-editor
+              npm install
+              npm run build
+              
+              echo ""
+              echo "=== Building cublocks application ==="
+              cd /workspace/cublocks
+              npm install
+              
+              # Rebuild native modules for Linux
+              npm run rebuild
+              
+              # Build the AppImage
+              npm run dist
+              
+              echo ""
+              echo "=== Build completed successfully ==="
+              ls -lh /workspace/cublocks/dist/*.AppImage || echo "No AppImage found"
+            '
+      
+      - name: List build artifacts
+        run: |
+          echo "Build artifacts in cublocks/dist:"
+          ls -lh cublocks/dist/ || echo "No dist directory"
+      
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v3
+        with:
+          name: Cublocks-Ubuntu18-AppImage
+          path: |
+            cublocks/dist/*.AppImage
+            cublocks/dist/*.deb
+          if-no-files-found: warn
+      
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: build-logs
+          path: |
+            cublocks/npm-debug.log
+            cublocks/dist/builder-debug.yml
+          if-no-files-found: ignore
