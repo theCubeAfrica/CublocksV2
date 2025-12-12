@@ -936,7 +936,7 @@ export const blocksToPython = (vm) => {
     }
 
     const sensorsdhtUsed = [...usedOpcodes].some((op) =>
-        ["sensors_DHTSensorRead"].includes(op),
+        ["sensors_DHTSensorRead", "sensors_DHTSensorMesure"].includes(op),
     );
 
     if (sensorsdhtUsed) {
