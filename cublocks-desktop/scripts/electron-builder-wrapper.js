@@ -211,9 +211,17 @@ const calculateTargets = function (wrapperConfig) {
             targets.push(availableTargets.macDirectDownload);
             break;
 
+        // case "linux":
+        //     targets.push(availableTargets.linuxAppImage);
+
+        //     break;
         case "linux":
             targets.push(availableTargets.linuxAppImage);
-            break;
+            targets.push({
+                name: "deb",
+                 platform: "linux",
+                     });
+        break;
 
         default:
             throw new Error(`Unsupported platform: ${process.platform}`);

@@ -240,3 +240,7 @@ else
 echo "Compilation FAILED (empty output file)."
 exit 1
 fi
+
+
+# in SWL cublocks-desktop build command to use small RAM
+- NODE_OPTIONS="--max-old-space-size=8192" npm run build

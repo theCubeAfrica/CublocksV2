@@ -2,7 +2,7 @@
     "name": "cublocks-desktop",
     "productName": "Cublocks",
     "description": "IDE for both Games & Animations Development as well as physical computing from 3+Age",
-    "author": "The CUBE Africa",
+    "author": "The CUBE Africa <contact@cublocks.thecubeafrica.com>",
     "version": "0.0.1",
     "license": "AGPL-3.0-only",
     "main": "./dist/main/main.js",
@@ -15,7 +15,7 @@
         "compile": "npm run compile:renderer && npm run compile:main",
         "fetch": "rimraf ./static/fetched/ && mkdirp ./static/fetched/ && node ./scripts/fetchMediaLibraryAssets.js",
         "postinstall": "electron-rebuild -f -v",
-        "build": "npm run build:dev",
+        "build": "NODE_OPTIONS=--max-old-space-size=2048 npm run build:dev",
         "build:dev": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dev",
         "build:dir": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dir",
         "build:dist": "cross-env NODE_ENV=production npm run compile && npm run doBuild -- --mode=dist",
@@ -31,7 +31,6 @@
     },
     "dependencies": {
         "ace-builds": "^1.43.4",
-        "blockly": "file:../blockly/dist",
         "electron-updater": "^6.6.2",
         "react-ace": "^14.0.1",
         "source-map-support": "0.5.19"
