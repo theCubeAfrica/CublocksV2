@@ -24,6 +24,10 @@
 //             return null;
 //     }
 // };
+let reporterTouch;
+let reportergps;
+let reporterCsda;
+let reporterLTerminal;
 
 const getInputValue = (input, blocks) => {
     if (!input || !input.block) return null;
@@ -76,6 +80,7 @@ const getInputValue = (input, blocks) => {
         }
 
         case "sensors_TouchSensorRead": {
+            reporterTouch = 1;
             const stin =
                 getInputOrFieldValue(block, "SENSOR_TPIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_TPIN_IN", blocks);
@@ -99,22 +104,26 @@ const getInputValue = (input, blocks) => {
 
         // === Custom  link Reads (Reporters) ===
         case "link_LinkGamepadPState": {
+            reportergps = 1;
             const lgs =
                 getInputOrFieldValue(block, "LINK_GP_STATE", blocks) ||
                 getMenuValueFromBlock(block, "LINK_GP_STATE", blocks);
 
-            return `gamepad.is_pressed(${lgs})`;
+            return `gamepad.is_pressed("${lgs}")`;
         }
         case "link_LinkisDFTerminal": {
+            reporterLTerminal = 1;
             const lic = getInputOrFieldValue(block, "LINK_IDFT_CHECK", blocks);
 
             return `terminal.get_message() == ${lic}`;
         }
         case "link_LinkGetDFTerminal": {
+            reporterLTerminal = 1;
             return `terminal.get_message()`;
         }
         // === Custom  communication Reads (Reporters) ===
         case "communication_CommunicationSCDAvalability": {
+            reporterCsda = 1;
             const cspn =
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
@@ -123,6 +132,7 @@ const getInputValue = (input, blocks) => {
         }
 
         case "communication_CommunicationSRD": {
+            reporterCsda = 1;
             const cspn =
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
@@ -131,6 +141,7 @@ const getInputValue = (input, blocks) => {
         }
 
         case "communication_CommunicationSRCDR": {
+            reporterCsda = 1;
             const cspn =
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
@@ -612,7 +623,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "LINK_GP_STATE", blocks) ||
                 getMenuValueFromBlock(block, "LINK_GP_STATE", blocks);
 
-            line = `gamepad.is_pressed(${lgs})`;
+            line = `gamepad.is_pressed("${lgs}")`;
             break;
         }
 
@@ -930,7 +941,7 @@ export const blocksToPython = (vm) => {
         ["sensors_TouchSensorRead"].includes(op),
     );
 
-    if (sensorsTouchUsed) {
+    if (sensorsTouchUsed || reporterTouch) {
         preambleimport += `from machine import TouchPad\n`;
         preamblesetup += `touch${setup_touchpin} = TouchPad(Pin(${setup_touchpin}))\n`;
     }
@@ -953,7 +964,7 @@ export const blocksToPython = (vm) => {
 
     if (linkbleenUsed) {
         preambleimport += `from link_module import LinkBLE\n`;
-        preamblesetup += `ble = LinkBLE("${setup_blename}")\n`;
+        preamblesetup += `ble = LinkBLE(${setup_blename})\n`;
     }
 
     const linkbrighUsed = [...usedOpcodes].some((op) =>
@@ -969,7 +980,7 @@ export const blocksToPython = (vm) => {
         ["link_LinkGamepadPState"].includes(op),
     );
 
-    if (linkgpadUsed) {
+    if (linkgpadUsed || reportergps) {
         preambleimport += `from gamepadmult_module import GamepadControl\n`;
         preamblesetup += `gamepad = GamepadControl(ble)\n`;
     }
@@ -981,7 +992,7 @@ export const blocksToPython = (vm) => {
         ].includes(op),
     );
 
-    if (linkterminalUsed) {
+    if (linkterminalUsed || reporterLTerminal) {
         preambleimport += `from terminal_module import Terminal\n`;
         preamblesetup += `terminal = Terminal(ble)\n`;
     }
@@ -998,7 +1009,7 @@ export const blocksToPython = (vm) => {
         ].includes(op),
     );
 
-    if (communicationUsed) {
+    if (communicationUsed || reporterCsda) {
         preambleimport += `from machine import UART\n`;
         preamblesetup += `uart${setup_uartno} = UART(${setup_uartno},baudirate = ${setup_baudi},tx = ${setup_tx},rx = ${setup_rx})\n`;
     }
