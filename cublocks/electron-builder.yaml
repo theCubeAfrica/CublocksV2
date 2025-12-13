@@ -40,6 +40,8 @@ extraResources:
           - "**/*"
     - from: drivers/CH341SER/
       to: CH341SER/
+    - from: build_resources/99-cublocks-serial.rules
+      to: build_resources/99-cublocks-serial.rules
 
 # -------------------------------------------------
 # macOS
@@ -122,4 +124,18 @@ linux:
 
 # Debian package specific settings
 deb:
-  afterInstall: scripts/postinstall.sh
+  depends:
+    - libnss3-dev
+    - libatk-bridge2.0-dev
+    - libdrm2
+    - libxcomposite1
+    - libxdamage1
+    - libxrandr2
+    - libgbm1
+    - libxss1
+    - libasound2
+  afterInstall: build_resources/postinst.sh
+  afterRemove: build_resources/postrm.sh
+  fpm:
+    - "--deb-field=Priority: optional"
+    - "--deb-field=Section: education"
