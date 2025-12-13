@@ -1,7 +1,6 @@
 const path = require('path');
-
+const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-
 const ScratchWebpackConfigBuilder = require('scratch-webpack-configuration');
 
 const baseConfig = new ScratchWebpackConfigBuilder({
@@ -10,13 +9,37 @@ const baseConfig = new ScratchWebpackConfigBuilder({
     .enableDevServer(process.env.PORT || 8361)
     .merge({
         resolve: {
+            alias: {
+                // Force browser-safe DOMPurify, prevents jsdom → canvas
+                'isomorphic-dompurify': 'dompurify'
+            },
             fallback: {
-                Buffer: require.resolve('buffer/')
+                Buffer: require.resolve('buffer/'),
+                canvas: false,
+                fs: false,
+                path: false,
+                stream: false
             }
+        },
+        module: {
+            rules: [
+                // Safety net: prevent native .node binaries from breaking browser builds
+                {
+                    test: /\.node$/,
+                    loader: 'node-loader'
+                }
+            ]
         }
-    });
+    })
+    // Extra hard block for browser builds
+    .addPlugin(
+        new webpack.IgnorePlugin({
+            resourceRegExp: /^canvas$/
+        })
+    );
 
-const webConfig = baseConfig.clone()
+const webConfig = baseConfig
+    .clone()
     .setTarget('browserslist')
     .merge({
         entry: {
@@ -56,7 +79,8 @@ const playgroundConfig = baseConfig
         })
     );
 
-const nodeConfig = baseConfig.clone()
+const nodeConfig = baseConfig
+    .clone()
     .setTarget('node')
     .merge({
         entry: {
