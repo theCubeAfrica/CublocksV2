@@ -346,7 +346,7 @@ const GUIComponent = (props) => {
         writer.releaseLock();
         await sendCtrl("\x02");
         setConnectionStatus("Run complete");
-        showToast("Code run completed", 2000);
+        showToast("Code is running", 2000);
         setTimeout(() => setConnectionStatus("Connected"), 2000);
     };
 

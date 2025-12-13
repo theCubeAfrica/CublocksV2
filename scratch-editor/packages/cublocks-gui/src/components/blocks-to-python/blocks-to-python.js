@@ -92,7 +92,7 @@ const getInputValue = (input, blocks) => {
             const dhtsp =
                 getInputOrFieldValue(block, "DHT_SENSOR_PIN", blocks) ||
                 getMenuValueFromBlock(block, "DHT_SENSOR_PIN", blocks);
-            setup_ghttype = dtype;
+            setup_ghttype = dhtst;
             setup_dhtpin = dhtsp;
             return `sensor.${dtype}()`;
         }
@@ -583,7 +583,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const dhtsp =
                 getInputOrFieldValue(block, "DHT_SENSOR_PIN", blocks) ||
                 getMenuValueFromBlock(block, "DHT_SENSOR_PIN", blocks);
-            setup_ghttype = dtype;
+            setup_ghttype = dhtst;
             setup_dhtpin = dhtsp;
             line = `sensor.${dtype}()`;
             break;
