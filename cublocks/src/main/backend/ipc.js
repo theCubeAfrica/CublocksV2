@@ -123,11 +123,29 @@ module.exports = function registerIPCHandlers(
     ipcMain.handle("serial_loadPorts", async () => {
         try {
             const ports = await board.list_ports();
-            const filteredPorts = ports.filter(
-                (p) => p.vendorId && p.productId
-            );
-            serialLog.info("Available filtered ports:", filteredPorts);
-            return ports;
+            // Filter for valid serial ports - more permissive for Debian/Ubuntu systems
+            // Include ports with vendor/product IDs OR common Linux/Mac/Windows serial paths
+            const filteredPorts = ports.filter((p) => {
+                // Has vendor/product IDs (preferred)
+                if (p.vendorId || p.productId) return true;
+                
+                // Linux: /dev/ttyUSB*, /dev/ttyACM*, /dev/ttyS*
+                if (p.path && (p.path.startsWith('/dev/ttyUSB') || 
+                               p.path.startsWith('/dev/ttyACM') ||
+                               p.path.startsWith('/dev/ttyS'))) return true;
+                
+                // macOS: /dev/cu.*, /dev/tty.*
+                if (p.path && (p.path.startsWith('/dev/cu.') || 
+                               p.path.startsWith('/dev/tty.'))) return true;
+                
+                // Windows: COM ports
+                if (p.path && p.path.match(/^COM\d+$/)) return true;
+                
+                return false;
+            });
+            serialLog.info("Available ports:", ports.length);
+            serialLog.info("Filtered ports:", filteredPorts);
+            return filteredPorts;  // Return filtered ports, not all ports
         } catch (err) {
             serialLog.error("Load ports failed:", err.message);
             return { success: false, error: err.message };

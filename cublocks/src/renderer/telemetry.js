@@ -51,7 +51,9 @@ export function initRendererTelemetry() {
                 isInitialized = true;
                 
                 // Identify device (anonymous, no PII)
-                ph.identify({
+                // PostHog identify requires a distinct_id (string) as first parameter
+                const anonymousId = `device_${process.platform}_${Date.now()}`;
+                ph.identify(anonymousId, {
                     app_version: process.env.npm_package_version || 'unknown',
                     platform: process.platform,
                     electron: true,

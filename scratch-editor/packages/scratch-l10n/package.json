@@ -16,7 +16,6 @@
     "lint": "npm run lint:js && npm run lint:json",
     "lint:js": "eslint && prettier --check .",
     "lint:json": "jshint -e .json www editor/blocks editor/extensions editor/interface editor/paint-editor",
-    "prepare": "husky install",
     "pull:blocks": "tsx ./scripts/tx-pull-editor.mts scratch-editor blocks ./editor/blocks/",
     "pull:editor": "npm run pull:blocks && npm run pull:extensions && npm run pull:paint && npm run pull:interface",
     "pull:extensions": "tsx ./scripts/tx-pull-editor.mts scratch-editor extensions ./editor/extensions/",

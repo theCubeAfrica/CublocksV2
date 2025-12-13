@@ -111,5 +111,15 @@ linux:
       Name: Cublocks
       Type: Application
       Terminal: false
+      StartupWMClass: Cublocks
+  # Enable GPU acceleration via executableArgs
+  executableArgs:
+    - "--enable-features=VaapiVideoDecoder"
+    - "--enable-gpu-rasterization"
+    - "--enable-zero-copy"
   asarUnpack:
     - chrome-sandbox
+
+# Debian package specific settings
+deb:
+  afterInstall: scripts/postinstall.sh

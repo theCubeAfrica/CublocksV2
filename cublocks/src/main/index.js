@@ -59,25 +59,30 @@ app.commandLine.appendSwitch('disable-extensions');
 app.commandLine.appendSwitch('disable-component-extensions-with-background-pages');
 
 // === PERFORMANCE OPTIMIZATIONS FOR LOW-SPEC SCHOOL COMPUTERS ===
-// BALANCED GPU optimization: Reduce background GPU usage while keeping drag performance smooth
+// FORCE hardware acceleration for Intel HD Graphics 500/505 (Celeron N3350/Pentium N4200)
 
-// Background rendering optimizations (reduce GPU when not needed)
-app.commandLine.appendSwitch('disable-gpu-vsync'); // Reduce GPU blocking
+// FORCE GPU acceleration (critical for consistent performance)
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+app.commandLine.appendSwitch('ignore-gpu-blocklist'); // Bypass GPU blacklist
+app.commandLine.appendSwitch('enable-native-gpu-memory-buffers');
+app.commandLine.appendSwitch('enable-hardware-overlays');
+
+// Disable compositor interference
+app.commandLine.appendSwitch('disable-gpu-vsync'); // Bypass compositor vsync
+app.commandLine.appendSwitch('disable-frame-rate-limit');
+
+// Use best tile settings for Intel iGPU
+app.commandLine.appendSwitch('num-raster-threads', '4'); // Intel Pentium N4200 has 4 cores
+app.commandLine.appendSwitch('enable-gpu-memory-buffer-compositor-resources');
+
+// WebGL optimization
+app.commandLine.appendSwitch('max-active-webgl-contexts', String(config.gpu.maxActiveWebGLContexts));
+
+// Disable unnecessary GPU features
+app.commandLine.appendSwitch('disable-accelerated-video-decode'); // No video in app
+app.commandLine.appendSwitch('disable-accelerated-video-encode');
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache'); // Reduce disk I/O
-
-// Limit GPU threads (balance performance and resource usage)
-app.commandLine.appendSwitch('num-raster-threads', String(config.gpu.numRasterThreads)); // Use 2 threads for better drag performance
-app.commandLine.appendSwitch('max-active-webgl-contexts', String(config.gpu.maxActiveWebGLContexts)); // Limit WebGL contexts (Scratch + Blockly)
-
-// Additional GPU memory optimizations
-app.commandLine.appendSwitch('disable-accelerated-video-decode'); // No GPU for video
-app.commandLine.appendSwitch('disable-accelerated-video-encode'); // No GPU for encoding
-app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames'); // Reduce GPU memory
-
-// Limit GPU rasterization area
-app.commandLine.appendSwitch('max-gum-fps', '30'); // Limit frame rate for getUserMedia
-
-// CRITICAL: Keep GPU acceleration for dragging/animations
 // DO NOT disable: accelerated-2d-canvas, gpu-compositing, GpuRasterization
 // These are needed for smooth block dragging
 
@@ -368,6 +373,20 @@ const createWindow = ({
     );
 
     webContents.on("before-input-event", (event, input) => {
+        // Disable DevTools shortcuts in production builds
+        if (process.env.NODE_ENV === 'production' && input.type === 'keyDown') {
+            // Block Ctrl+Shift+I (Windows/Linux) or Cmd+Option+I (macOS)
+            const isDevToolsShortcut = (input.control || input.meta) && input.shift && input.code === 'KeyI';
+            // Block F12
+            const isF12 = input.code === 'F12';
+            
+            if (isDevToolsShortcut || isF12) {
+                log.info('DevTools shortcut blocked in production');
+                event.preventDefault();
+                return;
+            }
+        }
+        
         if (
             input.code === devToolKey.code &&
             input.alt === devToolKey.alt &&

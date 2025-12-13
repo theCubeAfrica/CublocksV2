@@ -37,13 +37,6 @@ function initSentry() {
             // Max breadcrumbs to store (logs captured as breadcrumbs)
             maxBreadcrumbs: 100,
             
-            // Capture all console levels as breadcrumbs
-            integrations: [
-                new Sentry.Integrations.Console({
-                    levels: ['log', 'info', 'warn', 'error', 'debug']
-                }),
-            ],
-            
             // Strip out PII (Personally Identifiable Information)
             beforeSend(event) {
                 // Remove IP addresses (GDPR compliance)

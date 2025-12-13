@@ -37,14 +37,6 @@ function initRendererSentry() {
             maxBreadcrumbs: 100,
             
             integrations: [
-                // Capture console logs as breadcrumbs
-                new Sentry.Integrations.Breadcrumbs({
-                    console: true,  // Capture console.log/warn/error
-                    dom: true,      // Capture DOM events (clicks, etc)
-                    fetch: true,    // Capture network requests
-                    history: true,  // Capture navigation
-                }),
-                
                 // Track page loads and navigation performance
                 Sentry.browserTracingIntegration(),
                 
