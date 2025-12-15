@@ -205,6 +205,7 @@ let setup_uartno;
 let setup_baudi;
 let setup_tx;
 let setup_rx;
+let setup_servoif;
 const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     if (!block || !block.opcode) return "";
 
@@ -240,7 +241,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 : "10";
 
             line = `${indent}for _ in range(${times}):\n`;
-
+            const loopOpcodes = new Set();
             // Process the body (SUBSTACK) with proper indentation
             if (block.inputs?.SUBSTACK?.block) {
                 line += processBlockRecursively(
@@ -248,9 +249,19 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                     blocks,
                     new Set(),
                     indentLevel + 1,
-                    null, // safe, no opcode collection needed here
+                    loopOpcodes, 
                 );
             }
+            // Now use loopOpcodes to trigger imports/setup if needed
+            // Example: check if certain opcodes appear inside the loop
+            if (
+                [...loopOpcodes].some((op) =>
+                    op.includes("actuators_ActuatorMoveServo"),
+                )
+            ) {
+                setup_servoif = 1;
+            }
+            // You can add more checks here for other modules
 
             // Prevent generic SUBSTACK processing from adding duplicate code
             return line;
@@ -283,7 +294,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 : "True";
 
             line = `${indent}if ${condition}:\n`;
-
+            const ifOpcodes = new Set();
             // Manually process SUBSTACK with correct indentation
             if (block.inputs?.SUBSTACK?.block) {
                 line += processBlockRecursively(
@@ -291,10 +302,17 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                     blocks,
                     new Set(),
                     indentLevel + 1,
-                    null,
+                    ifOpcodes,
                 );
             }
-
+            // Use opcodes from inside the if-branch
+            if (
+                [...ifOpcodes].some(
+                    (op) => op === "actuators_ActuatorMoveServo",
+                )
+            ) {
+                setup_servoif = 1;
+            }
             // IMPORTANT: Do NOT process CONDITION or SUBSTACK generically later
             // So we return early — the rest will be handled by recursion on 'next'
             return line;
@@ -310,28 +328,38 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 : "True";
 
             line = `${indent}if ${condition}:\n`;
-
+const trueOpcodes = new Set();
             if (block.inputs?.SUBSTACK?.block) {
                 line += processBlockRecursively(
                     block.inputs.SUBSTACK.block,
                     blocks,
                     new Set(),
                     indentLevel + 1,
-                    null,
+                    trueOpcodes,
                 );
             }
 
             line += `${indent}else:\n`;
-
+const falseOpcodes = new Set();
             if (block.inputs?.SUBSTACK2?.block) {
                 line += processBlockRecursively(
                     block.inputs.SUBSTACK2.block,
                     blocks,
                     new Set(),
                     indentLevel + 1,
-                    null,
+                    falseOpcodes,
                 );
             }
+
+
+            
+    // Combine both branches
+    const elseIfOpcodes = new Set([...trueOpcodes, ...falseOpcodes]);
+
+    if ([...elseIfOpcodes].some(op => op === "actuators_ActuatorMoveServo")) {
+        setup_servoif = 1;
+    }
+    // Repeat for other features: motors, servo, UART, BLE, etc.
 
             // Return early to prevent double processing
             return line;
@@ -901,10 +929,10 @@ export const blocksToPython = (vm) => {
     const esp32Used = [...usedOpcodes].some((op) =>
         [
             "esp32serial_whenEsp32Start",
-            "Esp32DigitalWrite",
-            "Esp32AnalogWrite",
-            "Esp32DigitalRead",
-            "Esp32AnalogRead",
+            "esp32serial_Esp32DigitalWrite",
+            "esp32serial_Esp32AnalogWrite",
+            "esp32serial_Esp32DigitalRead",
+            "esp32serial_Esp32AnalogRead",
         ].includes(op),
     );
 
@@ -929,7 +957,8 @@ export const blocksToPython = (vm) => {
         ["actuators_ActuatorMoveServo"].includes(op),
     );
 
-    if (actuatorsservoUsed) {
+    if (actuatorsservoUsed || setup_servoif) {
+        setup_servoif = 0;
         preambleimport += `from motor_module import ServoMotor\n`;
         preamblesetup += `servo${setup_servopin} = ServoMotor(${setup_servopin})\n`;
     }
