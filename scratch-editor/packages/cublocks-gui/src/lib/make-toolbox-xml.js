@@ -450,15 +450,15 @@ const control = function (isInitialSetup, isStage, targetId, colors) {
         ${blockSeparator}
         <block type="control_if"/>
         <block type="control_if_else"/>
-        <block id="wait_until" type="control_wait_until"/>
-        <block id="repeat_until" type="control_repeat_until"/>
+        <!-- <block id="wait_until" type="control_wait_until"/>
+        <block id="repeat_until" type="control_repeat_until"/> -->
         ${blockSeparator}
-        <block type="control_stop"/>
+        <!-- <block type="control_stop"/> -->
         ${blockSeparator}
         ${
             isStage
                 ? `
-            <block type="control_create_clone_of">
+           <!-- <block type="control_create_clone_of">
                 <value name="CLONE_OPTION">
                     <shadow type="control_create_clone_of_menu"/>
                 </value>
@@ -471,7 +471,7 @@ const control = function (isInitialSetup, isStage, targetId, colors) {
                     <shadow type="control_create_clone_of_menu"/>
                 </value>
             </block>
-            <block type="control_delete_this_clone"/>
+            <block type="control_delete_this_clone"/> -->
         `
         }
         ${categorySeparator}
@@ -643,7 +643,7 @@ const operators = function (isInitialSetup, isStage, targetId, colors) {
             </value>
         </block>
         ${blockSeparator}
-        <block type="operator_random">
+        <!-- <block type="operator_random">
             <value name="FROM">
                 <shadow type="math_number">
                     <field name="NUM">1</field>
@@ -654,7 +654,7 @@ const operators = function (isInitialSetup, isStage, targetId, colors) {
                     <field name="NUM">10</field>
                 </shadow>
             </value>
-        </block>
+        </block> -->
         ${blockSeparator}
         <block type="operator_gt">
             <value name="OPERAND1">
@@ -701,7 +701,7 @@ const operators = function (isInitialSetup, isStage, targetId, colors) {
             isInitialSetup
                 ? ""
                 : `
-            <block type="operator_join">
+           <!-- <block type="operator_join">
                 <value name="STRING1">
                     <shadow type="text">
                         <field name="TEXT">${apple} </field>
@@ -743,11 +743,11 @@ const operators = function (isInitialSetup, isStage, targetId, colors) {
                   <field name="TEXT">${letter}</field>
                 </shadow>
               </value>
-            </block>
+            </block> -->
         `
         }
         ${blockSeparator}
-        <block type="operator_mod">
+        <!-- <block type="operator_mod">
             <value name="NUM1">
                 <shadow type="math_number">
                     <field name="NUM"/>
@@ -765,15 +765,15 @@ const operators = function (isInitialSetup, isStage, targetId, colors) {
                     <field name="NUM"/>
                 </shadow>
             </value>
-        </block>
-        ${blockSeparator}
-        <block type="operator_mathop">
-            <value name="NUM">
-                <shadow type="math_number">
-                    <field name="NUM"/>
-                </shadow>
-            </value>
-        </block>
+        </block> -->
+         ${blockSeparator}
+         <!-- <block type="operator_mathop">
+             <value name="NUM">
+                 <shadow type="math_number">
+                     <field name="NUM"/>
+                 </shadow>
+             </value>
+         </block> -->
         ${categorySeparator}
     </category>
     `;
@@ -909,9 +909,9 @@ const makeToolboxXML = function (
         // gap,
         operatorsXML,
         gap,
-        variablesXML,
-        gap,
-        myBlocksXML,
+        // variablesXML,
+        // gap,
+        // myBlocksXML,
     ];
 
     for (const extensionCategory of categoriesXML) {
