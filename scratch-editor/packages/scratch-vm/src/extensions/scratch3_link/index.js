@@ -149,7 +149,7 @@ class LinkExtension {
         console.log("LinkGamepadPState called", args);
         return 0; // if it's a reporter block
     }
-    LinkSendToTerminal;
+
     LinkSendToTerminal(args) {
         console.log("LinkSendToTerminal called", args);
     }

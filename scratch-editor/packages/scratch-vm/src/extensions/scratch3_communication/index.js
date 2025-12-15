@@ -416,6 +416,10 @@ class CommunicationExtension {
         console.log("CommunicationSRCDR called", args);
         return 0; // if it's a reporter block
     }
+    CommunicationTerminalPrint(args) {
+        console.log("CommunicationTerminalPrint called", args);
+        
+    }
 }
 
 module.exports = CommunicationExtension;
