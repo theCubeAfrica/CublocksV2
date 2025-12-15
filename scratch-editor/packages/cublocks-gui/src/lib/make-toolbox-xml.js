@@ -431,6 +431,10 @@ const control = function (isInitialSetup, isStage, targetId, colors) {
         id="control"
         colour="${colors.primary}"
         secondaryColour="${colors.tertiary}">
+           
+        <block id="forever" type="control_forever"/>
+        
+    ${blockSeparator}
         <block type="control_wait">
             <value name="DURATION">
                 <shadow type="math_positive_number">
@@ -438,6 +442,7 @@ const control = function (isInitialSetup, isStage, targetId, colors) {
                 </shadow>
             </value>
         </block>
+       
         ${blockSeparator}
         <block type="control_repeat">
             <value name="TIMES">
@@ -446,7 +451,7 @@ const control = function (isInitialSetup, isStage, targetId, colors) {
                 </shadow>
             </value>
         </block>
-        <block id="forever" type="control_forever"/>
+       
         ${blockSeparator}
         <block type="control_if"/>
         <block type="control_if_else"/>
