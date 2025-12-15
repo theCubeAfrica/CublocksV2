@@ -350,233 +350,46 @@ const GUIComponent = (props) => {
         setTimeout(() => setConnectionStatus("Connected"), 2000);
     };
 
-    // const uploadToMainPy = async () => {
-    //     if (!serialPort) {
-    //         setConnectionStatus("Not connected");
-    //         showToast("Cannot upload: Microcontroller not connected", 3000);
-    //         return;
-    //     }
-    //     setConnectionStatus("Uploading...");
-    //     showToast("Uploading code to Microcontroller...", 3000);
-
-    //     await sendCtrl("\x03");
-    //     await new Promise((r) => setTimeout(r, 500));
-    //     await sendCtrl("\x01");
-
-    //     const writer = serialPort.writable.getWriter();
-    //     await writer.write(
-    //         new TextEncoder().encode("f = open('main.py','w')\n"),
-    //     );
-
-    //     for (let line of aceCode.split("\n")) {
-    //         const escaped = line.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-    //         await writer.write(
-    //             new TextEncoder().encode(`f.write('${escaped}\\n')\n`),
-    //         );
-    //     }
-
-    //     await writer.write(new TextEncoder().encode("f.close()\x04"));
-    //     writer.releaseLock();
-
-    //     await sendCtrl("\x02");
-    //     await new Promise((r) => setTimeout(r, 300));
-    //     await sendCtrl("\x04"); // soft reset
-    //     setConnectionStatus("Uploaded & restarted");
-    //     showToast("Code uploaded and Microcontroller restarted", 3000);
-    // };
-
-    //serial
-
-    // ... rest of the component remains the same ...
-
-    // -------------------------------
-
-// const uploadToMainPy = async () => {
-//     if (!serialPort) {
-//         setConnectionStatus("Not connected");
-//         showToast("Cannot upload: Microcontroller not connected", 3000);
-//         return;
-//     }
-
-//     setConnectionStatus("Uploading...");
-//     showToast("Uploading code to main.py...", 4000);
-
-//     try {
-//         // Step 1: Interrupt any running code
-//         await sendCtrl("\x03"); // Ctrl-C
-//         await new Promise(r => setTimeout(r, 300));
-
-//         // Step 2: Enter raw REPL (Ctrl-A)
-//         await sendCtrl("\x01");
-//         await new Promise(r => setTimeout(r, 100)); // Wait for raw REPL prompt
-
-//         // Step 3: Send the file upload command in raw mode
-//         const writer = serialPort.writable.getWriter();
-
-//         // Command to open main.py in write mode and write all content at once
-//         const uploadCommand = `
-// import sys
-// data = sys.stdin.read()
-// with open('main.py', 'w') as f:
-//     f.write(data)
-// print("OK")
-// `.trim();
-
-//         // Send: paste mode enter (Ctrl-A), then command, then Ctrl-D to execute
-//         await writer.write(new TextEncoder().encode("\x05")); // Ctrl-E: enter paste mode (transparent, no echo)
-//         await writer.write(new TextEncoder().encode(uploadCommand));
-//         await writer.write(new TextEncoder().encode("\x04")); // Ctrl-D: execute pasted code
-
-//         // Now send the actual file content
-//         await writer.write(new TextEncoder().encode(aceCode));
-
-//         // Final Ctrl-D to finish input and trigger write
-//         await writer.write(new TextEncoder().encode("\x04"));
-
-//         writer.releaseLock();
-
-//         // Step 4: Exit raw REPL (Ctrl-B)
-//         await new Promise(r => setTimeout(r, 200));
-//         await sendCtrl("\x02"); // Ctrl-B: exit raw REPL
-
-//         // Step 5: Soft reset to run new main.py
-//         await new Promise(r => setTimeout(r, 300));
-//         await sendCtrl("\x04"); // Ctrl-D: soft reset
-
-//         setConnectionStatus("Uploaded & restarted");
-//         showToast("Code uploaded successfully and Microcontroller restarted", 4000);
-//     } catch (error) {
-//         console.error("Upload failed:", error);
-//         setConnectionStatus("Upload failed");
-//         showToast("Upload failed – check connection and try again", 5000);
-
-//         // Try to exit raw REPL gracefully on error
-//         try {
-//             await sendCtrl("\x02");
-//         } catch {} 
-//     }
-// };
-
-
     const uploadToMainPy = async () => {
         if (!serialPort) {
             setConnectionStatus("Not connected");
             showToast("Cannot upload: Microcontroller not connected", 3000);
             return;
         }
-
-        const codeSize = aceCode.length;
-        const sizeInKB = (codeSize / 1024).toFixed(1);
-
-        // === File Size Warning ===
-        const MAX_RECOMMENDED_SIZE = 50 * 1024; // 50 KB
-        const MAX_SAFE_SIZE = 100 * 1024; // 100 KB – beyond this, likely to fail
-
-        if (codeSize > MAX_SAFE_SIZE) {
-            showToast(
-                `File too large (${sizeInKB} KB) – upload will likely fail`,
-                6000,
-            );
-            if (
-                !confirm(
-                    `Warning: File is ${sizeInKB} KB (over 100 KB).\nESP32 may run out of memory.\nContinue anyway?`,
-                )
-            ) {
-                return;
-            }
-        } else if (codeSize > MAX_RECOMMENDED_SIZE) {
-            if (
-                !confirm(
-                    `File is ${sizeInKB} KB (large).\nUpload may be slow or unstable.\nContinue?`,
-                )
-            ) {
-                return;
-            }
-        }
-
         setConnectionStatus("Uploading...");
-        showToast(`Uploading main.py (${sizeInKB} KB)... 0%`, 0); // Persistent toast (duration 0)
+        showToast("Uploading code to Microcontroller...", 3000);
 
-        try {
-            // Interrupt running code
-            await sendCtrl("\x03");
-            await new Promise((r) => setTimeout(r, 300));
+        await sendCtrl("\x03");
+        await new Promise((r) => setTimeout(r, 500));
+        await sendCtrl("\x01");
 
-            // Enter raw REPL
-            await sendCtrl("\x01");
-            await new Promise((r) => setTimeout(r, 100));
+        const writer = serialPort.writable.getWriter();
+        await writer.write(
+            new TextEncoder().encode("f = open('main.py','w')\n"),
+        );
 
-            const writer = serialPort.writable.getWriter();
-
-            // MicroPython code to receive data from stdin and write to main.py
-            const uploadCommand = `
-import sys
-data = sys.stdin.read()
-try:
-    with open('main.py', 'w') as f:
-        f.write(data)
-    print("OK")
-except Exception as e:
-    print("ERROR:", str(e))
-`.trim();
-
-            // Enter paste mode (Ctrl-E)
-            await writer.write(new TextEncoder().encode("\x05"));
-
-            // Send the receiver script
-            await writer.write(new TextEncoder().encode(uploadCommand));
-            await writer.write(new TextEncoder().encode("\x04")); // Execute pasted code
-
-            // === Chunked upload with progress ===
-            const CHUNK_SIZE = 1024; // 1KB chunks – safe and gives smooth progress
-            let uploaded = 0;
-
-            for (let i = 0; i < aceCode.length; i += CHUNK_SIZE) {
-                const chunk = aceCode.slice(i, i + CHUNK_SIZE);
-                await writer.write(new TextEncoder().encode(chunk));
-                uploaded += chunk.length;
-
-                const progress = Math.round((uploaded / codeSize) * 100);
-                setConnectionStatus(`Uploading... ${progress}%`);
-                showToast(
-                    `Uploading main.py (${sizeInKB} KB)... ${progress}%`,
-                    0,
-                );
-            }
-
-            // Final Ctrl-D to end input and trigger write
-            await writer.write(new TextEncoder().encode("\x04"));
-
-            writer.releaseLock();
-
-            // Exit raw REPL
-            await new Promise((r) => setTimeout(r, 200));
-            await sendCtrl("\x02");
-
-            // Soft reset to run new main.py
-            await new Promise((r) => setTimeout(r, 300));
-            await sendCtrl("\x04");
-
-            setConnectionStatus("Uploaded & restarted");
-            showToast(
-                `Upload complete! (${sizeInKB} KB) Microcontroller restarted.`,
-                5000,
+        for (let line of aceCode.split("\n")) {
+            const escaped = line.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+            await writer.write(
+                new TextEncoder().encode(`f.write('${escaped}\\n')\n`),
             );
-        } catch (error) {
-            console.error("Upload failed:", error);
-            setConnectionStatus("Upload failed");
-            showToast(
-                `Upload failed: ${error.message || "Connection lost"}`,
-                6000,
-            );
-
-            // Attempt to exit raw REPL on error
-            try {
-                await sendCtrl("\x02");
-            } catch {}
         }
+
+        await writer.write(new TextEncoder().encode("f.close()\x04"));
+        writer.releaseLock();
+
+        await sendCtrl("\x02");
+        await new Promise((r) => setTimeout(r, 300));
+        await sendCtrl("\x04"); // soft reset
+        setConnectionStatus("Uploaded & restarted");
+        showToast("Code uploaded and Microcontroller restarted", 3000);
     };
 
+    //serial
+
+    // ... rest of the component remains the same ...
+
+    // -------------------------------
     useEffect(() => {
         if (props.platform) {
             setPlatform(props.platform);
