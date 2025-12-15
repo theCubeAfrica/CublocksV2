@@ -140,12 +140,12 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
         case "camera":
             title = "Camera Permission Denied";
             message =
-                "Permission to use the camera has been denied. Scratch will not be able to take a photo or use video sensing blocks.";
+                "Permission to use the camera has been denied. Cublocks will not be able to take a photo or use video sensing blocks.";
             break;
         case "microphone":
             title = "Microphone Permission Denied";
             message =
-                "Permission to use the microphone has been denied. Scratch will not be able to record sounds or detect loudness.";
+                "Permission to use the microphone has been denied. Cublocks will not be able to record sounds or detect loudness.";
             break;
         default:
             title = "Permission Denied";
@@ -153,8 +153,8 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
     }
     const instructions =
         process.platform === "darwin"
-            ? 'To change Scratch permissions, please check "Security & Privacy" in System Preferences.'
-            : "To change Scratch permissions, please check your system settings and restart Scratch.";
+            ? 'To change Cublocks permissions, please check "Security & Privacy" in System Preferences.'
+            : "To change Cublocks permissions, please check your system settings and restart Cublocks.";
     message = `${message}\n\n${instructions}`;
 
     dialog
@@ -457,7 +457,7 @@ const createUsbWindow = () => {
 };
 
 const getIsProjectSave = (item) =>
-    item.getMimeType() === "application/x.scratch.sb3";
+    item.getMimeType() === "application/x.cublocks.cube";
 const getIsMicroBit = (d) => d.vendorId === 0x0d28 && d.productId === 0x0204;
 
 // === Main Window ===
