@@ -1,0 +1,119 @@
+name: Build Cublocks
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch: # Allows manual trigger from GitHub Actions tab
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: windows-latest
+            platform: windows
+          - os: macos-latest
+            platform: macos
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: |
+            cublocks/package-lock.json
+            scratch-editor/package-lock.json
+            blockly-develop/package-lock.json
+
+      - name: Install system dependencies (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libusb-1.0-0-dev libudev-dev
+
+      - name: Build Blockly
+        run: |
+          cd blockly-develop
+          npm ci
+          npm run package
+
+      - name: Build Scratch Editor
+        run: |
+          cd scratch-editor
+          npm install
+          npm run build
+
+      - name: Install Cublocks dependencies
+        run: |
+          cd cublocks
+          npm install
+
+      - name: Build Cublocks (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          cd cublocks
+          npm run clean
+          npm run fetch
+          npm run build:linux
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Cublocks (Windows)
+        if: matrix.platform == 'windows'
+        run: |
+          cd cublocks
+          npm run clean
+          npm run fetch
+          npm run mvp
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Cublocks (macOS)
+        if: matrix.platform == 'macos'
+        run: |
+          cd cublocks
+          npm run clean
+          npm run fetch
+          npm run build:dev
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Linux artifacts
+        if: matrix.platform == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            cublocks/dist/*.AppImage
+            cublocks/dist/*.deb
+            cublocks/dist/*.rpm
+          retention-days: 30
+
+      - name: Upload Windows artifacts
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            cublocks/dist/*.exe
+          retention-days: 30
+
+      - name: Upload macOS artifacts
+        if: matrix.platform == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-installer
+          path: |
+            cublocks/dist/*.dmg
+          retention-days: 30
