@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs');
 
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const webpack = require('webpack'); // For IgnorePlugin
 
 const ScratchWebpackConfigBuilder = require('scratch-webpack-configuration');
 
@@ -46,13 +47,15 @@ const webBuilder = new ScratchWebpackConfigBuilder(common)
         options: {
             exposes: 'VirtualMachine'
         }
-    });
+    })
+    .addPlugin(
+        new webpack.IgnorePlugin({
+            resourceRegExp: /^canvas$/
+        })
+    ); // Ignore any require('canvas')
 
 /**
  * Helper to locate scratch-blocks/media robustly in a monorepo/hoisted setup.
- * - First try require.resolve('scratch-blocks/package.json') then use its dirname + '/media'
- * - Then try a couple of plausible relative locations
- * - If nothing found, return null
  */
 function findScratchBlocksMedia() {
     try {
@@ -64,9 +67,9 @@ function findScratchBlocksMedia() {
     }
 
     const candidates = [
-        path.resolve(__dirname, '../../node_modules/scratch-blocks/media'), // scratch-editor/node_modules
-        path.resolve(__dirname, '../../../node_modules/scratch-blocks/media'), // repo root node_modules
-        path.resolve(__dirname, '../../../../node_modules/scratch-blocks/media') // deeper fallback
+        path.resolve(__dirname, '../../node_modules/scratch-blocks/media'),
+        path.resolve(__dirname, '../../../node_modules/scratch-blocks/media'),
+        path.resolve(__dirname, '../../../../node_modules/scratch-blocks/media')
     ];
 
     for (const c of candidates) {
@@ -149,7 +152,6 @@ const playgroundBuilder = webBuilder
     .addPlugin(
         new CopyWebpackPlugin({
             patterns: [
-                // scratch-blocks media: use resolved path when available, otherwise fall back
                 scratchBlocksMedia
                     ? { from: scratchBlocksMedia, to: 'media' }
                     : { from: path.resolve(__dirname, '../../node_modules/scratch-blocks/media'), to: 'media', noErrorOnMissing: true },
@@ -171,7 +173,12 @@ const playgroundBuilder = webBuilder
                 }
             ]
         })
-    );
+    )
+    .addPlugin(
+        new webpack.IgnorePlugin({
+            resourceRegExp: /^canvas$/
+        })
+    ); // Same ignore for playground
 
 module.exports = [
     nodeBuilder.get(),
