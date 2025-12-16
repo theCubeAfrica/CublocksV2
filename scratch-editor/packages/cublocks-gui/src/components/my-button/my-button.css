@@ -1,0 +1,9 @@
+/* src/components/my-button/my-button.css */
+.myButton {
+    background: transparent;
+    color: white;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}

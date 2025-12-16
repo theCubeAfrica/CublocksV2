@@ -1,0 +1,77 @@
+directories:
+    buildResources: buildResources
+    output: dist
+appId: com.thecubeafrica.cublocks
+productName: "Cublocks"
+
+publish:
+    - provider: generic
+      url: "https://updates.cublocks.thecubeafrica.com/"
+
+files:
+    - dist/main/
+    - dist/renderer/
+    - package.json
+extraResources: # copy the downloaded static assets to make sure they are available for the artifact
+    - from: static/
+      to: static/
+      filter:
+          - "**/*"
+    - from: drivers/CH341SER/
+      to: CH341SER/
+mac:
+    category: public.app-category.education
+    entitlements: buildResources/entitlements.mac.plist
+    extendInfo:
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: >-
+            This app requires camera access when using the video sensing blocks.
+        NSMicrophoneUsageDescription: >-
+            This app requires microphone access when recording sounds or detecting loudness.
+    gatekeeperAssess: true
+    hardenedRuntime: true
+    icon: buildResources/icons/mac/icon.icns
+    provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
+    artifactName: "Cublocks-${version}.${ext}"
+    target:
+        - dmg
+        - mas
+dmg:
+    title: "Cublocks ${version}"
+mas:
+    category: public.app-category.education
+    entitlements: buildResources/entitlements.mas.plist
+    entitlementsInherit: buildResources/entitlements.mas.inherit.plist
+    hardenedRuntime: false
+    icon: buildResources/icons/mac/icon.icns
+masDev:
+    type: development
+    provisioningProfile: build/Development_com.thecubeafrica.cublocks.provisionprofile
+win:
+    icon: buildResources/icons/win/icon.ico
+    target:
+        - appx
+        - nsis
+appx:
+    identityName: theCubeAfrica.Cublocks
+    publisherDisplayName: "TheCUBEafrica"
+    publisher: "CN=2EC43DF1-469A-4119-9AB9-568A0A1FF65F"
+    artifactName: "Cublocks-${version}-${arch}.${ext}"
+nsis:
+    oneClick: true # allow user to choose per-user or per-machine
+    artifactName: "Cublocks-${version}-Setup.${ext}"
+    perMachine: true # 🔹 install for all users (better for drivers)
+    allowElevation: true # 🔹 allow UAC elevation
+    include: scripts/installer.nsh # 🔹 NEW: our custom script
+linux:
+    target:
+        - AppImage
+        - deb          # ← NEW: Adds DEB package build
+    executableName: Cublocks
+    # Currently Linux builds are supported only for development and have
+    # not been tested in a production environment.
+    category: Education
+    maintainer: "The CUBE Africa <contact@cublocks.thecubeafrica.com>"  # ← ADD THIS
+    # Ensure sandbox permissions are set
+    asarUnpack:
+        - chrome-sandbox
