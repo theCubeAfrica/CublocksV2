@@ -285,16 +285,22 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 setup_ifmovmotor = 1;
             }
 
-            if ([...loopOpcodes].some((op) => op === "sensors_DHTSensorMesure")) {
+            if (
+                [...loopOpcodes].some((op) => op === "sensors_DHTSensorMesure")
+            ) {
                 setup_ifdhtmeasure = 1;
             }
 
             if (
-                [...loopOpcodes].some((op) => op === "link_LinkBrightnessControl")
+                [...loopOpcodes].some(
+                    (op) => op === "link_LinkBrightnessControl",
+                )
             ) {
                 setup_iflinkbright = 1;
             }
-            if ([...loopOpcodes].some((op) => op === "link_LinkSendToTerminal")) {
+            if (
+                [...loopOpcodes].some((op) => op === "link_LinkSendToTerminal")
+            ) {
                 setup_iflinksendterm = 1;
             }
             if (
@@ -456,16 +462,26 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 setup_ifmovmotor = 1;
             }
 
-            if ([...elseIfOpcodes].some((op) => op === "sensors_DHTSensorMesure")) {
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "sensors_DHTSensorMesure",
+                )
+            ) {
                 setup_ifdhtmeasure = 1;
             }
 
             if (
-                [...elseIfOpcodes].some((op) => op === "link_LinkBrightnessControl")
+                [...elseIfOpcodes].some(
+                    (op) => op === "link_LinkBrightnessControl",
+                )
             ) {
                 setup_iflinkbright = 1;
             }
-            if ([...elseIfOpcodes].some((op) => op === "link_LinkSendToTerminal")) {
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "link_LinkSendToTerminal",
+                )
+            ) {
                 setup_iflinksendterm = 1;
             }
             if (
@@ -1075,7 +1091,10 @@ export const blocksToPython = (vm) => {
     if (actuatorsmotorUsed || setup_ifmovmotor) {
         setup_ifmovmotor = 0;
         preambleimport += `from motor_module import L293D\n`;
-        preamblesetup += `motor${setup_gmno} = L293D(enable_pin = ${setup_enpin}, in1_pin = ${setup_in1pin}, in2_pin = ${setup_in2pin})\n`;
+        preamblesetup += `motor1 = L293D(enable_pin = 23, in1_pin = 13, in2_pin = 5 \n`;
+        preamblesetup += `motor2 = L293D(enable_pin = 25, in1_pin = 19, in2_pin = 4)\n`;
+        preamblesetup += `motor3 = L293D(enable_pin = 16, in1_pin = 12, in2_pin = 17)\n`;
+        preamblesetup += `motor4 = L293D(enable_pin = 27, in1_pin = 2, in2_pin = 26)\n`;
     }
 
     const actuatorsservoUsed = [...usedOpcodes].some((op) =>
