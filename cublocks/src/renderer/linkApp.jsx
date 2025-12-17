@@ -1,6 +1,6 @@
 import React from 'react';
 
-const linkAppElement = () => {
+const LinkAppElement = () => {
   return (
     <div
       id="root"
@@ -8,12 +8,19 @@ const linkAppElement = () => {
         display: 'flex',
         height: '100%',
         flex: 1,
+        backgroundColor: '#282c34',
+        color: 'white',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'column',
+        fontSize: '24px',
       }}
     >
-        <h1>hi linkApp</h1>
+        <h1>Link App</h1>
+        <p>Application content goes here</p>
       {/* Application content goes here */}
     </div>
   );
 };
 
-export default <linkAppElement />;
+export default <LinkAppElement />;

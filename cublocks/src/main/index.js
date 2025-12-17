@@ -96,7 +96,13 @@ app.commandLine.appendSwitch('js-flags', '--max-old-space-size=512 --optimize-fo
 // Throttle background processes only
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
-app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,CalculateNativeWinOcclusion');
+
+// Disable unnecessary features (add BluetoothLLPrivacy on Linux to suppress warning)
+const disabledFeatures = ['HardwareMediaKeyHandling', 'CalculateNativeWinOcclusion'];
+if (process.platform === 'linux') {
+    disabledFeatures.push('BluetoothGetDevices', 'BluetoothRemoteCharacteristicGetDescriptor');
+}
+app.commandLine.appendSwitch('disable-features', disabledFeatures.join(','));
 
 log.info('Applied BALANCED GPU optimizations for smooth dragging + low resource usage');
 
@@ -457,6 +463,7 @@ const createlinkAppWindow = () => {
         height: _windows.main?.height * 0.8 || defaultSize.height,
         parent: _windows.main,
         url: "LinkWebdist/index.html",
+        search: "",
         title: `${packageJson.productName} linkApp`,
     });
     const wc = window.webContents;
@@ -480,6 +487,10 @@ const createlinkAppWindow = () => {
         bluetoothPinCallback = callback;
         if (!window.isDestroyed())
             wc.send("bluetooth-pairing-request", details);
+    });
+
+    window.on("ready-to-show", () => {
+        if (!window.isDestroyed()) window.show();
     });
 
     return window;
@@ -842,8 +853,13 @@ ipcMain.on("open-privacy-policy-window", () => {
 
 ipcMain.on("open-linkApp-window", () => {
     if (!_windows.main?.isDestroyed()) {
+        // Close existing linkApp window if one is already open
+        if (_windows.linkApp && !_windows.linkApp.isDestroyed()) {
+            _windows.linkApp.close();
+        }
+        
         _windows.linkApp = createlinkAppWindow();
-        _windows.linkApp.show();
+        // The window will show automatically via ready-to-show handler
         _windows.linkApp.on("closed", () => delete _windows.linkApp);
     }
 });

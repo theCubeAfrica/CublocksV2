@@ -104,7 +104,7 @@ linux:
     - AppImage
     - deb
   executableName: Cublocks
-  category: Development
+  category: Education
   icon: buildResources/cubeicon.png
   synopsis: "Visual programming IDE for games and physical computing"
   description: "IDE for both Games & Animations Development as well as physical computing from 3+Age"
@@ -125,8 +125,8 @@ linux:
 # Debian package specific settings
 deb:
   depends:
-    - libnss3-dev
-    - libatk-bridge2.0-dev
+    - libnss3
+    - libatk-bridge2.0-0
     - libdrm2
     - libxcomposite1
     - libxdamage1
@@ -136,6 +136,3 @@ deb:
     - libasound2
   afterInstall: build_resources/postinst.sh
   afterRemove: build_resources/postrm.sh
-  fpm:
-    - "--deb-field=Priority: optional"
-    - "--deb-field=Section: education"
