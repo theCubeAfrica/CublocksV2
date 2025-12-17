@@ -22,6 +22,44 @@ import packageJson from "../../package.json";
 //auto updater
 import { autoUpdater } from "electron-updater";
 
+//....................................................................................
+
+// =====================================================
+// File launch context (.sb3 → app, .cube → robotics)
+// =====================================================
+
+let pendingLaunchContext = null;
+
+const loadProjectFromPath = (filePath) => {
+    if (!filePath) return;
+
+    const ext = path.extname(filePath).toLowerCase();
+
+    let route = null;
+    if (ext === ".sb3") route = "app";
+    if (ext === ".cube") route = "robotics";
+    if (!route) return;
+
+    log.info(`File open detected: ${filePath} → ${route}`);
+
+    pendingLaunchContext = {
+        filePath,
+        fileType: ext.slice(1),
+        route,
+        data: promisify(fs.readFile)(filePath),
+    };
+};
+
+//...........................................................................
+
+if (argv._?.length) {
+    const file = argv._.find((a) => a.endsWith(".sb3") || a.endsWith(".cube"));
+    if (file) loadProjectFromPath(file);
+}
+
+//............................................................................
+
+//.....................................................................................
 // Suppress deprecation warning
 app.allowRendererProcessReuse = true;
 
@@ -572,6 +610,45 @@ if (process.platform === "win32") {
 
 let cublocksWin;
 
+//...........................................................................
+
+const gotLock = app.requestSingleInstanceLock();
+
+if (!gotLock) {
+    app.quit();
+} else {
+    app.on("second-instance", (_event, argv) => {
+        const file = argv.find(
+            (a) => a.endsWith(".sb3") || a.endsWith(".cube")
+        );
+
+        if (file) {
+            loadProjectFromPath(file);
+            if (_windows.main && !_windows.main.isDestroyed()) {
+                _windows.main.focus();
+                _windows.main.webContents.send(
+                    "navigate-to",
+                    pendingLaunchContext.route
+                );
+            }
+        }
+    });
+}
+app.on("open-file", (event, filePath) => {
+    event.preventDefault();
+    loadProjectFromPath(filePath);
+
+    if (_windows.main && !_windows.main.isDestroyed()) {
+        _windows.main.focus();
+        _windows.main.webContents.send(
+            "navigate-to",
+            pendingLaunchContext.route
+        );
+    }
+});
+
+//.............................................................................
+
 app.on("ready", () => {
     if (isDevelopment) {
         import("electron-devtools-installer")
@@ -742,26 +819,64 @@ ipcMain.on("usb-device-selected", (_e, msg) => {
     }
 });
 
-// === Initial Project ===
-const initialProjectDataPromise = (async () => {
-    if (!argv._.length) return;
-    const file = argv._[argv._.length - 1];
-    try {
-        return await promisify(fs.readFile)(file, null);
-    } catch (e) {
-        log.error(`Failed to load project: ${e}`);
-        if (_windows.main) {
-            dialog.showMessageBox(_windows.main, {
-                type: "error",
-                title: "Load Failed",
-                message: `Could not load:\n${file}`,
-                detail: e.message,
-            });
-        }
-    }
-})();
+// // === Initial Project ===
+// const initialProjectDataPromise = (async () => {
+//     if (!argv._.length) return;
+//     const file = argv._[argv._.length - 1];
+//     try {
+//         return await promisify(fs.readFile)(file, null);
+//     } catch (e) {
+//         log.error(`Failed to load project: ${e}`);
+//         if (_windows.main) {
+//             dialog.showMessageBox(_windows.main, {
+//                 type: "error",
+//                 title: "Load Failed",
+//                 message: `Could not load:\n${file}`,
+//                 detail: e.message,
+//             });
+//         }
+//     }
+// })();
 
-ipcMain.handle("get-initial-project-data", () => initialProjectDataPromise);
+// ipcMain.handle("get-initial-project-data", () => initialProjectDataPromise);
+
+//.................................................................................
+
+ipcMain.handle("get-initial-launch-context", async () => {
+    if (!pendingLaunchContext) return null;
+
+    try {
+        const data = await pendingLaunchContext.data;
+        return {
+            filePath: pendingLaunchContext.filePath,
+            fileType: pendingLaunchContext.fileType,
+            route: pendingLaunchContext.route,
+            data,
+        };
+    } catch (err) {
+        dialog.showErrorBox("Open Failed", err.message);
+        return null;
+    }
+});
+
+// Renderer can now call this to get the initial file/project
+ipcMain.handle("get-initial-project-data", async () => {
+    if (!pendingLaunchContext) return null;
+    try {
+        const data = await pendingLaunchContext.data;
+        return {
+            filePath: pendingLaunchContext.filePath,
+            fileType: pendingLaunchContext.fileType,
+            route: pendingLaunchContext.route,
+            data,
+        };
+    } catch (err) {
+        log.error(`Failed to read initial project data: ${err}`);
+        return null;
+    }
+});
+
+//...........................................................................................
 
 ipcMain.handle("set-window-size", (_event, minWidth, minHeight) => {
     if (cublocksWin) {
