@@ -229,7 +229,7 @@ class ESP32SerialExtension {
                         {
                             text: "IO14",
 
-                            value: "4",
+                            value: "14",
                         },
                         {
                             text: "IO15",
@@ -358,7 +358,7 @@ class ESP32SerialExtension {
                         {
                             text: "IO14",
 
-                            value: "4",
+                            value: "14",
                         },
                         {
                             text: "IO15",

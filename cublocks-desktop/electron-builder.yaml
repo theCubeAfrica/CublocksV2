@@ -27,12 +27,12 @@ extraResources:
 # ======================================================
 fileAssociations:
     - ext: sb3
-      name: Cublocks Project
+      name: Cublocks Games & Animation Project
       description: Games & Animation Project File
       role: Editor
 
     - ext: cube
-      name: Cublocks Project
+      name: Cublocks Robotics Project
       description: Robotics Project File
       role: Editor
 
@@ -145,6 +145,4 @@ linux:
 
     asarUnpack:
         - chrome-sandbox
-
-
 # ======================================================
