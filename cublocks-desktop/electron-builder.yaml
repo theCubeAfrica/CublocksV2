@@ -27,13 +27,13 @@ extraResources:
 # ======================================================
 fileAssociations:
     - ext: sb3
-      name: Scratch 3 Project
-      description: Scratch 3 Project File
+      name: Cublocks Project
+      description: Games & Animation Project File
       role: Editor
 
     - ext: cube
       name: Cublocks Project
-      description: Cublocks Native Project File
+      description: Robotics Project File
       role: Editor
 
 # ======================================================
@@ -59,11 +59,11 @@ mac:
 
         # ---- FILE OWNERSHIP (CLAIM SB3) ----
         CFBundleDocumentTypes:
-            - CFBundleTypeName: Scratch 3 Project
+            - CFBundleTypeName: Cublocks Project
               CFBundleTypeRole: Editor
               LSHandlerRank: Owner
               LSItemContentTypes:
-                  - org.mit.scratch.sb3
+                  - com.thecubeafrica.cublocks.project
 
             - CFBundleTypeName: Cublocks Project
               CFBundleTypeRole: Editor
@@ -72,8 +72,8 @@ mac:
                   - com.thecubeafrica.cublocks.project
 
         UTExportedTypeDeclarations:
-            - UTTypeIdentifier: org.mit.scratch.sb3
-              UTTypeDescription: Scratch 3 Project File
+            - UTTypeIdentifier: com.thecubeafrica.cublocks.project
+              UTTypeDescription: Cublocks Project File
               UTTypeConformsTo:
                   - public.data
               UTTypeTagSpecification:

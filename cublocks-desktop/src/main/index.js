@@ -500,10 +500,15 @@ const getIsMicroBit = (d) => d.vendorId === 0x0d28 && d.productId === 0x0204;
 
 // === Main Window ===
 const createMainWindow = () => {
+    let search = "route=splash";
+    if (pendingLaunchContext) {
+        search = `route=${pendingLaunchContext.route}`;
+    }
     const window = createWindow({
         width: defaultSize.width,
         height: defaultSize.height,
         title: `${packageJson.productName} ${packageJson.version}`,
+        search,
     });
     const wc = window.webContents;
 
@@ -819,27 +824,6 @@ ipcMain.on("usb-device-selected", (_e, msg) => {
     }
 });
 
-// // === Initial Project ===
-// const initialProjectDataPromise = (async () => {
-//     if (!argv._.length) return;
-//     const file = argv._[argv._.length - 1];
-//     try {
-//         return await promisify(fs.readFile)(file, null);
-//     } catch (e) {
-//         log.error(`Failed to load project: ${e}`);
-//         if (_windows.main) {
-//             dialog.showMessageBox(_windows.main, {
-//                 type: "error",
-//                 title: "Load Failed",
-//                 message: `Could not load:\n${file}`,
-//                 detail: e.message,
-//             });
-//         }
-//     }
-// })();
-
-// ipcMain.handle("get-initial-project-data", () => initialProjectDataPromise);
-
 //.................................................................................
 
 ipcMain.handle("get-initial-launch-context", async () => {
@@ -856,23 +840,23 @@ ipcMain.handle("get-initial-launch-context", async () => {
     } catch (err) {
         dialog.showErrorBox("Open Failed", err.message);
         return null;
+    } finally {
+        pendingLaunchContext = null; // Clear after fetch to prevent reuse
     }
 });
 
 // Renderer can now call this to get the initial file/project
 ipcMain.handle("get-initial-project-data", async () => {
     if (!pendingLaunchContext) return null;
+
     try {
         const data = await pendingLaunchContext.data;
-        return {
-            filePath: pendingLaunchContext.filePath,
-            fileType: pendingLaunchContext.fileType,
-            route: pendingLaunchContext.route,
-            data,
-        };
+        return data; // Return only the data buffer for compatibility
     } catch (err) {
         log.error(`Failed to read initial project data: ${err}`);
         return null;
+    } finally {
+        pendingLaunchContext = null; // Clear after fetch to prevent reuse
     }
 });
 
