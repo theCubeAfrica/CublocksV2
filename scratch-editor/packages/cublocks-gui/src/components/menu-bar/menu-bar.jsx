@@ -836,8 +836,16 @@ class MenuBar extends React.Component {
                             />
                             <span className={styles.debugLabel}>
                                 {this.props.esp32Port
-                                    ? "Disconnect"
-                                    : "Connect"}
+                                    ? <FormattedMessage
+                                                defaultMessage="Disconnect"
+                                                description="Disconnect code button"
+                                                id="gui.menuBar.disconnect"
+                                            />
+                                    : <FormattedMessage
+                                                defaultMessage="Connect"
+                                                description="Connect code button"
+                                                id="gui.menuBar.connect"
+                                            />}
                             </span>
                         </div>
 
@@ -868,7 +876,12 @@ class MenuBar extends React.Component {
                                         <polygon points="6,4 20,12 6,20" />
                                     </svg>
                                     <span className={styles.debugLabel}>
-                                        Run
+                                        <FormattedMessage
+                                                defaultMessage="Run"
+                                                description="Run code button"
+                                                id="gui.menuBar.run"
+                                            />
+        
                                     </span>
                                 </div>
 
@@ -899,7 +912,11 @@ class MenuBar extends React.Component {
                                         />
                                     </svg>
                                     <span className={styles.debugLabel}>
-                                        Stop
+                                        <FormattedMessage
+                                                defaultMessage="Stop"
+                                                description="Stop code button"
+                                                id="gui.menuBar.stop"
+                                            />
                                     </span>
                                 </div>
                                 {/* Upload Button */}
@@ -933,7 +950,11 @@ class MenuBar extends React.Component {
                                         />
                                     </svg>
                                     <span className={styles.debugLabel}>
-                                        Upload
+                                        <FormattedMessage
+                                                defaultMessage="Upload"
+                                                description="Upload code button"
+                                                id="gui.menuBar.upload"
+                                            />
                                     </span>
                                 </div>
                                 {/* Reset Button */}
@@ -962,7 +983,11 @@ class MenuBar extends React.Component {
                                         <path d="M20 14a8 8 0 0 1 -16 0" />
                                     </svg>
                                     <span className={styles.debugLabel}>
-                                        Reset
+                                        <FormattedMessage
+                                                defaultMessage="Reset"
+                                                description="Reset code button"
+                                                id="gui.menuBar.reset"
+                                            />
                                     </span>
                                 </div>
                             </>

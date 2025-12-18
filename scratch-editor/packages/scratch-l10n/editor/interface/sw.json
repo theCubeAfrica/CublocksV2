@@ -140,6 +140,7 @@
     "gui.directionPicker.rotationStyles.dontRotate": "Isizunguke",
     "gui.gui.addExtension": "Ongeza Kiendelezi",
     "gui.gui.codeTab": "Msimbo",
+    "gui.gui.terminalTab": "Temino",
     "gui.gui.backdropsTab": "Mandhari Za Nyuma",
     "gui.gui.costumesTab": "Mitindo",
     "gui.gui.soundsTab": "Sauti",
@@ -181,6 +182,12 @@
     "gui.gui.scriptingarealabel": "Eneo la Msimbo",
     "gui.controls.stagearea": "Eneo la Jukwaa",
     "gui.menuBar.changemode": "Badili Modi",
+    "gui.menuBar.connect": "Unganisha",
+    "gui.menuBar.disconnect": "Tenganisha",
+    "gui.menuBar.run": "Endesha",
+    "gui.menuBar.stop": "Komesha",
+    "gui.menuBar.upload": "Pakia",
+    "gui.menuBar.reset": "Weka upya",
     "gui.menuBar.restoreSprite": "Rejesha Kihusika",
     "gui.menuBar.restoreSound": "Rejesha Sauti",
     "gui.menuBar.restoreCostume": "Rejesha Mtindo",
@@ -599,5 +606,15 @@
     "gui.theme.default": "Original",
     "gui.theme.dark": "Dark",
     "gui.theme.highContrast": "High Contrast",
-    "gui.gui.defaultProjectTitle": "Mradi Wa Cublocks"
+    "gui.gui.defaultProjectTitle": "Mradi Wa Cublocks",
+    "gui.extension.esp32.description": "Unganisha na ESP32 ili kujenga miradi mahiri na shirikishi.",
+    "gui.extension.actuators.description":"Fanya mradi wako usogee, uangaze kwa kupepesa, au ufanye vitendo vya kufurahisha.",
+    "gui.extension.communication.description":"Tumia kebo (waya) kuwasiliana na bodi yako na kudhibiti mambo ya kuvutia.",
+    "gui.extension.sensors.description":"Ruhusu mradi wako kuhisi mambo kama mwanga, sauti, umbali, na mabadiliko mengine yanayokuzunguka.",
+    "gui.extension.link.description":"Dhibiti vifaa na roboti bila waya kwa kutumia programu ya LINK.",
+    "gui.extension.actuators.name": "Vifanyaji",
+    "gui.extension.communication.name": "Mawasiliano",
+    "gui.extension.sensors.name": "Vihisia",
+    "gui.extension.link.name": "LINK"
 }
+    
