@@ -117,6 +117,11 @@ const ariaMessages = defineMessages({
         defaultMessage: "Debug",
         description: "accessibility text for the debug button",
     },
+    changemode: {
+        id: "gui.menuBar.changemode",
+        defaultMessage: "Change Mode",
+        description: "Label for the change mode button",
+    },
 });
 
 const getScratchLogo = (platform) =>
@@ -970,12 +975,15 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                              style={{ background: "#652FB5" }}
+                            style={{ background: "#652FB5" }}
                             onClick={this.props.onClickLinkButton}
                         >
                             LINK
                         </Button>
                         <Button
+                            aria-label={this.props.intl.formatMessage(
+                                ariaMessages.changemode,
+                            )}
                             className={classNames(
                                 // styles.menuBarButton,
                                 styles.menuBarItem,
@@ -984,7 +992,7 @@ class MenuBar extends React.Component {
                             )}
                             onClick={this.props.onClickMyButton}
                         >
-                            Change Mode
+                            <FormattedMessage {...ariaMessages.changemode} />
                         </Button>
 
                         {aboutButton}

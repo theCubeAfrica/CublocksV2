@@ -668,7 +668,13 @@ const GUIComponent = (props) => {
                                                 }
                                             >
                                                 <h3>
-                                                    <i>Scripting Area</i>
+                                                    <i>
+                                                        <FormattedMessage
+                                                            defaultMessage="Scripting Area"
+                                                            description="Scripting Area lable"
+                                                            id="gui.gui.scriptingarealabel"
+                                                        />
+                                                    </i>
                                                 </h3>
                                             </Box>
                                         </TabPanel>
