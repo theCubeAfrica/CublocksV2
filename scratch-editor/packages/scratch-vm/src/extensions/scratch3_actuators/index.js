@@ -1,3 +1,12 @@
+
+const formatMessage = require('format-message');
+
+//  formatMessage({
+//                     id: 'microbit.gesturesMenu.moved',
+//                     default: 'moved',
+//                     description: 'label for moved gesture in gesture picker for micro:bit extension'
+//                 })
+
 class ActuatorsExtension {
     constructor(runtime) {
         this.runtime = runtime;
