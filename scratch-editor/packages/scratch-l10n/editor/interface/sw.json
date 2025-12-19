@@ -140,7 +140,7 @@
     "gui.directionPicker.rotationStyles.dontRotate": "Isizunguke",
     "gui.gui.addExtension": "Ongeza Kiendelezi",
     "gui.gui.codeTab": "Msimbo",
-    "gui.gui.terminalTab": "Temino",
+    "gui.gui.terminalTab": "Terminali",
     "gui.gui.backdropsTab": "Mandhari Za Nyuma",
     "gui.gui.costumesTab": "Mitindo",
     "gui.gui.soundsTab": "Sauti",
@@ -615,6 +615,18 @@
     "gui.extension.actuators.name": "Vifanyaji",
     "gui.extension.communication.name": "Mawasiliano",
     "gui.extension.sensors.name": "Vihisia",
-    "gui.extension.link.name": "LINK"
+    "gui.extension.link.name": "LINK",
+    "gui.esp32.connected":"Imeunganishwa na Kidhibiti Kidogo",
+    "gui.esp32.disconnected":"Imetenganishwa na Kidhibiti Kidogo",
+    "gui.esp32.running":"Inatekeleza kodu kwenye Kidhibiti Kidogo...",
+    "gui.esp32.runComplete":"Kodu inatekelezwa",
+    "gui.esp32.uploading":"Inapakia kodu kwenye Kidhibiti Kidogo...",
+    "gui.esp32.uploadedSuccess":"Kodu imepakiwa kwa mafanikio na Kidhibiti Kidogo kimeanzishwa upya!",
+    "gui.esp32.stopped":"Utekelezaji umesimamishwa (Ctrl-C)",
+    "gui.esp32.reset":"Upya laini umetumwa kwa Kidhibiti Kidogo",
+    "gui.esp32.notConnected":"Kidhibiti Kidogo hakijaunganishwa",
+    "gui.esp32.uploadFailed":"Upakiaji umeshindwa — jaribu kuunganisha tena",
+    "gui.esp32.accessDenied":"Upatikanaji umekanushwa kwa Kidhibiti Kidogo",
+    "gui.esp32.unexpectedDisconnect":"Kidhibiti Kidogo kimetenganishwa bila kutarajiwa"
 }
     

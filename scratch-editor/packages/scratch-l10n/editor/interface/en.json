@@ -615,5 +615,17 @@
     "gui.extension.actuators.name": "Actuators",
     "gui.extension.communication.name": "Communication",
     "gui.extension.sensors.name": "Sensors",
-    "gui.extension.link.name": "LINK"
+    "gui.extension.link.name": "LINK",
+    "gui.esp32.connected":"Connected to Microcontroller",
+    "gui.esp32.disconnected":"Disconnected from Microcontroller",
+    "gui.esp32.running":"Running code on Microcontroller...",
+    "gui.esp32.runComplete":"Code is running",
+    "gui.esp32.uploading":"Uploading code to Microcontroller...",
+    "gui.esp32.uploadedSuccess":"Code uploaded successfully and Microcontroller restarted!",
+    "gui.esp32.stopped":"Execution stopped (Ctrl-C)",
+    "gui.esp32.reset":"Soft reset sent to Microcontroller",
+    "gui.esp32.notConnected":"Microcontroller not connected",
+    "gui.esp32.uploadFailed":"Upload failed — try reconnecting",
+    "gui.esp32.accessDenied":"Access denied to Microcontroller",
+    "gui.esp32.unexpectedDisconnect":"Microcontroller disconnected unexpectedly"
 }

@@ -1,3 +1,5 @@
+const formatMessage = require("format-message");
+
 class SensorsExtension {
     constructor(runtime) {
         this.runtime = runtime;
@@ -16,7 +18,12 @@ class SensorsExtension {
     getInfo() {
         return {
             id: "sensors",
-            name: "Sensors",
+            name: formatMessage({
+                id: "sensors.cartegory.name",
+                default: "Sensors",
+                description:
+                    "label for sensors category in the extensions palette",
+            }),
 
             color1: "#1083ef",
             color2: "#1083ef",
@@ -25,7 +32,15 @@ class SensorsExtension {
                 {
                     opcode: "DigitalSensorRead",
                     blockType: "Boolean",
-                    text: "Read Digital Sensor[D_SENSOR_TYPE] at [SENSOR_DPIN_IN]",
+
+                    text: formatMessage({
+                        id: "sensors.DigitalSensorRead.text",
+                        default:
+                            "Read Digital Sensor[D_SENSOR_TYPE] at [SENSOR_DPIN_IN]",
+                        description:
+                            "label for DigitalSensorRead text in the Sensors extensions palette",
+                    }),
+
                     arguments: {
                         D_SENSOR_TYPE: {
                             type: "number",
@@ -42,7 +57,15 @@ class SensorsExtension {
                 {
                     opcode: "AnalogSensorRead",
                     blockType: "reporter",
-                    text: "Read Analog Sensor [A_SENSOR_TYPE] at [SENSOR_APIN_IN]",
+
+                    text: formatMessage({
+                        id: "sensors.AnalogSensor.text",
+                        default:
+                            "Read Analog Sensor[A_SENSOR_TYPE] at [SENSOR_APIN_IN]",
+                        description:
+                            "label for AnalogSensorRead text in the Sensors extensions palette",
+                    }),
+
                     arguments: {
                         A_SENSOR_TYPE: {
                             type: "number",
@@ -59,7 +82,14 @@ class SensorsExtension {
                 {
                     opcode: "TouchSensorRead",
                     blockType: "reporter",
-                    text: "Read Touch Sensor at Pin [SENSOR_TPIN_IN]",
+
+                    text: formatMessage({
+                        id: "sensors.TouchSensorRead.text",
+                        default: "Read Touch Sensor at Pin [SENSOR_TPIN_IN]",
+                        description:
+                            "label for TouchSensorRead text in the Sensors extensions palette",
+                    }),
+
                     arguments: {
                         SENSOR_TPIN_IN: {
                             type: "number",
@@ -72,13 +102,27 @@ class SensorsExtension {
                 "---",
                 {
                     opcode: "DHTSensorMesure",
-                    text: "Update DTH sensor Measurements",
+                    text: formatMessage({
+                        id: "sensors.DHTSensorMesure.text",
+                        default: "Update DHT sensor Measurements",
+                        description:
+                            "label for DHTSensorMesure text in the Sensors extensions palette",
+                    }),
+
                     blockType: "command",
                 },
                 {
                     opcode: "DHTSensorRead",
                     blockType: "reporter",
-                    text: "Get [DATA_TYPE] from [DHT_SENSOR_TYPE] sensor at Pin [DHT_SENSOR_PIN]",
+
+                    text: formatMessage({
+                        id: "sensors.DHTSensorRead.text",
+                        default:
+                            "Get [DATA_TYPE] from [DHT_SENSOR_TYPE] sensor at Pin [DHT_SENSOR_PIN]",
+                        description:
+                            "label for DHTSensorRead text in the Sensors extensions palette",
+                    }),
+
                     arguments: {
                         DATA_TYPE: {
                             type: "number",
@@ -103,12 +147,22 @@ class SensorsExtension {
                     acceptReporters: true,
                     items: [
                         {
-                            text: "Temperature",
+                            text: formatMessage({
+                                id: "sensors.menu.temperature",
+                                default: "Temperature",
+                                description:
+                                    "label for Temperature in the Sensors extensions palette",
+                            }),
 
                             value: "temperature",
                         },
                         {
-                            text: "Humidity",
+                            text: formatMessage({
+                                id: "sensors.menu.humidity",
+                                default: "Humidity",
+                                description:
+                                    "label for Humidity in the Sensors extensions palette",
+                            }),
 
                             value: "humidity",
                         },
@@ -253,7 +307,12 @@ class SensorsExtension {
                             value: "4",
                         },
                         {
-                            text: "Generic",
+                            text: formatMessage({
+                                id: "sensors.menu.Generic",
+                                default: "Generic",
+                                description:
+                                    "label for Generic in the Sensors extensions palette",
+                            }),
 
                             value: "5",
                         },
@@ -283,7 +342,12 @@ class SensorsExtension {
                             value: "4",
                         },
                         {
-                            text: "Generic",
+                            text: formatMessage({
+                                id: "sensors.menu.Generic",
+                                default: "Generic",
+                                description:
+                                    "label for Generic in the Sensors extensions palette",
+                            }),
 
                             value: "5",
                         },

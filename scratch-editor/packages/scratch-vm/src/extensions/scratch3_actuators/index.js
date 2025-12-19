@@ -1,11 +1,4 @@
-
-const formatMessage = require('format-message');
-
-//  formatMessage({
-//                     id: 'microbit.gesturesMenu.moved',
-//                     default: 'moved',
-//                     description: 'label for moved gesture in gesture picker for micro:bit extension'
-//                 })
+const formatMessage = require("format-message");
 
 class ActuatorsExtension {
     constructor(runtime) {
@@ -25,7 +18,12 @@ class ActuatorsExtension {
     getInfo() {
         return {
             id: "actuators",
-            name: "Actuators",
+            name: formatMessage({
+                id: "actuators.cartegory.name",
+                default: "Actuators",
+                description:
+                    "label for actuators category in the extensions palette",
+            }),
 
             color1: "#b303a4",
             color2: "#b303a4",
@@ -33,7 +31,13 @@ class ActuatorsExtension {
             blocks: [
                 {
                     opcode: "ActuatorMoveMotor",
-                    text: "⚙ Move Motor [ACTUATOR_MOTOR_NO] in direction [ACTUATOR_MOTOR_DIR] with speed🚀[ACTUATOR_MOTOR_SPEED]%",
+                    text: formatMessage({
+                        id: "actuators.ActuatorMoveMotor.text",
+                        default:
+                            "⚙ Move Motor [ACTUATOR_MOTOR_NO] in direction [ACTUATOR_MOTOR_DIR] with speed 🚀[ACTUATOR_MOTOR_SPEED]%",
+                        description:
+                            "label for  ActuatorMoveMotor text in the actuators extensions palette",
+                    }),
                     blockType: "command",
                     arguments: {
                         ACTUATOR_MOTOR_NO: {
@@ -54,7 +58,13 @@ class ActuatorsExtension {
                 },
                 {
                     opcode: "ActuatorStopMotor",
-                    text: "🛑 Stop MOTOR [ACTUATOR_MOTOR_NO]",
+                    text: formatMessage({
+                        id: "actuators.ActuatorStopMotor.text",
+                        default: "🛑 Stop MOTOR [ACTUATOR_MOTOR_NO]",
+                        description:
+                            "label for  ActuatorStopMotor text in the actuators extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         ACTUATOR_MOTOR_NO: {
@@ -67,7 +77,15 @@ class ActuatorsExtension {
 
                 {
                     opcode: "ActuatorMoveServo",
-                    text: "🦾Set Servo on [SERVO_PIN_NO] to angle [SERVO_ANGLE]°",
+
+                    text: formatMessage({
+                        id: "actuators.ActuatorMoveServo.text",
+                        default:
+                            "🦾Set Servo on [SERVO_PIN_NO] to angle [SERVO_ANGLE]°",
+                        description:
+                            "label for  ActuatorMoveServo text in the actuators extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         SERVO_PIN_NO: {
@@ -113,12 +131,22 @@ class ActuatorsExtension {
                     acceptReporters: true,
                     items: [
                         {
-                            text: "Forward",
+                            text: formatMessage({
+                                id: "actuators.menu.forward",
+                                default: "Forward",
+                                description:
+                                    "label for Forward in the actuators extensions palette",
+                            }),
 
                             value: "forward",
                         },
                         {
-                            text: "Reverse",
+                            text: formatMessage({
+                                id: "actuators.menu.reverse",
+                                default: "Reverse",
+                                description:
+                                    "label for Reverse in the actuators extensions palette",
+                            }),
 
                             value: "backward",
                         },
