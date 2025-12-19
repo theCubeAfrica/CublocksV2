@@ -3,14 +3,13 @@ import { getLogger } from "../../common/logger";
 
 const serialLog = getLogger('renderer:serialcontrols');
 import { t, getCurrentLocale } from "../i18n/roboticsTranslations";
-import playicon from "../../../public/icons8-play-button-48.png"; // Adjust path based on file location
-import stopicon from "../../../public/icons8-stop-button-48.png"; // Adjust path based on file location
-import uploadicon from "../../../public/icons8-upload-to-cloud-48.png"; // Adjust path based on file location
-import reseticon from "../../../public/icons8-reset-48.png"; // Adjust path based on file location
+import playicon from "../../../public/icons8-play-button-48.png"; 
+import stopicon from "../../../public/icons8-stop-button-48.png"; 
+import uploadicon from "../../../public/icons8-upload-to-cloud-48.png"; 
+import reseticon from "../../../public/icons8-reset-48.png"; 
 
 const SerialControls = ({
     isConnected,
-    lastPort,
     isRunning,
     isUploading,
     isStopping,

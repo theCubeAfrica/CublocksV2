@@ -1,4 +1,5 @@
 const {spawn} = require('child_process');
+const path = require('path');
 const webpack = require('webpack');
 const WebpackDevServer = require('webpack-dev-server');
 const chalk = require('chalk');
@@ -33,7 +34,15 @@ const startRenderer = async () => {
             compress: true,
             port: PORT,
             headers: {'Access-Control-Allow-Origin': '*'},
-            historyApiFallback: true
+            historyApiFallback: true,
+            // PERFORMANCE FIX: Exclude LinkWebdist (15.1MB React Native Web bundle) from dev server
+            // This matches our production build optimization where we disabled LinkWebdist copying
+            static: {
+                directory: path.join(__dirname, '../src/renderer'),
+                staticOptions: {
+                    ignore: ['**/LinkWebdist/**'] // Exclude the 15MB LinkWebdist directory
+                }
+            }
         },
         compiler
     );

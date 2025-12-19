@@ -681,9 +681,7 @@ export const roboticsTranslations = {
 // Translation helper function
 export const t = (key, locale = 'en') => {
     const normalizedLocale = locale.toLowerCase();
-    const translations = roboticsTranslations[normalizedLocale] || 
-                        roboticsTranslations[normalizedLocale.split('-')[0]] ||
-                        roboticsTranslations['en'];
+    const translations = roboticsTranslations[normalizedLocale] || roboticsTranslations[normalizedLocale.split('-')[0]] || roboticsTranslations['en'];
     return translations[key] || key;
 };
 

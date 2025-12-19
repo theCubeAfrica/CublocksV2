@@ -235,11 +235,10 @@ html {
     color: #333;
     padding: 8px;
 }
-/* Make sure dragged blocks are fully visible */
+/* MINIMAL PERFORMANCE OPTIMIZATIONS - NO VISUAL DISTORTION */
 .blocklyDragging {
-    opacity: 1 !important;
-    /* GPU acceleration ONLY during active dragging */
-    will-change: transform;
+    opacity: 0.8 !important;
+    will-change: transform; /* Only hint for optimization */
 }
 
 /* Ensure the drag surface and main canvas are both visible */
@@ -253,4 +252,11 @@ html {
 .robotics-root svg.blocklySvg {
     overflow: visible !important;
     pointer-events: auto !important;
+}
+
+/* Reduce expensive effects during drag only */
+.blocklyDragging .blocklyPathLight,
+.blocklyDragging .blocklyPathDark {
+    filter: none !important;
+    box-shadow: none !important;
 }

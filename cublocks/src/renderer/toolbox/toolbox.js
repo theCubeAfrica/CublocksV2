@@ -31,6 +31,7 @@ export const getToolbox = (locale) => {
                 },
                 contents: [
                   { kind: "block", type: "digital_write" },
+                  { kind: "block", type: "digital_write_variable" },
                   { kind: "block", type: "digital_read" },
                   { kind: "block", type: "analog_write" },
                   { kind: "block", type: "analog_read" },
@@ -50,6 +51,8 @@ export const getToolbox = (locale) => {
                 },
                 contents: [
                   { kind: "block", type: "delay" },
+                  { kind: "block", type: "delay_ms" },
+                  { kind: "block", type: "random_delay" },
                   { kind: "block", type: "forever_block" },
                   { kind: "block", type: "controls_repeat_ext" },
                   { kind: "block", type: "controls_whileUntil" },
@@ -115,6 +118,10 @@ export const getToolbox = (locale) => {
                 },
                 {
                     kind: "block",
+                    type: "custom_math_random_bit",
+                },
+                {
+                    kind: "block",
                     type: "custom_math_round",
                     fields: {
                         OP: 'ROUND',
@@ -143,6 +150,41 @@ export const getToolbox = (locale) => {
                 {
                     kind: "block",
                     type: "custom_variable_get",
+                },
+                {
+                    kind: "block",
+                    type: "pin_variable",
+                },
+                {
+                    kind: "block",
+                    type: "i_variable",
+                },
+                {
+                    kind: "block",
+                    type: "custom_pin_list",
+                },
+                {
+                    kind: "block",
+                    type: "custom_list_create",
+                },
+                {
+                    kind: "block",
+                    type: "custom_for_each",
+                },                {
+                    kind: "block",
+                    type: "custom_pin_list",
+                },
+                {
+                    kind: "block",
+                    type: "blink_sequence",
+                },
+                {
+                    kind: "block",
+                    type: "custom_list_create",
+                },
+                {
+                    kind: "block",
+                    type: "custom_for_each",
                 },
             ],
         },

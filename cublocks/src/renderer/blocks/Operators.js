@@ -138,6 +138,18 @@ Blockly.Blocks['custom_math_random_int'] = {
   }
 };
 
+// Random bit (0 or 1)
+Blockly.Blocks['custom_math_random_bit'] = {
+  init: function() {
+    this.appendDummyInput()
+        .appendField('random bit (0 or 1)');
+    this.setOutput(true, 'Number');
+    this.setColour('#59C059');
+    this.setTooltip('Generate random bit - returns 0 or 1');
+    this.setHelpUrl('');
+  }
+};
+
 // Math round
 Blockly.Blocks['custom_math_round'] = {
   init: function() {

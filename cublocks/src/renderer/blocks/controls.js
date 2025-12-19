@@ -15,6 +15,39 @@ Blockly.Blocks["delay"] = {
   }
 };
 
+// ----------------- Millisecond Delay Block -----------------
+Blockly.Blocks["delay_ms"] = {
+  init: function () {
+    this.appendDummyInput()
+      .appendField("Wait")
+      .appendField(new Blockly.FieldNumber(100, 0, 10000, 1), "MS")
+      .appendField("milliseconds");
+    this.setInputsInline(true);
+    this.setPreviousStatement(true);
+    this.setNextStatement(true);
+    this.setStyle("control_blocks");
+    this.setTooltip("Pause for specified milliseconds");
+  }
+};
+
+// ----------------- Random Delay Block -----------------
+Blockly.Blocks["random_delay"] = {
+  init: function () {
+    this.appendValueInput("MIN")
+      .setCheck("Number")
+      .appendField("wait random");
+    this.appendValueInput("MAX")
+      .setCheck("Number")
+      .appendField("to");
+    this.appendDummyInput().appendField("milliseconds");
+    this.setInputsInline(true);
+    this.setPreviousStatement(true);
+    this.setNextStatement(true);
+    this.setStyle("control_blocks");
+    this.setTooltip("Wait for a random time between min and max milliseconds");
+  }
+};
+
 // ----------------- Forever Block -----------------
 Blockly.Blocks["forever_block"] = {
   init: function () {

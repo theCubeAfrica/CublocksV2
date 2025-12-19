@@ -55,8 +55,7 @@ Blockly.Blocks["digital_read"] = {
 Blockly.Blocks["analog_write"] = {
   init: function () {
     this.appendDummyInput()
-      .appendField("set PWM pin");
-    this.appendDummyInput()
+      .appendField("set PWM pin")
       .appendField(
         new Blockly.FieldDropdown([
           ["IO2", "2"], ["IO5", "5"], ["IO12", "12"], ["IO13", "13"],
@@ -65,11 +64,11 @@ Blockly.Blocks["analog_write"] = {
           ["IO27", "27"]
         ]),
         "PIN"
-      );
-    this.appendDummyInput()
+      )
       .appendField("duty");
-    this.appendDummyInput()
-      .appendField(new Blockly.FieldNumber(512, 0, 1023, 1), "PWM");
+    this.appendValueInput("DUTY")
+      .setCheck("Number");
+    this.setInputsInline(true);
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setStyle('esp_blocks');
@@ -131,5 +130,25 @@ Blockly.Blocks["led_off"] = {
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setStyle('esp_blocks');
+  }
+};
+
+// ----------------- Digital Write with Variable Pin -----------------
+Blockly.Blocks["digital_write_variable"] = {
+  init: function () {
+    this.appendValueInput("PIN")
+      .setCheck("Number")
+      .appendField("set digital pin");
+    this.appendDummyInput()
+      .appendField("output as")
+      .appendField(
+        new Blockly.FieldDropdown([["HIGH", "1"], ["LOW", "0"]]),
+        "STATE"
+      );
+    this.setInputsInline(true);
+    this.setPreviousStatement(true);
+    this.setNextStatement(true);
+    this.setStyle('esp_blocks');
+    this.setTooltip("Set a digital pin HIGH or LOW using variable pin number");
   }
 };

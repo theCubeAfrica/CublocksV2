@@ -1,8 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { spawn } = require("child_process");
 const { shell } = require("electron");
-const { SerialPort } = require("serialport");
 const MicroPythonBoard = require("./micropython.js");
 const { ipcLog, serialLog } = require("../../common/logger");
 const { trackEvent } = require("../../common/telemetry");

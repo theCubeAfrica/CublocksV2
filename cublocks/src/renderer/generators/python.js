@@ -145,6 +145,13 @@ forBlock["custom_math_random_int"] = function (block, gen) {
   return [code, Order.FUNCTION_CALL];
 };
 
+// Random bit (0 or 1)
+forBlock["custom_math_random_bit"] = function (block, gen) {
+  addImport(gen, 'import_random', 'import random');
+  const code = `random.getrandbits(1)`;
+  return [code, Order.FUNCTION_CALL];
+};
+
 // Math round
 forBlock["custom_math_round"] = function (block, gen) {
   const num = gen.valueToCode(block, 'NUM', Order.NONE) || '0';
@@ -193,10 +200,15 @@ forBlock["digital_write"] = function (block, gen) {
   const pin = block.getFieldValue("PIN");
   const state = block.getFieldValue("STATE");
 
-  addMachineImport(gen, "Pin");
-  addSetup(gen, `setup_out_${pin}`, `pin${pin} = Pin(${pin}, Pin.OUT)`);
-
-  return `pin${pin}.value(${state})\n`;
+  // Check if PIN field contains a variable reference (like "pin")
+  if (pin === "pin" || pin.startsWith("pin")) {
+    addMachineImport(gen, "Pin");
+    return `Pin(${pin}, Pin.OUT).value(${state})\n`;
+  } else {
+    addMachineImport(gen, "Pin");
+    addSetup(gen, `setup_out_${pin}`, `pin${pin} = Pin(${pin}, Pin.OUT)`);
+    return `pin${pin}.value(${state})\n`;
+  }
 };
 
 /* -------------------- DIGITAL READ -------------------- */
@@ -222,7 +234,7 @@ forBlock["analog_read"] = function (block, gen) {
 /* -------------------- ANALOG WRITE (PWM) -------------------- */
 forBlock["analog_write"] = function (block, gen) {
   const pin = block.getFieldValue("PIN");
-  const duty = block.getFieldValue("PWM");
+  const duty = gen.valueToCode(block, "DUTY", Order.NONE) || "512";
 
   addMachineImport(gen, "Pin", "PWM");
   addSetup(gen, `setup_pwm_${pin}`, `pwm${pin} = PWM(Pin(${pin}))`);
@@ -243,6 +255,15 @@ forBlock["set_led_pin"] = function (block, gen) {
 forBlock["led_on"] = () => `led.on()\n`;
 forBlock["led_off"] = () => `led.off()\n`;
 
+/* -------------------- DIGITAL WRITE WITH VARIABLE PIN -------------------- */
+forBlock["digital_write_variable"] = function (block, gen) {
+  const pin = gen.valueToCode(block, "PIN", Order.NONE) || "0";
+  const state = block.getFieldValue("STATE");
+
+  addMachineImport(gen, "Pin");
+  return `Pin(${pin}, Pin.OUT).value(${state})\n`;
+};
+
 /* ---------------------------------------------------
    CONTROL BLOCKS
 --------------------------------------------------- */
@@ -250,6 +271,22 @@ forBlock["led_off"] = () => `led.off()\n`;
 forBlock["delay"] = function (block, generator) {
   addImport(generator, "import_time", "import time");
   return `time.sleep(${block.getFieldValue("NAME")})\n`;
+};
+
+// Millisecond delay
+forBlock["delay_ms"] = function (block, generator) {
+  addImport(generator, "import_time", "import time");
+  const ms = block.getFieldValue("MS") || 100;
+  return `time.sleep_ms(${ms})\n`;
+};
+
+// Random delay generator
+forBlock["random_delay"] = function (block, generator) {
+  addImport(generator, "import_time", "import time");
+  addImport(generator, "import_random", "import random");
+  const min = generator.valueToCode(block, "MIN", generator.ORDER_ATOMIC) || "50";
+  const max = generator.valueToCode(block, "MAX", generator.ORDER_ATOMIC) || "200";
+  return `time.sleep_ms(random.randint(${min}, ${max}))\n`;
 };
 
 forBlock["forever_block"] = function (block, generator) {
@@ -658,6 +695,65 @@ forBlock["gateway_ip_config"] = function (block, generator) {
   addSetup(generator, "gateway_config", `ap = network.WLAN(network.AP_IF)\nap.active(True)\nap.config(essid='${ssid}', password='${password}')`);
 
   return `# Gateway configured (SSID: ${ssid}, IP: ${ip})\n`;
+};
+
+/* ---------------------------------------------------
+   LIST/ARRAY BLOCKS
+--------------------------------------------------- */
+
+// Generic list creation
+forBlock["custom_list_create"] = function (block, gen) {
+  const elements = [];
+  const itemCount = block.itemCount_ || 3;
+  for (let i = 0; i < itemCount; i++) {
+    const element = gen.valueToCode(block, 'ITEM' + i, Order.NONE) || '0';
+    elements.push(element);
+  }
+  const code = '[' + elements.join(', ') + ']';
+  return [code, Order.ATOMIC];
+};
+
+// Pin list creation (specialized for LED pins)
+forBlock["custom_pin_list"] = function (block, gen) {
+  const pins = block.getFieldValue('PINS');
+  const code = '[' + pins + ']';
+  return [code, Order.ATOMIC];
+};
+
+// For each in list - fixed variable name
+forBlock["custom_for_each"] = function (block, gen) {
+  const listCode = gen.valueToCode(block, 'LIST', Order.NONE) || '[]';
+  const body = gen.statementToCode(block, 'DO') || '    pass';
+  
+  const code = `for pin in ${listCode}:\n${body}`;
+  return code;
+};
+
+// Pin variable (for use inside for-each loops)
+forBlock["pin_variable"] = function (block, gen) {
+  return ['pin', Order.ATOMIC];
+};
+
+// i variable (for use in counting loops)
+forBlock["i_variable"] = function (block, gen) {
+  return ['i', Order.ATOMIC];
+};
+
+forBlock["blink_sequence"] = function (block, generator) {
+  addImport(generator, "import_machine", "from machine import Pin");
+  addImport(generator, "import_time", "import time");
+  
+  const pinList = generator.valueToCode(block, "PIN_LIST", generator.ORDER_ATOMIC) || "[2,4,5]";
+  const onTime = generator.valueToCode(block, "ON_TIME", generator.ORDER_ATOMIC) || "100";
+  const offTime = generator.valueToCode(block, "OFF_TIME", generator.ORDER_ATOMIC) || "100";
+  const delayTime = generator.valueToCode(block, "DELAY", generator.ORDER_ATOMIC) || "50";
+  
+  return `for pin in ${pinList}:\n` +
+         `  Pin(pin, Pin.OUT).value(1)\n` +
+         `  time.sleep_ms(${onTime})\n` +
+         `  Pin(pin, Pin.OUT).value(0)\n` +
+         `  time.sleep_ms(${offTime})\n` +
+         `  time.sleep_ms(${delayTime})\n`;
 };
 
 /* ---------------------------------------------------

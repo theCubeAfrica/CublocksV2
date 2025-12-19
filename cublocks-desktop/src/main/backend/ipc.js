@@ -1,10 +1,10 @@
 const fs = require("fs");
 const path = require("path");
-const { spawn } = require("child_process");
 const { shell } = require("electron");
 const { SerialPort } = require("serialport");
-
 const MicroPythonBoard = require("./micropython.js");
+const { ipcLog } = require("../../common/logger");
+const { trackEvent } = require("../../common/telemetry");
 
 const board = new MicroPythonBoard();
 let serialQueue = Promise.resolve();
@@ -698,4 +698,95 @@ module.exports = function registerIPCHandlers(
         }
         if (process.platform !== "darwin") app.quit();
     });
+
+        // ========================================
+        // TELEMETRY EVENT TRACKING
+        // ========================================
+        // Receive events from renderer process and forward to analytics
+        
+        ipcMain.on("track-event", (_event, { eventName, properties }) => {
+            trackEvent(eventName, properties);
+        });
+    
+        // ========================================
+        // SENTRY ERROR TESTING HANDLERS
+        // ========================================
+        // These handlers are for testing Sentry crash reporting integration
+        
+        ipcMain.handle("test-sentry-js-error", async () => {
+            ipcLog.warn("[SENTRY TEST] Triggering intentional JavaScript error in main process");
+            
+            // This will throw an error that Sentry should capture
+            setTimeout(() => {
+                // Call undefined function to generate error
+                thisWillCauseAnError();
+            }, 100);
+            
+            return { success: true, message: "Main process JS error triggered" };
+        });
+    
+        ipcMain.handle("test-sentry-native-crash", async () => {
+            ipcLog.error("[SENTRY TEST] TRIGGERING NATIVE CRASH IN MAIN PROCESS - APP WILL CRASH!");
+            
+            // Give time for the IPC response before crashing
+            setTimeout(() => {
+                process.crash();
+            }, 500);
+            
+            return { success: true, message: "Native crash will occur in 500ms" };
+        });
+    
+        // ==========================================
+        // TELEMETRY & ANALYTICS (OFFLINE-FIRST)
+        // ==========================================
+        
+        const { exportEventsForInvestors, syncLocalEvents, getStoragePath } = require("../../common/telemetry");
+    
+        // Export analytics data for manual delivery (USB/email)
+        ipcMain.handle("export-analytics", async () => {
+            try {
+                ipcLog.info("Exporting analytics data for investor report...");
+                const result = exportEventsForInvestors();
+                
+                if (!result) {
+                    return { success: false, error: "No events to export" };
+                }
+    
+                // Open folder in file explorer
+                shell.showItemInFolder(result.csv);
+    
+                return {
+                    success: true,
+                    csvPath: result.csv,
+                    summaryPath: result.summary,
+                    message: `Exported analytics data. You can now copy these files to USB or email them.`
+                };
+            } catch (error) {
+                ipcLog.error("Failed to export analytics:", error);
+                return { success: false, error: error.message };
+            }
+        });
+    
+        // Manual sync to PostHog (when internet available)
+        ipcMain.handle("sync-analytics", async () => {
+            try {
+                ipcLog.info("Manually syncing analytics to PostHog...");
+                await syncLocalEvents();
+                return { success: true, message: "Analytics synced successfully" };
+            } catch (error) {
+                ipcLog.error("Failed to sync analytics:", error);
+                return { success: false, error: error.message };
+            }
+        });
+    
+        // Get analytics storage location
+        ipcMain.handle("get-analytics-path", async () => {
+            try {
+                const storagePath = getStoragePath();
+                return { success: true, path: storagePath };
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        });
+    
 };

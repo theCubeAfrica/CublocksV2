@@ -96,22 +96,26 @@ module.exports = makeConfig(
                         ),
                         to: "static",
                     },
-                    {
-                        from: path.join("src/renderer", "LinkWebdist"),
-                        to: "LinkWebdist",
-                    },
-                    {
-                        from: path.join("src/renderer/BLE", "devices.css"),
-                        to: "LinkWebdist",
-                    },
-                    {
-                        from: path.join("src/renderer/BLE", "devices.html"),
-                        to: "LinkWebdist",
-                    },
-                    {
-                        from: path.join("src/renderer/BLE", "devices.js"),
-                        to: "LinkWebdist",
-                    },
+                    // 🚀 PERFORMANCE FIX: LinkWebdist disabled - saves 15.1MB bundle size
+                    // Replaced heavy React Native Web app with lightweight native dialogs
+                    // TODO: Re-enable with native Kotlin+Rust implementation in v2.1
+                    // 
+                    // {
+                    //     from: path.join("src/renderer", "LinkWebdist"),
+                    //     to: "LinkWebdist",
+                    // },
+                    // {
+                    //     from: path.join("src/renderer/BLE", "devices.css"),
+                    //     to: "LinkWebdist",
+                    // },
+                    // {
+                    //     from: path.join("src/renderer/BLE", "devices.html"),
+                    //     to: "LinkWebdist",
+                    // },
+                    // {
+                    //     from: path.join("src/renderer/BLE", "devices.js"),
+                    //     to: "LinkWebdist",
+                    // },
                     {
                         from: "extension-worker.{js,js.map}",
                         context: getModulePath("@scratch/scratch-gui"),

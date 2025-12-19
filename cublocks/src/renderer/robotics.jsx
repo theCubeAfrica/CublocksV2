@@ -434,15 +434,43 @@ const Robotics = () => {
                 },
                 colours: {
                     fieldShadow: "rgba(255, 255, 255, 0.3)",
-                    dragShadowOpacity: 0.6,
+                    dragShadowOpacity: 0.4, // Reduced opacity for better performance
                 },
-                // renderer: "zelos",
+                renderer: "zelos", // Use Zelos renderer for better performance
             });
             
             // Initialize Blockly's dropdown div container (fixes "Cannot read properties of undefined (reading 'remove')" error)
             if (Blockly.DropDownDiv) {
                 Blockly.DropDownDiv.createDom();
             }
+
+            // PERFORMANCE: Optimize drag performance with throttled updates
+            let dragThrottleId = null;
+            workspaceRef.current.addChangeListener((event) => {
+                if (event.type === Blockly.Events.BLOCK_DRAG) {
+                    // Throttle drag events to improve performance
+                    if (dragThrottleId) {
+                        clearTimeout(dragThrottleId);
+                    }
+                    dragThrottleId = setTimeout(() => {
+                        // Only update code after drag is complete
+                        if (!event.isStart) {
+                            updateCodeFromBlockly();
+                        }
+                    }, 100);
+                } else if (event.type !== Blockly.Events.UI) {
+                    // Update code for non-UI events immediately
+                    updateCodeFromBlockly();
+                }
+            });
+
+            // Disable expensive operations during drag
+            const originalUpdateCode = updateCodeFromBlockly;
+            workspaceRef.current.updateCodeFromBlockly = () => {
+                if (!workspaceRef.current.isDragging()) {
+                    originalUpdateCode();
+                }
+            };
             
             window.workspaceRef = workspaceRef.current;
             window.updateCodeFromBlockly = updateCodeFromBlockly;
