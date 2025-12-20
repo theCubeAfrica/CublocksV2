@@ -287,10 +287,17 @@ const createWindow = ({
             contextIsolation: false,
             nodeIntegration: true,
             experimentalFeatures: true,
+             devTools: isDevelopment, // 🔴 HARD DISABLE IN PRODUCTION
         },
         ...options,
     });
     const webContents = window.webContents;
+    // 🔒 PRODUCTION HARD LOCK — put this HERE
+if (!isDevelopment) {
+    webContents.on("devtools-opened", () => {
+        webContents.closeDevTools();
+    });
+}
 
     webContents.session.setPermissionRequestHandler(
         (webContents, permission, cb, details) => {
@@ -308,23 +315,54 @@ const createWindow = ({
         (webContents, permission) => permission === "serial"
     );
 
+    // webContents.on("before-input-event", (event, input) => {
+    //     if (
+    //         input.code === devToolKey.code &&
+    //         input.alt === devToolKey.alt &&
+    //         input.control === devToolKey.control &&
+    //         input.meta === devToolKey.meta &&
+    //         input.shift === devToolKey.shift &&
+    //         input.type === "keyDown" &&
+    //         !input.isAutoRepeat &&
+    //         !input.isComposing
+    //     ) {
+    //         event.preventDefault();
+    //         if (!window.isDestroyed()) {
+    //             webContents.openDevTools({ mode: "detach", activate: true });
+    //         }
+    //     }
+    // });
     webContents.on("before-input-event", (event, input) => {
+    if (!isDevelopment) {
+        // BLOCK ALL DEVTOOLS SHORTCUTS IN PRODUCTION
         if (
-            input.code === devToolKey.code &&
-            input.alt === devToolKey.alt &&
-            input.control === devToolKey.control &&
-            input.meta === devToolKey.meta &&
-            input.shift === devToolKey.shift &&
-            input.type === "keyDown" &&
-            !input.isAutoRepeat &&
-            !input.isComposing
+            input.key === "F12" ||
+            (input.control && input.shift && input.key?.toLowerCase() === "i") ||
+            (input.meta && input.alt && input.key?.toLowerCase() === "i")
         ) {
             event.preventDefault();
-            if (!window.isDestroyed()) {
-                webContents.openDevTools({ mode: "detach", activate: true });
-            }
         }
-    });
+        return;
+    }
+
+    // DEV MODE ONLY
+    if (
+        input.code === devToolKey.code &&
+        input.alt === devToolKey.alt &&
+        input.control === devToolKey.control &&
+        input.meta === devToolKey.meta &&
+        input.shift === devToolKey.shift &&
+        input.type === "keyDown" &&
+        !input.isAutoRepeat &&
+        !input.isComposing
+    ) {
+        event.preventDefault();
+        if (!window.isDestroyed()) {
+            webContents.openDevTools({ mode: "detach", activate: true });
+        }
+    }
+});
+
 
     webContents.on("new-window", (event, url) => {
         log.info(`Opening external URL: ${url}`);
