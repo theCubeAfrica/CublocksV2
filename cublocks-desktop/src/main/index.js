@@ -287,17 +287,40 @@ const createWindow = ({
             contextIsolation: false,
             nodeIntegration: true,
             experimentalFeatures: true,
-             devTools: isDevelopment, // 🔴 HARD DISABLE IN PRODUCTION
+            devTools: isDevelopment, // 🔴 HARD DISABLE IN PRODUCTION
         },
         ...options,
     });
     const webContents = window.webContents;
     // 🔒 PRODUCTION HARD LOCK — put this HERE
-if (!isDevelopment) {
-    webContents.on("devtools-opened", () => {
-        webContents.closeDevTools();
+
+    // === HANDLE mailto: links in all windows (fixes sub-window issue) ===
+    webContents.setWindowOpenHandler(({ url }) => {
+        if (url.startsWith("mailto:")) {
+            shell
+                .openExternal(url)
+                .catch((err) => log.error("Failed to open mailto:", err));
+            return { action: "deny" };
+        }
+        // For all other external URLs, let the "new-window" handler below take care of it
+        return { action: "allow" };
     });
-}
+
+    // Fallback: also intercept navigation (covers <a href="mailto:"> clicks)
+    webContents.on("will-navigate", (event, navigationUrl) => {
+        if (navigationUrl.startsWith("mailto:")) {
+            event.preventDefault();
+            shell
+                .openExternal(navigationUrl)
+                .catch((err) => log.error("Failed to open mailto:", err));
+        }
+    });
+
+    if (!isDevelopment) {
+        webContents.on("devtools-opened", () => {
+            webContents.closeDevTools();
+        });
+    }
 
     webContents.session.setPermissionRequestHandler(
         (webContents, permission, cb, details) => {
@@ -333,36 +356,37 @@ if (!isDevelopment) {
     //     }
     // });
     webContents.on("before-input-event", (event, input) => {
-    if (!isDevelopment) {
-        // BLOCK ALL DEVTOOLS SHORTCUTS IN PRODUCTION
+        if (!isDevelopment) {
+            // BLOCK ALL DEVTOOLS SHORTCUTS IN PRODUCTION
+            if (
+                input.key === "F12" ||
+                (input.control &&
+                    input.shift &&
+                    input.key?.toLowerCase() === "i") ||
+                (input.meta && input.alt && input.key?.toLowerCase() === "i")
+            ) {
+                event.preventDefault();
+            }
+            return;
+        }
+
+        // DEV MODE ONLY
         if (
-            input.key === "F12" ||
-            (input.control && input.shift && input.key?.toLowerCase() === "i") ||
-            (input.meta && input.alt && input.key?.toLowerCase() === "i")
+            input.code === devToolKey.code &&
+            input.alt === devToolKey.alt &&
+            input.control === devToolKey.control &&
+            input.meta === devToolKey.meta &&
+            input.shift === devToolKey.shift &&
+            input.type === "keyDown" &&
+            !input.isAutoRepeat &&
+            !input.isComposing
         ) {
             event.preventDefault();
+            if (!window.isDestroyed()) {
+                webContents.openDevTools({ mode: "detach", activate: true });
+            }
         }
-        return;
-    }
-
-    // DEV MODE ONLY
-    if (
-        input.code === devToolKey.code &&
-        input.alt === devToolKey.alt &&
-        input.control === devToolKey.control &&
-        input.meta === devToolKey.meta &&
-        input.shift === devToolKey.shift &&
-        input.type === "keyDown" &&
-        !input.isAutoRepeat &&
-        !input.isComposing
-    ) {
-        event.preventDefault();
-        if (!window.isDestroyed()) {
-            webContents.openDevTools({ mode: "detach", activate: true });
-        }
-    }
-});
-
+    });
 
     webContents.on("new-window", (event, url) => {
         log.info(`Opening external URL: ${url}`);
