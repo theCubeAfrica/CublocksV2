@@ -1,0 +1,55 @@
+
+UART1 TX (Transmit): GPIO12(active low on boot and must be low during boot)
+UART1 RX (Receive): GPI39
+
+servo right hand
+servo1:GPIO18
+servo2:GPIO19
+servo3:GPIO23
+
+
+servo left hand
+servo1:GPIO5
+servo2:GPIO13
+servo3:GPIO14
+
+
+servo neck
+servo1:GPIO27
+
+
+pinoout arrangement
+dfplayer side
+GPIO18
+GPIO19
+GPIO23
+GPIO5 (active high on boot and must be high during boot)
+GPIO13
+GPIO14(active high on boot)
+GPIO27
+terminal side
+
+
+other pins on wemos
+Right side top
+SCL:GPIO22
+SDA:GPIO21
+
+left side top
+GPIO15(active high on boot and must be high during boot)
+GPIO33
+GPIO32
+
+left side bottom
+analog input :GPIO35
+analog input :GPIO34
+analog input :GPIO36
+
+
+AI module pins
+VCC:5V
+GND
+IOA27:GPIO_A17
+SCL:GPIO_B2
+SDA:GPIO_B3
+
