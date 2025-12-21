@@ -18,11 +18,48 @@ import telemetry from "./ScratchDesktopTelemetry";
 import MacOSMenu from "./MacOSMenu";
 import log from "../common/log.js";
 import packageJson from "../../package.json";
-//import registerIPCHandlers from "./backend/ipc.js";
 
-//auto updaterr
+//auto updater
 import { autoUpdater } from "electron-updater";
 
+//....................................................................................
+
+// =====================================================
+// File launch context (.sb3 → app, .cube → robotics)
+// =====================================================
+
+let pendingLaunchContext = null;
+
+const loadProjectFromPath = (filePath) => {
+    if (!filePath) return;
+
+    const ext = path.extname(filePath).toLowerCase();
+
+    let route = null;
+    if (ext === ".sb3") route = "app";
+    if (ext === ".cube") route = "robotics";
+    if (!route) return;
+
+    log.info(`File open detected: ${filePath} → ${route}`);
+
+    pendingLaunchContext = {
+        filePath,
+        fileType: ext.slice(1),
+        route,
+        data: promisify(fs.readFile)(filePath),
+    };
+};
+
+//...........................................................................
+
+if (argv._?.length) {
+    const file = argv._.find((a) => a.endsWith(".sb3") || a.endsWith(".cube"));
+    if (file) loadProjectFromPath(file);
+}
+
+//............................................................................
+
+//.....................................................................................
 // Suppress deprecation warning
 app.allowRendererProcessReuse = true;
 
@@ -59,9 +96,8 @@ const devToolKey =
 let splashfullUrl;
 let roboticsfullUrl;
 
-// 🔹  FUNCTION for updating the cublocks app:
+// 🔹 FUNCTION for updating the cublocks app:
 const initAutoUpdater = () => {
-    // Only run auto-update in production on supported platforms
     if (isDevelopment) {
         log.info("Auto-updater: skipped in development mode");
         return;
@@ -72,13 +108,9 @@ const initAutoUpdater = () => {
         return;
     }
 
-    // Optional: pipe autoUpdater logs through your logger
     try {
-        // autoUpdater.logger is a winston-like logger; guard in case format differs
         autoUpdater.logger = log;
-        // If your log has transports, you can further configure levels here
     } catch (e) {
-        // Non-fatal
         log.warn("Failed to attach autoUpdater logger", e);
     }
 
@@ -111,7 +143,6 @@ const initAutoUpdater = () => {
     autoUpdater.on("update-downloaded", async (info) => {
         log.info(`Auto-updater: update ${info.version} downloaded`);
 
-        // Ask the user if they want to restart now
         if (_windows.main && !_windows.main.isDestroyed()) {
             const choice = await dialog.showMessageBox(_windows.main, {
                 type: "question",
@@ -130,13 +161,10 @@ const initAutoUpdater = () => {
                 log.info("Auto-updater: user chose to update later");
             }
         } else {
-            // If no window, just install immediately
             autoUpdater.quitAndInstall();
         }
     });
 
-    // With `publish` configured in electron-builder.yml (generic provider),
-    // autoUpdater will read app-update.yml and know where to check.
     autoUpdater.checkForUpdatesAndNotify();
 };
 
@@ -150,12 +178,12 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
         case "camera":
             title = "Camera Permission Denied";
             message =
-                "Permission to use the camera has been denied. Scratch will not be able to take a photo or use video sensing blocks.";
+                "Permission to use the camera has been denied. Cublocks will not be able to take a photo or use video sensing blocks.";
             break;
         case "microphone":
             title = "Microphone Permission Denied";
             message =
-                "Permission to use the microphone has been denied. Scratch will not be able to record sounds or detect loudness.";
+                "Permission to use the microphone has been denied. Cublocks will not be able to record sounds or detect loudness.";
             break;
         default:
             title = "Permission Denied";
@@ -163,8 +191,8 @@ const displayPermissionDeniedWarning = (browserWindow, permissionType) => {
     }
     const instructions =
         process.platform === "darwin"
-            ? 'To change Scratch permissions, please check "Security & Privacy" in System Preferences.'
-            : "To change Scratch permissions, please check your system settings and restart Scratch.";
+            ? 'To change Cublocks permissions, please check "Security & Privacy" in System Preferences.'
+            : "To change Cublocks permissions, please check your system settings and restart Cublocks.";
     message = `${message}\n\n${instructions}`;
 
     dialog
@@ -259,10 +287,40 @@ const createWindow = ({
             contextIsolation: false,
             nodeIntegration: true,
             experimentalFeatures: true,
+            devTools: isDevelopment, // 🔴 HARD DISABLE IN PRODUCTION
         },
         ...options,
     });
     const webContents = window.webContents;
+    // 🔒 PRODUCTION HARD LOCK — put this HERE
+
+    // === HANDLE mailto: links in all windows (fixes sub-window issue) ===
+    webContents.setWindowOpenHandler(({ url }) => {
+        if (url.startsWith("mailto:")) {
+            shell
+                .openExternal(url)
+                .catch((err) => log.error("Failed to open mailto:", err));
+            return { action: "deny" };
+        }
+        // For all other external URLs, let the "new-window" handler below take care of it
+        return { action: "allow" };
+    });
+
+    // Fallback: also intercept navigation (covers <a href="mailto:"> clicks)
+    webContents.on("will-navigate", (event, navigationUrl) => {
+        if (navigationUrl.startsWith("mailto:")) {
+            event.preventDefault();
+            shell
+                .openExternal(navigationUrl)
+                .catch((err) => log.error("Failed to open mailto:", err));
+        }
+    });
+
+    if (!isDevelopment) {
+        webContents.on("devtools-opened", () => {
+            webContents.closeDevTools();
+        });
+    }
 
     webContents.session.setPermissionRequestHandler(
         (webContents, permission, cb, details) => {
@@ -275,78 +333,44 @@ const createWindow = ({
         }
     );
 
-    // --- Web Serial API handling ---
-    const ses = window.webContents.session;
-
-    // Automatically grant serial permission
-    ses.setPermissionCheckHandler(
+    // Automatically grant serial permission for all windows (safe)
+    webContents.session.setPermissionCheckHandler(
         (webContents, permission) => permission === "serial"
     );
 
-    // Or use setDevicePermissionHandler for more control
-    // ses.setDevicePermissionHandler((details) => details.deviceType === 'serial');
-
-    // Handle port selection (auto-select the first available port)
-    // ses.on("select-serial-port", (event, portList, webContents, callback) => {
-    //     event.preventDefault();
-    //     if (portList.length > 0) {
-    //         console.log("Available ports:", portList);
-    //         callback(portList[0].portId); // Select first port
-    //     } else {
-    //         callback(""); // No port selected
+    // webContents.on("before-input-event", (event, input) => {
+    //     if (
+    //         input.code === devToolKey.code &&
+    //         input.alt === devToolKey.alt &&
+    //         input.control === devToolKey.control &&
+    //         input.meta === devToolKey.meta &&
+    //         input.shift === devToolKey.shift &&
+    //         input.type === "keyDown" &&
+    //         !input.isAutoRepeat &&
+    //         !input.isComposing
+    //     ) {
+    //         event.preventDefault();
+    //         if (!window.isDestroyed()) {
+    //             webContents.openDevTools({ mode: "detach", activate: true });
+    //         }
     //     }
     // });
-
-    ses.on("select-serial-port", (event, portList, webContents, callback) => {
-        event.preventDefault();
-
-        console.log("Detected ports:", portList);
-
-        const esp32Port = portList.find((port) => {
-            // Electron on Windows gives VID/PID as DECIMAL strings!
-            const vidDec = port.vendorId; // e.g. "6790"
-            const pidDec = port.productId; // e.g. "29987"
-
-            // Convert to number (or keep as string, both work)
-            const vid = Number(vidDec);
-            const pid = Number(pidDec);
-
-            // CH340/CH341 (by far the most common on ESP32 boards)
-            if (vid === 0x1a86 && (pid === 0x7523 || pid === 0x5523))
-                return true;
-
-            // CP210x
-            if (vid === 0x10c4 && pid === 0xea60) return true;
-
-            // Native USB ESP32-S2/S3/C3/C6/H2
-            if (vid === 0x303a) return true;
-
-            // FTDI
-            if (vid === 0x0403 && pid === 0x6001) return true;
-
-            return false;
-        });
-
-        if (esp32Port) {
-            const port = esp32Port.portId;
-            console.log("Auto-selected ESP32 (CH340) on", port);
-            callback(port);
-        } else {
-            console.log("No ESP32 detected – showing manual selector");
-            callback(""); // forces the built-in port picker
-        }
-    });
-
-    // Optional: react to plug/unplug (only fires after requestPort)
-    ses.on("serial-port-added", (event, port) => {
-        console.log("Serial port added:", port);
-    });
-
-    ses.on("serial-port-removed", (event, port) => {
-        console.log("Serial port removed:", port);
-    });
-
     webContents.on("before-input-event", (event, input) => {
+        if (!isDevelopment) {
+            // BLOCK ALL DEVTOOLS SHORTCUTS IN PRODUCTION
+            if (
+                input.key === "F12" ||
+                (input.control &&
+                    input.shift &&
+                    input.key?.toLowerCase() === "i") ||
+                (input.meta && input.alt && input.key?.toLowerCase() === "i")
+            ) {
+                event.preventDefault();
+            }
+            return;
+        }
+
+        // DEV MODE ONLY
         if (
             input.code === devToolKey.code &&
             input.alt === devToolKey.alt &&
@@ -377,19 +401,15 @@ const createWindow = ({
     window
         .loadURL(fullUrl)
         .catch((err) => log.error(`Failed to load URL ${fullUrl}: ${err}`));
-    /* Disable selection & dragging globally */
 
     webContents.on("did-finish-load", () => {
         webContents.insertCSS(`
-      /* Disable selection & dragging globally */
       * {
         -webkit-user-select: none !important;
         user-select: none !important;
         -webkit-user-drag: none !important;
         user-drag: none !important;
       }
-
-      /* Re-enable selection/editing where it makes sense */
       input,
       textarea,
       [contenteditable="true"],
@@ -400,8 +420,6 @@ const createWindow = ({
         -webkit-user-drag: auto !important;
         user-drag: auto !important;
       }
-
-      /* Keep normal pointer for clickable things */
       button,
       [role="button"],
       .btn {
@@ -409,8 +427,6 @@ const createWindow = ({
       }
     `);
     });
-
-    /* Disable selection & dragging globally */
 
     window.once("ready-to-show", () => {
         log.info("Window ready to show");
@@ -427,26 +443,17 @@ const createWindow = ({
 };
 
 // === Window Creators ===
-// const createAboutWindow = () =>
-//     createWindow({
-//         width: 400,
-//         height: 400,
-//         parent: _windows.main,
-//         url: "about.html",
-//         title: `About ${packageJson.productName}`,
-//     });
 const createAboutWindow = () =>
     createWindow({
         width: 400,
         height: 400,
-        parent: _windows.main, // keeps it tied to the main window
-        // modal: true, // important: blocks interaction with parent
+        parent: _windows.main,
         resizable: false,
         minimizable: false,
         maximizable: false,
-        frame: true, // <-- frameless
+        frame: true,
         title: `About ${packageJson.productName}`,
-        url: "about.html", // we'll show it when ready (optional, avoids flicker)
+        url: "about.html",
         autoHideMenuBar: true,
     });
 
@@ -457,11 +464,10 @@ const createPrivacyWindow = () =>
         parent: _windows.main,
         url: "privacy.html",
         title: `${packageJson.productName} Privacy Policy`,
-        // modal: true, // important: blocks interaction with parent
         resizable: false,
         minimizable: false,
         maximizable: false,
-        frame: true, // <-- frameless
+        frame: true,
         autoHideMenuBar: true,
     });
 
@@ -551,41 +557,22 @@ const createUsbWindow = () => {
 };
 
 const getIsProjectSave = (item) =>
-    item.getMimeType() === "application/x.scratch.sb3";
+    item.getMimeType() === "application/x.cublocks.cube";
 const getIsMicroBit = (d) => d.vendorId === 0x0d28 && d.productId === 0x0204;
 
 // === Main Window ===
 const createMainWindow = () => {
+    let search = "route=splash";
+    if (pendingLaunchContext) {
+        search = `route=${pendingLaunchContext.route}`;
+    }
     const window = createWindow({
         width: defaultSize.width,
         height: defaultSize.height,
         title: `${packageJson.productName} ${packageJson.version}`,
+        search,
     });
     const wc = window.webContents;
-    // 🔹 Web Serial API permission handling
-    // wc.session.setPermissionRequestHandler(
-    //     (webContents, permission, callback, details) => {
-    //         if (permission === "serial") {
-    //             console.log(
-    //                 "Web Serial permission requested from:",
-    //                 details.requestingUrl
-    //             );
-    //             // Allow the pop-up to appear
-    //             callback(true);
-    //         } else {
-    //             // fallback to existing permission handler
-    //             callback(false);
-    //         }
-    //     }
-    // );
-    // // 🔹 Log serial ports added/removed
-    // wc.session.on("serial-port-added", (_event, port) => {
-    //     console.log("Serial port added:", port);
-    // });
-
-    // wc.session.on("serial-port-removed", (_event, port) => {
-    //     console.log("Serial port removed:", port);
-    // });
 
     wc.session.on("will-download", (event, item) => {
         const isProject = getIsProjectSave(item);
@@ -690,6 +677,45 @@ if (process.platform === "win32") {
 
 let cublocksWin;
 
+//...........................................................................
+
+const gotLock = app.requestSingleInstanceLock();
+
+if (!gotLock) {
+    app.quit();
+} else {
+    app.on("second-instance", (_event, argv) => {
+        const file = argv.find(
+            (a) => a.endsWith(".sb3") || a.endsWith(".cube")
+        );
+
+        if (file) {
+            loadProjectFromPath(file);
+            if (_windows.main && !_windows.main.isDestroyed()) {
+                _windows.main.focus();
+                _windows.main.webContents.send(
+                    "navigate-to",
+                    pendingLaunchContext.route
+                );
+            }
+        }
+    });
+}
+app.on("open-file", (event, filePath) => {
+    event.preventDefault();
+    loadProjectFromPath(filePath);
+
+    if (_windows.main && !_windows.main.isDestroyed()) {
+        _windows.main.focus();
+        _windows.main.webContents.send(
+            "navigate-to",
+            pendingLaunchContext.route
+        );
+    }
+});
+
+//.............................................................................
+
 app.on("ready", () => {
     if (isDevelopment) {
         import("electron-devtools-installer")
@@ -708,12 +734,56 @@ app.on("ready", () => {
 
     _windows.main = createMainWindow();
     cublocksWin = _windows.main;
-    //registerIPCHandlers(cublocksWin, ipcMain, app, dialog);
 
-    // 🔹 INIT AUTO UPDATER HERE (after main window exists)
+    // === Web Serial API Handling - ATTACHED ONLY ONCE TO MAIN SESSION ===
+    const mainSession = _windows.main.webContents.session;
+
+    mainSession.on(
+        "select-serial-port",
+        (event, portList, webContents, callback) => {
+            event.preventDefault();
+
+            console.log("Detected ports:", portList);
+
+            const esp32Port = portList.find((port) => {
+                const vid = Number(port.vendorId);
+                const pid = Number(port.productId);
+
+                // CH340/CH341 (most common on ESP32 dev boards)
+                if (vid === 0x1a86 && (pid === 0x7523 || pid === 0x5523))
+                    return true;
+                // CP210x
+                if (vid === 0x10c4 && pid === 0xea60) return true;
+                // Native USB ESP32-S2/S3/C3/C6/H2
+                if (vid === 0x303a) return true;
+                // FTDI
+                if (vid === 0x0403 && pid === 0x6001) return true;
+
+                return false;
+            });
+
+            if (esp32Port) {
+                console.log("Auto-selected ESP32 on", esp32Port.portId);
+                callback(esp32Port.portId);
+            } else {
+                console.log("No ESP32 detected – showing manual selector");
+                callback(""); // Show built-in picker
+            }
+        }
+    );
+
+    mainSession.on("serial-port-added", (event, port) => {
+        console.log("Serial port added:", port);
+    });
+
+    mainSession.on("serial-port-removed", (event, port) => {
+        console.log("Serial port removed:", port);
+    });
+
+    // INIT AUTO UPDATER
     initAutoUpdater();
 
-    // USB Events
+    // USB Events (Micro:bit)
     const session = _windows.main.webContents.session;
     session.on("select-usb-device", (e, details, cb) => {
         e.preventDefault();
@@ -750,7 +820,6 @@ app.on("ready", () => {
 });
 
 // === IPC HANDLERS ===
-
 ipcMain.on("open-about-window", () => {
     if (!_windows.main?.isDestroyed()) {
         _windows.about = createAboutWindow();
@@ -759,13 +828,10 @@ ipcMain.on("open-about-window", () => {
     }
 });
 
-// --- SPA-style navigation IPC ---
 ipcMain.on("go-to", (_e, route) => {
     if (!_windows.main || _windows.main.isDestroyed()) return;
     const wc = _windows.main.webContents;
     if (wc.isDestroyed()) return;
-
-    // Send route to renderer
     wc.send("navigate-to", route);
 });
 
@@ -820,37 +886,49 @@ ipcMain.on("usb-device-selected", (_e, msg) => {
     }
 });
 
-// === Initial Project ===
-const initialProjectDataPromise = (async () => {
-    if (!argv._.length) return;
-    const file = argv._[argv._.length - 1];
+//.................................................................................
+
+ipcMain.handle("get-initial-launch-context", async () => {
+    if (!pendingLaunchContext) return null;
+
     try {
-        return await promisify(fs.readFile)(file, null);
-    } catch (e) {
-        log.error(`Failed to load project: ${e}`);
-        if (_windows.main) {
-            dialog.showMessageBox(_windows.main, {
-                type: "error",
-                title: "Load Failed",
-                message: `Could not load:\n${file}`,
-                detail: e.message,
-            });
-        }
+        const data = await pendingLaunchContext.data;
+        return {
+            filePath: pendingLaunchContext.filePath,
+            fileType: pendingLaunchContext.fileType,
+            route: pendingLaunchContext.route,
+            data,
+        };
+    } catch (err) {
+        dialog.showErrorBox("Open Failed", err.message);
+        return null;
+    } finally {
+        pendingLaunchContext = null; // Clear after fetch to prevent reuse
     }
-})();
+});
 
-ipcMain.handle("get-initial-project-data", () => initialProjectDataPromise);
+// Renderer can now call this to get the initial file/project
+ipcMain.handle("get-initial-project-data", async () => {
+    if (!pendingLaunchContext) return null;
 
-// Other IPC handlers (unchanged)
+    try {
+        const data = await pendingLaunchContext.data;
+        return data; // Return only the data buffer for compatibility
+    } catch (err) {
+        log.error(`Failed to read initial project data: ${err}`);
+        return null;
+    } finally {
+        pendingLaunchContext = null; // Clear after fetch to prevent reuse
+    }
+});
+
+//...........................................................................................
+
 ipcMain.handle("set-window-size", (_event, minWidth, minHeight) => {
     if (cublocksWin) {
         cublocksWin.setMinimumSize(minWidth, minHeight);
     }
 });
-
-/* ipcMain.handle("confirm-close", () => {
-        app.exit();
-    });*/
 
 ipcMain.handle("is-packaged", () => app.isPackaged);
 ipcMain.handle("get-app-path", () => app.getAppPath());
@@ -879,34 +957,3 @@ ipcMain.handle("launch-app", async (_event, urlScheme) => {
 ipcMain.handle("open-url", async (_event, url) => {
     shell.openExternal(url);
 });
-
-/*cublocksWin.on("close", (event) => {
-        event.preventDefault();
-        cublocksWin.webContents.send("check-before-close");
-    // });*/
-
-// ipcMain.on("remember-port", (_event, port) => {
-//     const configPath = path.join(
-//         app.getPath("userData"),
-//         "cublock-config.json"
-//     );
-//     fs.writeFileSync(
-//         configPath,
-//         JSON.stringify({ lastPort: port }, null, 2)
-//     );
-// });
-
-// app.on("window-all-closed", async () => {
-//     if (isOperationRunning) {
-//         await cancelOperation();
-//         await serialQueue;
-//     }
-//     try {
-//         if (board.serial && board.serial.isOpen) {
-//             await board.close();
-//         }
-//     } catch (err) {
-//         console.error("Failed to close board on exit:", err.message);
-//     }
-//     if (process.platform !== "darwin") app.quit();
-// });
