@@ -1,0 +1,12 @@
+{
+  "name": "cublocks-telemetry-receiver",
+  "version": "1.0.0",
+  "description": "Simple telemetry receiver for Cublocks Desktop",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
