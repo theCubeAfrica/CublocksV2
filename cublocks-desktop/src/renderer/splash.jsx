@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import styles from "./splash.css";
 import happyRobot from "../icon/happyRobot.png"; // Adjust path based on file location
+import { useTranslation } from "react-i18next";
+import i18n from "./i18n";
+
+import { LOCALE_STORAGE_KEY } from "../../../constants/locale";
 
 // Safe Electron access
 const { ipcRenderer } =
@@ -9,18 +13,24 @@ const { ipcRenderer } =
         : { ipcRenderer: null };
 
 const SplashElement = () => {
-    const [speechText, setSpeechText] = useState(
-        "Pick where you want to play today!"
-    );
+    const { t } = useTranslation();
+
+    // Initialize i18next language from Scratch locale
+    useEffect(() => {
+        const savedLocale = localStorage.getItem(LOCALE_STORAGE_KEY) || "en";
+        i18n.changeLanguage(savedLocale);
+    }, []);
 
     const messages = [
-        "Let's have some fun!",
-        "What will you create today?",
-        "Adventure awaits!",
-        "Your imagination is the limit!",
-        "Ready to play?",
-        "Pick your playground!",
+        t("msg_fun"),
+        t("msg_create"),
+        t("msg_ready"),
+        t("msg_adventure"),
+        t("msg_imagination"),
+        t("msg_playground"),
     ];
+
+    const [speechText, setSpeechText] = useState(messages[0]);
 
     const handleSelect = useCallback((mode) => {
         // Add fade-out effect
@@ -154,7 +164,7 @@ const SplashElement = () => {
         <div className={styles.splashWrap}>
             <div className={styles.stars}></div>
             <div className={styles.floatingShapes}></div>
-            <h2 className={styles.tagline}>Choose Your Adventure!</h2>
+            <h2 className={styles.tagline}>{t("splash_title")}</h2>
             <div className={styles.speechBubble}>{speechText}</div>
             <img
                 src={happyRobot}
@@ -173,12 +183,11 @@ const SplashElement = () => {
                     >
                         🎮
                     </span>
-                    <span className={styles.btnText}>Games & Animations</span>
+                    <span className={styles.btnText}>{t("games")}</span>
                 </button>
                 <button
                     className={`${styles.modeButton} ${styles.roboticsBtn}`}
                     onClick={() => handleSelect("robotics")}
-                    
                 >
                     <span
                         className={styles.emoji}
@@ -187,7 +196,7 @@ const SplashElement = () => {
                     >
                         🤖
                     </span>
-                    <span className={styles.btnText}>Robotics Playground</span>
+                    <span className={styles.btnText}>{t("robotics")}</span>
                 </button>
             </div>
         </div>
