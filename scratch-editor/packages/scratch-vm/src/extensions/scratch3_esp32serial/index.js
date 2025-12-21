@@ -1,3 +1,5 @@
+const formatMessage = require("format-message");
+
 class ESP32SerialExtension {
     constructor(runtime) {
         this.runtime = runtime;
@@ -16,7 +18,12 @@ class ESP32SerialExtension {
     getInfo() {
         return {
             id: "esp32serial",
-            name: "ESP32",
+            name: formatMessage({
+                id: "Esp32.cartegory.name",
+                default: "ESP32",
+                description:
+                    "label for ESP32 category in the extensions palette",
+            }),
 
             color1: "#066066",
             color2: "#066066",
@@ -25,11 +32,24 @@ class ESP32SerialExtension {
                 {
                     opcode: "whenEsp32Start",
                     blockType: "hat",
-                    text: "when ESP32 Start",
+                    text: formatMessage({
+                        id: "Esp32.WhenStart.text",
+                        default: "when ESP32 Start",
+                        description:
+                            "label for  when ESP32 Start text in the ESP32 extensions palette",
+                    }),
                 },
                 {
                     opcode: "Esp32DigitalWrite",
-                    text: "Set Digital Pin [ESP_DPIN_OUT] Output as [ESP_DPIN_OUT_STATE]",
+
+                    text: formatMessage({
+                        id: "Esp32.Esp32DigitalWrite.text",
+                        default:
+                            "Set Digital Pin [ESP_DPIN_OUT] Output as [ESP_DPIN_OUT_STATE]",
+                        description:
+                            "label for  Esp32DigitalWrite text in the ESP32 extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         ESP_DPIN_OUT: {
@@ -46,7 +66,15 @@ class ESP32SerialExtension {
                 },
                 {
                     opcode: "Esp32AnalogWrite",
-                    text: "Set PWM Pin [ESP_PWMPIN_OUT] Output as [ESP_DPIN_OUT_VALUE]",
+
+                    text: formatMessage({
+                        id: "Esp32.Esp32AnalogWrite.text",
+                        default:
+                            "Set PWM Pin [ESP_PWMPIN_OUT] Output as [ESP_DPIN_OUT_VALUE]",
+                        description:
+                            "label for  Esp32AnalogWrite text in the ESP32 extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         ESP_PWMPIN_OUT: {
@@ -64,7 +92,14 @@ class ESP32SerialExtension {
                 {
                     opcode: "Esp32DigitalRead",
                     blockType: "Boolean",
-                    text: "Read Digital Pin [ESP_DPIN_IN]",
+
+                    text: formatMessage({
+                        id: "Esp32.Esp32DigitalRead.text",
+                        default: "Read Digital Pin [ESP_DPIN_IN]",
+                        description:
+                            "label for  Esp32DigitalRead text in the ESP32 extensions palette",
+                    }),
+
                     arguments: {
                         ESP_DPIN_IN: {
                             type: "number",
@@ -76,7 +111,14 @@ class ESP32SerialExtension {
                 {
                     opcode: "Esp32AnalogRead",
                     blockType: "reporter",
-                    text: "Read Analog Pin [ESP_APIN_IN]",
+
+                    text: formatMessage({
+                        id: "Esp32.Esp32AnalogRead.text",
+                        default: "Read Analog Pin [ESP_APIN_IN]",
+                        description:
+                            "label for  Esp32AnalogRead text in the ESP32 extensions palette",
+                    }),
+
                     arguments: {
                         ESP_APIN_IN: {
                             type: "number",
@@ -191,12 +233,22 @@ class ESP32SerialExtension {
                     acceptReporters: true,
                     items: [
                         {
-                            text: "HIGH",
+                            text: formatMessage({
+                                id: "Esp32.menu.HIGH",
+                                default: "HIGH",
+                                description:
+                                    "label for HIGH in the Esp32 extensions palette",
+                            }),
 
                             value: "1",
                         },
                         {
-                            text: "LOW",
+                            text: formatMessage({
+                                id: "Esp32.menu.LOW",
+                                default: "LOW",
+                                description:
+                                    "label for LOW in the Esp32 extensions palette",
+                            }),
 
                             value: "0",
                         },
@@ -229,7 +281,7 @@ class ESP32SerialExtension {
                         {
                             text: "IO14",
 
-                            value: "4",
+                            value: "14",
                         },
                         {
                             text: "IO15",
@@ -358,7 +410,7 @@ class ESP32SerialExtension {
                         {
                             text: "IO14",
 
-                            value: "4",
+                            value: "14",
                         },
                         {
                             text: "IO15",

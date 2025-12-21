@@ -1,6 +1,7 @@
 directories:
     buildResources: buildResources
     output: dist
+
 appId: com.thecubeafrica.cublocks
 productName: "Cublocks"
 
@@ -12,66 +13,136 @@ files:
     - dist/main/
     - dist/renderer/
     - package.json
-extraResources: # copy the downloaded static assets to make sure they are available for the artifact
+
+extraResources:
     - from: static/
       to: static/
       filter:
           - "**/*"
     - from: drivers/CH341SER/
       to: CH341SER/
+
+# ======================================================
+# FILE ASSOCIATIONS (ALL PLATFORMS)
+# ======================================================
+fileAssociations:
+    - ext: sb3
+      name: Cublocks Games & Animation Project
+      description: Games & Animation Project File
+      role: Editor
+
+    - ext: cube
+      name: Cublocks Robotics Project
+      description: Robotics Project File
+      role: Editor
+
+# ======================================================
+# MACOS
+# ======================================================
 mac:
     category: public.app-category.education
     entitlements: buildResources/entitlements.mac.plist
+    hardenedRuntime: true
+    gatekeeperAssess: true
+    icon: buildResources/icons/mac/icon.icns
+    artifactName: "Cublocks-${version}.${ext}"
+
+    provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
+
     extendInfo:
         ITSAppUsesNonExemptEncryption: false
+
         NSCameraUsageDescription: >-
             This app requires camera access when using the video sensing blocks.
         NSMicrophoneUsageDescription: >-
             This app requires microphone access when recording sounds or detecting loudness.
-    gatekeeperAssess: true
-    hardenedRuntime: true
-    icon: buildResources/icons/mac/icon.icns
-    provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
-    artifactName: "Cublocks-${version}.${ext}"
+
+        # ---- FILE OWNERSHIP (CLAIM SB3) ----
+        CFBundleDocumentTypes:
+            - CFBundleTypeName: Cublocks Project
+              CFBundleTypeRole: Editor
+              LSHandlerRank: Owner
+              LSItemContentTypes:
+                  - com.thecubeafrica.cublocks.project
+
+            - CFBundleTypeName: Cublocks Project
+              CFBundleTypeRole: Editor
+              LSHandlerRank: Owner
+              LSItemContentTypes:
+                  - com.thecubeafrica.cublocks.project
+
+        UTExportedTypeDeclarations:
+            - UTTypeIdentifier: com.thecubeafrica.cublocks.project
+              UTTypeDescription: Cublocks Project File
+              UTTypeConformsTo:
+                  - public.data
+              UTTypeTagSpecification:
+                  public.filename-extension:
+                      - sb3
+
+            - UTTypeIdentifier: com.thecubeafrica.cublocks.project
+              UTTypeDescription: Cublocks Project File
+              UTTypeConformsTo:
+                  - public.data
+              UTTypeTagSpecification:
+                  public.filename-extension:
+                      - cube
+
     target:
         - dmg
         - mas
+
 dmg:
     title: "Cublocks ${version}"
+
 mas:
     category: public.app-category.education
     entitlements: buildResources/entitlements.mas.plist
     entitlementsInherit: buildResources/entitlements.mas.inherit.plist
     hardenedRuntime: false
     icon: buildResources/icons/mac/icon.icns
+
 masDev:
     type: development
     provisioningProfile: build/Development_com.thecubeafrica.cublocks.provisionprofile
+
+# ======================================================
+# WINDOWS
+# ======================================================
 win:
     icon: buildResources/icons/win/icon.ico
     target:
         - appx
         - nsis
+
 appx:
     identityName: theCubeAfrica.Cublocks
     publisherDisplayName: "TheCUBEafrica"
     publisher: "CN=2EC43DF1-469A-4119-9AB9-568A0A1FF65F"
     artifactName: "Cublocks-${version}-${arch}.${ext}"
+
 nsis:
-    oneClick: true # allow user to choose per-user or per-machine
+    oneClick: true
+    perMachine: true
+    allowElevation: true
+    include: scripts/installer.nsh
     artifactName: "Cublocks-${version}-Setup.${ext}"
-    perMachine: true # 🔹 install for all users (better for drivers)
-    allowElevation: true # 🔹 allow UAC elevation
-    include: scripts/installer.nsh # 🔹 NEW: our custom script
+
+# ======================================================
+# LINUX
+# ======================================================
 linux:
     target:
         - AppImage
-        - deb          # ← NEW: Adds DEB package build
+        - deb
     executableName: Cublocks
-    # Currently Linux builds are supported only for development and have
-    # not been tested in a production environment.
     category: Education
-    maintainer: "The CUBE Africa <contact@cublocks.thecubeafrica.com>"  # ← ADD THIS
-    # Ensure sandbox permissions are set
+    maintainer: "The CUBE Africa <contact@cublocks.thecubeafrica.com>"
+
+    mimeTypes:
+        - application/x-scratch-sb3
+        - application/x-cublocks-project
+
     asarUnpack:
         - chrome-sandbox
+# ======================================================

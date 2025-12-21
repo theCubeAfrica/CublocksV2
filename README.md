@@ -243,4 +243,6 @@ fi
 
 
 # in SWL cublocks-desktop build command to use small RAM
-- NODE_OPTIONS="--max-old-space-size=8192" npm run build
+- NODE_OPTIONS="--max-old-space-size=4000" npm run build
+
+- node --max-old-space-size=4096 node_modules/.bin/webpack --env NODE_ENV=production BUILD_TYPE=dist-standalone
