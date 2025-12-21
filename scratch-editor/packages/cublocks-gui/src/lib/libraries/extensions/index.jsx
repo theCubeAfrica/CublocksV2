@@ -102,41 +102,96 @@ export default [
         name: "ESP32",
         extensionId: "esp32serial",
         iconURL: esp32Icon,
-        description:
-            "Connect to an ESP32 to build smart and interactive projects.",
+
+        description: (
+            <FormattedMessage
+                defaultMessage="Connect to an ESP32 to build smart and interactive projects."
+                description="Description for the 'ESP32' extension."
+                id="gui.extension.esp32.description"
+            />
+        ),
         featured: true,
         collaborator: "www.mitzkits.co.tz",
     },
     {
-        name: "Actuators",
+
+        name: (
+            <FormattedMessage
+                defaultMessage="Actuators"
+                description="Name for the 'Actuators' extension."
+                id="gui.extension.actuators.name"
+            />
+        ),
         extensionId: "actuators",
         iconURL: actuatorsIcon,
-        description: "Make your project move, blink, or create fun actions.",
+
+        description: (
+            <FormattedMessage
+                defaultMessage="Make your project move, blink, or create fun actions."
+                description="Description for the 'Actuators' extension."
+                id="gui.extension.actuators.description"
+            />
+        ),
         featured: true,
     },
     {
-        name: "communication",
+        name: (
+            <FormattedMessage
+                defaultMessage="Communication"
+                description="Name for the 'Communication' extension."
+                id="gui.extension.communication.name"
+            />
+        ),
         extensionId: "communication",
         iconURL: communicationIcon,
-        description:
-            "Use a cable(wire) to talk to your board and control cool stuff.",
+        description: (
+            <FormattedMessage
+                defaultMessage="Use a cable(wire) to talk to your board and control cool stuff."
+                description="Description for the 'Communication' extension."
+                id="gui.extension.communication.description"
+            />
+        ),
         featured: true,
     },
     {
-        name: "LINK",
+    
+        name: (
+            <FormattedMessage
+                defaultMessage="LINK"
+                description="Name for the 'LINK' extension."
+                id="gui.extension.link.name"
+            />
+        ),
         extensionId: "link",
         iconURL: linkIcon,
-        description:
-            "Control devices and robots wirelessly using the LINK app.",
+            description: (
+            <FormattedMessage
+                defaultMessage="Control devices and robots wirelessly using the LINK app."
+                description="Description for the 'LINK' extension."
+                id="gui.extension.link.description"
+            />
+        ),
         featured: true,
         bluetoothRequired: true,
     },
     {
-        name: "sensors",
+    
+        name: (
+            <FormattedMessage
+                defaultMessage="Sensors"
+                description="Name for the 'Sensors' extension."
+                id="gui.extension.sensors.name"
+            />
+        ),
         extensionId: "sensors",
         iconURL: sensorsIcon,
-        description:
-            "Let your project feel things like light, sound,distance,and other changes around you.",
+        description: (
+            <FormattedMessage
+                defaultMessage="Let your project feel things like light, sound,distance,and other changes around you."
+                description="Description for the 'Sensors' extension."
+                id="gui.extension.sensors.description"
+            />
+        ),
         featured: true,
     },
 ];

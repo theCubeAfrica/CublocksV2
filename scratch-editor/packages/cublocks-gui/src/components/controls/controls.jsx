@@ -20,6 +20,11 @@ const messages = defineMessages({
         defaultMessage: "Stop",
         description: "Stop button title",
     },
+     stagearea: {
+        id: "gui.controls.stagearea",
+        defaultMessage: "Stage Area",
+        description: "Stage area title",
+    },
 });
 
 const Controls = function (props) {
@@ -51,7 +56,7 @@ const Controls = function (props) {
 
                 {/* turbo ? <TurboMode /> : null */}
             </div>
-            <h3 className={styles.stagetitle}><i>Stage Area</i></h3>
+            <h3 className={styles.stagetitle}><i>{intl.formatMessage(messages.stagearea)}</i></h3>
         </>
     );
 };

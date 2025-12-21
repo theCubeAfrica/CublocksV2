@@ -1,3 +1,5 @@
+const formatMessage = require("format-message");
+
 class CommunicationExtension {
     constructor(runtime) {
         this.runtime = runtime;
@@ -16,7 +18,12 @@ class CommunicationExtension {
     getInfo() {
         return {
             id: "communication",
-            name: "Communication",
+            name: formatMessage({
+                id: "communication.cartegory.name",
+                default: "Communication",
+                description:
+                    "label for communication category in the extensions palette",
+            }),
 
             color1: "#ff6b3d",
             color2: "#ff6b3d",
@@ -24,7 +31,15 @@ class CommunicationExtension {
             blocks: [
                 {
                     opcode: "CommunicationSrialInit",
-                    text: "Set Serial[CS_PORT_NO] baudrate to [BAUD_RATE] use Pin [CS_PORT_TX]as TX and Pin[CS_PORT_RX] as RX",
+
+                    text: formatMessage({
+                        id: "communication.CommunicationSrialInit.text",
+                        default:
+                            "Set Serial[CS_PORT_NO] baudrate to [BAUD_RATE] use Pin [CS_PORT_TX]as TX and Pin[CS_PORT_RX] as RX",
+                        description:
+                            "label for  CommunicationSrialInit text in the communication extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         CS_PORT_NO: {
@@ -51,7 +66,14 @@ class CommunicationExtension {
                 },
                 {
                     opcode: "CommunicationSrialSend",
-                    text: "Write [CS_SEND_DATA] on Serial [CS_PORT_NO]",
+
+                    text: formatMessage({
+                        id: "communication.CommunicationSrialSend.text",
+                        default: "Write [CS_SEND_DATA] on Serial [CS_PORT_NO]",
+                        description:
+                            "label for  CommunicationSrialSend text in the communication extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         CS_PORT_NO: {
@@ -61,7 +83,12 @@ class CommunicationExtension {
                         },
                         CS_SEND_DATA: {
                             type: "string",
-                            defaultValue: "Hello",
+                            defaultValue: formatMessage({
+                                id: "communication.CommunicationTerminalPrint.defaultValue",
+                                default: "Hello",
+                                description:
+                                    "label for default value in the communication extensions palette",
+                            }),
                         },
                     },
                 },
@@ -70,7 +97,14 @@ class CommunicationExtension {
                 {
                     opcode: "CommunicationSCDAvalability",
                     blockType: "Boolean",
-                    text: "Is data available on serial [CS_PORT_NO]",
+
+                    text: formatMessage({
+                        id: "communication.CommunicationSCDAvalability.text",
+                        default: "Is data available on serial [CS_PORT_NO]",
+                        description:
+                            "label for  CommunicationSCDAvalability text in the communication extensions palette",
+                    }),
+
                     arguments: {
                         CS_PORT_NO: {
                             type: "number",
@@ -82,7 +116,14 @@ class CommunicationExtension {
                 {
                     opcode: "CommunicationSRD",
                     blockType: "reporter",
-                    text: "Read data from Serial [CS_PORT_NO]",
+
+                    text: formatMessage({
+                        id: "communication.CommunicationSRD.text",
+                        default: "Read data from Serial [CS_PORT_NO]",
+                        description:
+                            "label for  CommunicationSRD text in the communication extensions palette",
+                    }),
+
                     arguments: {
                         CS_PORT_NO: {
                             type: "string",
@@ -94,7 +135,15 @@ class CommunicationExtension {
                 {
                     opcode: "CommunicationSRCDR",
                     blockType: "Boolean",
-                    text: "Is data serial [CS_PORT_NO] equals to [CS_DATA_TO_COMPARE]",
+
+                    text: formatMessage({
+                        id: "communication.CommunicationSRCDR.text",
+                        default:
+                            "Is data serial [CS_PORT_NO] equals to [CS_DATA_TO_COMPARE]",
+                        description:
+                            "label for  CommunicationSRCDR text in the communication extensions palette",
+                    }),
+
                     arguments: {
                         CS_PORT_NO: {
                             type: "number",
@@ -103,19 +152,37 @@ class CommunicationExtension {
                         },
                         CS_DATA_TO_COMPARE: {
                             type: "string",
-                            defaultValue: "Hello",
+
+                            defaultValue: formatMessage({
+                                id: "communication.CommunicationSRCDR.defaultValue",
+                                default: "Hello",
+                                description:
+                                    "label for default value in the communication extensions palette",
+                            }),
                         },
                     },
                 },
                 "---",
                 {
                     opcode: "CommunicationTerminalPrint",
-                    text: "Print [CS_PRINT_DATA] on Terminal",
+
+                    text: formatMessage({
+                        id: "communication.CommunicationTerminalPrint.text",
+                        default: "Print [CS_PRINT_DATA] on Terminal",
+                        description:
+                            "label for  CommunicationTerminalPrint text in the communication extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         CS_PRINT_DATA: {
                             type: "string",
-                            defaultValue: "Hello",
+                            defaultValue: formatMessage({
+                                id: "communication.CommunicationTerminalPrint.defaultValue",
+                                default: "Hello",
+                                description:
+                                    "label for default value in the communication extensions palette",
+                            }),
                         },
                     },
                 },
@@ -418,7 +485,6 @@ class CommunicationExtension {
     }
     CommunicationTerminalPrint(args) {
         console.log("CommunicationTerminalPrint called", args);
-        
     }
 }
 

@@ -3,7 +3,11 @@ directories:
     output: dist
 appId: com.thecubeafrica.cublocks
 productName: "Cublocks"
-publish: # empty provider list = don't publish
+
+publish:
+    - provider: generic
+      url: "https://updates.cublocks.thecubeafrica.com/"
+
 files:
     - dist/main/
     - dist/renderer/
@@ -13,6 +17,8 @@ extraResources: # copy the downloaded static assets to make sure they are availa
       to: static/
       filter:
           - "**/*"
+    - from: drivers/CH341SER/
+      to: CH341SER/
 mac:
     category: public.app-category.education
     entitlements: buildResources/entitlements.mac.plist
@@ -26,7 +32,7 @@ mac:
     hardenedRuntime: true
     icon: buildResources/icons/mac/icon.icns
     provisioningProfile: build/AppStore_edu.mit.scratch.scratch-desktop.provisionprofile
-    artifactName: "Cublocks ${version}.${ext}"
+    artifactName: "Cublocks-${version}.${ext}"
     target:
         - dmg
         - mas
@@ -53,13 +59,19 @@ appx:
     artifactName: "Cublocks-${version}-${arch}.${ext}"
 nsis:
     oneClick: true # allow user to choose per-user or per-machine
-    artifactName: "Cublocks ${version} Setup.${ext}"
+    artifactName: "Cublocks-${version}-Setup.${ext}"
+    perMachine: true # 🔹 install for all users (better for drivers)
+    allowElevation: true # 🔹 allow UAC elevation
+    include: scripts/installer.nsh # 🔹 NEW: our custom script
 linux:
-    target: AppImage
+    target:
+        - AppImage
+        - deb # ← NEW: Adds DEB package build
     executableName: Cublocks
     # Currently Linux builds are supported only for development and have
     # not been tested in a production environment.
-    category: development
+    category: Education
+    maintainer: "The CUBE Africa <contact@cublocks.thecubeafrica.com>" # ← ADD THIS
     # Ensure sandbox permissions are set
     asarUnpack:
         - chrome-sandbox

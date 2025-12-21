@@ -1,3 +1,5 @@
+const formatMessage = require("format-message");
+
 class LinkExtension {
     constructor(runtime) {
         this.runtime = runtime;
@@ -16,7 +18,12 @@ class LinkExtension {
     getInfo() {
         return {
             id: "link",
-            name: "LINK",
+            name: formatMessage({
+                id: "link.cartegory.name",
+                default: "LINK",
+                description:
+                    "label for LINK category in the extensions palette",
+            }),
 
             color1: "#574f9f",
             color2: "#574f9f",
@@ -24,7 +31,14 @@ class LinkExtension {
             blocks: [
                 {
                     opcode: "LinkBLEname",
-                    text: "📱Set Bluetooth name to [LINK_BLE_NAME]",
+
+                    text: formatMessage({
+                        id: "Link.LinkBLEname.text",
+                        default: "📱Set Bluetooth name to [LINK_BLE_NAME]",
+                        description:
+                            "label for  LinkBLEname text in the LINK extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         LINK_BLE_NAME: {
@@ -35,14 +49,28 @@ class LinkExtension {
                 },
                 {
                     opcode: "LinkBrightnessControl",
-                    text: "💡 Magic Light Control",
+
+                    text: formatMessage({
+                        id: "Link.LinkBrightnessControl.text",
+                        default: "💡 Magic Light Control",
+                        description:
+                            "label for  LinkBrightnessControl text in the LINK extensions palette",
+                    }),
+
                     blockType: "command",
                 },
                 "---",
                 {
                     opcode: "LinkGamepadPState",
                     blockType: "Boolean",
-                    text: "Is  [LINK_GP_STATE] Pressed on Gamepad",
+
+                    text: formatMessage({
+                        id: "Link.LinkGamepadPState.text",
+                        default: "Is  [LINK_GP_STATE] Pressed on Gamepad",
+                        description:
+                            "label for  LinkGamepadPState text in the LINK extensions palette",
+                    }),
+
                     arguments: {
                         LINK_GP_STATE: {
                             type: "string",
@@ -53,19 +81,40 @@ class LinkExtension {
                 },
                 {
                     opcode: "LinkSendToTerminal",
-                    text: "Send [LINK_TO_TERMINAL_SEND] to LINK's terminal",
+
+                    text: formatMessage({
+                        id: "Link.LinkSendToTerminal.text",
+                        default:
+                            "📱Send [LINK_TO_TERMINAL_SEND] to LINK's terminal",
+                        description:
+                            "label for  LinkSendToTerminal text in the LINK extensions palette",
+                    }),
+
                     blockType: "command",
                     arguments: {
                         LINK_TO_TERMINAL_SEND: {
                             type: "string",
-                            defaultValue: "Hello",
+                            defaultValue: formatMessage({
+                                id: "communication.CommunicationTerminalPrint.defaultValue",
+                                default: "Hello",
+                                description:
+                                    "label for default value in the communication extensions palette",
+                            }),
                         },
                     },
                 },
                 {
                     opcode: "LinkisDFTerminal",
                     blockType: "Boolean",
-                    text: "Is data from LINK's terminal same as [LINK_IDFT_CHECK]",
+
+                    text: formatMessage({
+                        id: "Link.LinkisDFTerminal.text",
+                        default:
+                            "Is data from LINK's terminal same as [LINK_IDFT_CHECK]",
+                        description:
+                            "label for  LinkisDFTerminal text in the LINK extensions palette",
+                    }),
+
                     arguments: {
                         LINK_IDFT_CHECK: {
                             type: "string",
@@ -77,7 +126,13 @@ class LinkExtension {
                 {
                     opcode: "LinkGetDFTerminal",
                     blockType: "reporter",
-                    text: "Get data from LINK's terminal",
+
+                    text: formatMessage({
+                        id: "Link.LinkGetDFTerminal.text",
+                        default: "📱Get data from LINK's terminal",
+                        description:
+                            "label for  LinkGetDFTerminal text in the LINK extensions palette",
+                    }),
                 },
             ],
             menus: {
@@ -85,42 +140,82 @@ class LinkExtension {
                     acceptReporters: true,
                     items: [
                         {
-                            text: "⬆️UP Button",
+                            text: formatMessage({
+                                id: "link.menu.upButton",
+                                default: "⬆️UP Button",
+                                description:
+                                    "label for UP Button in the LINK extensions palette",
+                            }),
 
                             value: "U",
                         },
                         {
-                            text: "⬅️Left Button",
+                            text: formatMessage({
+                                id: "link.menu.leftButton",
+                                default: "⬅️Left Button",
+                                description:
+                                    "label for Left Button in the LINK extensions palette",
+                            }),
 
                             value: "L",
                         },
                         {
-                            text: "➡️Right Button",
+                            text: formatMessage({
+                                id: "link.menu.rightButton",
+                                default: "➡️Right Button",
+                                description:
+                                    "label for Right Button in the LINK extensions palette",
+                            }),
 
                             value: "R",
                         },
                         {
-                            text: "⬇️Down Button",
+                            text: formatMessage({
+                                id: "link.menu.downButton",
+                                default: "⬇️Down Button",
+                                description:
+                                    "label for Down Button in the LINK extensions palette",
+                            }),
 
                             value: "D",
                         },
                         {
-                            text: "🔺Triangle Button",
+                            text: formatMessage({
+                                id: "link.menu.triangleButton",
+                                default: "🔺Triangle Button",
+                                description:
+                                    "label for Triangle Button in the LINK extensions palette",
+                            }),
 
                             value: "T",
                         },
                         {
-                            text: "⭕Circle Button",
+                            text: formatMessage({
+                                id: "link.menu.circleButton",
+                                default: "⭕Circle Button",
+                                description:
+                                    "label for Circle Button in the LINK extensions palette",
+                            }),
 
                             value: "C",
                         },
                         {
-                            text: "❌Cross",
+                            text: formatMessage({
+                                id: "link.menu.crossButton",
+                                default: "❌Cross Button",
+                                description:
+                                    "label for Cross Button in the LINK extensions palette",
+                            }),
 
                             value: "X",
                         },
                         {
-                            text: "🟦Square",
+                            text: formatMessage({
+                                id: "link.menu.squareButton",
+                                default: "🟦Square Button",
+                                description:
+                                    "label for Square Button in the LINK extensions palette",
+                            }),
 
                             value: "S",
                         },

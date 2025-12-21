@@ -55,11 +55,76 @@ import AceTab from "../AceTab/AceTab.jsx";
 import { blocksToPython } from "../blocks-to-python/blocks-to-python.js"; // Add this import!
 import Toast from "../Toast/Toast.jsx"; // import it
 
+// Helper: simple sleep
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const messages = defineMessages({
     addExtension: {
         id: "gui.gui.addExtension",
         description: "Button to add an extension in the target pane",
         defaultMessage: "Add Extension",
+    },
+    // ESP32 / Serial Toast Messages
+    toastConnected: {
+        id: "gui.esp32.connected",
+        defaultMessage: "Connected to Microcontroller",
+        description: "Toast shown when successfully connected via Web Serial",
+    },
+    toastDisconnected: {
+        id: "gui.esp32.disconnected",
+        defaultMessage: "Disconnected from Microcontroller",
+        description: "Toast when user disconnects or connection drops",
+    },
+    toastRunning: {
+        id: "gui.esp32.running",
+        defaultMessage: "Running code on Microcontroller...",
+        description: "Toast when starting to run code directly",
+    },
+    toastRunComplete: {
+        id: "gui.esp32.runComplete",
+        defaultMessage: "Code is running",
+        description: "Toast after code execution starts",
+    },
+    toastUploading: {
+        id: "gui.esp32.uploading",
+        defaultMessage: "Uploading code to Microcontroller...",
+        description: "Toast during file upload to main.py",
+    },
+    toastUploadedSuccess: {
+        id: "gui.esp32.uploadedSuccess",
+        defaultMessage:
+            "Code uploaded successfully and Microcontroller restarted!",
+        description: "Toast on successful upload and reset",
+    },
+    toastStopped: {
+        id: "gui.esp32.stopped",
+        defaultMessage: "Execution stopped (Ctrl-C)",
+        description: "Toast when stopping running code",
+    },
+    toastReset: {
+        id: "gui.esp32.reset",
+        defaultMessage: "Soft reset sent to Microcontroller",
+        description: "Toast when sending soft reset (Ctrl-D)",
+    },
+    toastNotConnected: {
+        id: "gui.esp32.notConnected",
+        defaultMessage: "Microcontroller not connected",
+        description: "Error when trying to run/upload without connection",
+    },
+    toastUploadFailed: {
+        id: "gui.esp32.uploadFailed",
+        defaultMessage: "Upload failed — try reconnecting",
+        description: "Toast when upload encounters an error",
+    },
+    toastAccessDenied: {
+        id: "gui.esp32.accessDenied",
+        defaultMessage: "Access denied to Microcontroller",
+        description: "When user cancels port selection",
+    },
+    toastUnexpectedDisconnect: {
+        id: "gui.esp32.unexpectedDisconnect",
+        defaultMessage: "Microcontroller disconnected unexpectedly",
+        description: "When connection drops during use",
     },
 });
 
@@ -165,8 +230,11 @@ const GUIComponent = (props) => {
     // -------------------------------
     const [toast, setToast] = useState(null);
 
-    const showToast = (message, duration = 3000) => {
-        setToast({ message, duration });
+    // const showToast = (message, duration = 3000) => {
+    //     setToast({ message, duration });
+    // };
+    const showToast = (messageNode, duration = 3000) => {
+        setToast({ message: messageNode, duration });
     };
 
     const [generatedPythonCode, setGeneratedPythonCode] =
@@ -252,7 +320,12 @@ const GUIComponent = (props) => {
             setSerialPort(null);
             setConnectionStatus("Disconnected");
             setTerminalOutput(""); // clear terminal
-            showToast("Disconnected from Microcontroller", 3000);
+            // Disconnect
+            showToast(
+                <FormattedMessage {...messages.toastDisconnected} />,
+                3000,
+            );
+            // showToast("Disconnected from Microcontroller", 3000);
             return;
         }
 
@@ -267,7 +340,9 @@ const GUIComponent = (props) => {
             setSerialPort(port);
             setConnectionStatus("Connected");
             setTerminalOutput((prev) => prev + "Connected to ESP32!\n");
-            showToast("Connected to Microcontroller", 3000);
+            // showToast("Connected to Microcontroller", 3000);
+            // Successful connect
+            showToast(<FormattedMessage {...messages.toastConnected} />, 3000);
 
             // Live reading loop
             (async () => {
@@ -284,8 +359,15 @@ const GUIComponent = (props) => {
                     }
                 } catch (e) {
                     setTerminalOutput((prev) => prev + "\n[Disconnected]\n");
+                    // showToast(
+                    //     "Microcontroller disconnected unexpectedly",
+                    //     3000,
+                    // );
+                    // Unexpected disconnect in reader loop
                     showToast(
-                        "Microcontroller disconnected unexpectedly",
+                        <FormattedMessage
+                            {...messages.toastUnexpectedDisconnect}
+                        />,
                         3000,
                     );
                 } finally {
@@ -296,7 +378,12 @@ const GUIComponent = (props) => {
             })();
         } catch (err) {
             setConnectionStatus("Access denied");
-            showToast("Access denied to Microcontroller", 3000);
+            // showToast("Access denied to Microcontroller", 3000);
+            // Access denied
+            showToast(
+                <FormattedMessage {...messages.toastAccessDenied} />,
+                3000,
+            );
         }
     };
     const sendTerminalCommand = async (command) => {
@@ -318,7 +405,8 @@ const GUIComponent = (props) => {
         if (!serialPort) return;
         await sendCtrl("\x03"); // Ctrl-C
         setConnectionStatus("Stopped (Ctrl-C)");
-        showToast("Execution stopped (Ctrl-C)", 2000);
+        // showToast("Execution stopped (Ctrl-C)", 2000);
+        showToast(<FormattedMessage {...messages.toastStopped} />, 2000);
         setTimeout(() => setConnectionStatus("Connected"), 1500);
     };
 
@@ -326,18 +414,24 @@ const GUIComponent = (props) => {
         if (!serialPort) return;
         await sendCtrl("\x04"); // Ctrl-D
         setConnectionStatus("Soft reset sent");
-        showToast("Soft reset sent to Microntroller", 2000);
+        // showToast("Soft reset sent to Microntroller", 2000);
+        showToast(<FormattedMessage {...messages.toastReset} />, 2000);
         setTimeout(() => setConnectionStatus("Connected"), 2000);
     };
 
     const runCode = async () => {
         if (!serialPort) {
             setConnectionStatus("Not connected");
-            showToast("Cannot run code: Microcontroller not connected", 3000);
+            // showToast("Cannot run code: Microcontroller not connected", 3000);
+            showToast(
+                <FormattedMessage {...messages.toastNotConnected} />,
+                3000,
+            );
             return;
         }
         setConnectionStatus("Running...");
-        showToast("Running code on Microcontroller...", 2000);
+        // showToast("Running code on Microcontroller...", 2000);
+        showToast(<FormattedMessage {...messages.toastRunning} />, 2000);
         await sendCtrl("\x03");
         await new Promise((r) => setTimeout(r, 300));
         await sendCtrl("\x01");
@@ -346,50 +440,131 @@ const GUIComponent = (props) => {
         writer.releaseLock();
         await sendCtrl("\x02");
         setConnectionStatus("Run complete");
-        showToast("Code is running", 2000);
+        // showToast("Code is running", 2000);
+        showToast(<FormattedMessage {...messages.toastRunComplete} />, 2000);
         setTimeout(() => setConnectionStatus("Connected"), 2000);
     };
 
-    const uploadToMainPy = async () => {
-        if (!serialPort) {
-            setConnectionStatus("Not connected");
-            showToast("Cannot upload: Microcontroller not connected", 3000);
-            return;
-        }
-        setConnectionStatus("Uploading...");
-        showToast("Uploading code to Microcontroller...", 3000);
+    // const uploadToMainPy = async () => {
+    //     if (!serialPort) {
+    //         setConnectionStatus("Not connected");
+    //         showToast("Cannot upload: Microcontroller not connected", 3000);
+    //         return;
+    //     }
+    //     setConnectionStatus("Uploading...");
+    //     showToast("Uploading code to Microcontroller...", 3000);
 
-        await sendCtrl("\x03");
-        await new Promise((r) => setTimeout(r, 500));
-        await sendCtrl("\x01");
+    //     await sendCtrl("\x03");
+    //     await new Promise((r) => setTimeout(r, 500));
+    //     await sendCtrl("\x01");
 
-        const writer = serialPort.writable.getWriter();
-        await writer.write(
-            new TextEncoder().encode("f = open('main.py','w')\n"),
-        );
+    //     const writer = serialPort.writable.getWriter();
+    //     await writer.write(
+    //         new TextEncoder().encode("f = open('main.py','w')\n"),
+    //     );
 
-        for (let line of aceCode.split("\n")) {
-            const escaped = line.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-            await writer.write(
-                new TextEncoder().encode(`f.write('${escaped}\\n')\n`),
-            );
-        }
+    //     for (let line of aceCode.split("\n")) {
+    //         const escaped = line.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    //         await writer.write(
+    //             new TextEncoder().encode(`f.write('${escaped}\\n')\n`),
+    //         );
+    //     }
 
-        await writer.write(new TextEncoder().encode("f.close()\x04"));
-        writer.releaseLock();
+    //     await writer.write(new TextEncoder().encode("f.close()\x04"));
+    //     writer.releaseLock();
 
-        await sendCtrl("\x02");
-        await new Promise((r) => setTimeout(r, 300));
-        await sendCtrl("\x04"); // soft reset
-        setConnectionStatus("Uploaded & restarted");
-        showToast("Code uploaded and Microcontroller restarted", 3000);
-    };
+    //     await sendCtrl("\x02");
+    //     await new Promise((r) => setTimeout(r, 300));
+    //     await sendCtrl("\x04"); // soft reset
+    //     setConnectionStatus("Uploaded & restarted");
+    //     showToast("Code uploaded and Microcontroller restarted", 3000);
+    // };
 
     //serial
 
     // ... rest of the component remains the same ...
 
     // -------------------------------
+
+    // NEW & IMPROVED: Large file upload using raw REPL + binary chunks
+    const uploadToMainPy = async () => {
+        if (!serialPort) {
+            // showToast("Not connected to Microcontroller", 3000);
+
+            return;
+        }
+
+        setConnectionStatus("Uploading main.py...");
+        // showToast("Uploading code to Microcontroller...", 4000);
+        showToast(<FormattedMessage {...messages.toastUploading} />, 4000);
+
+        try {
+            // 1. Interrupt + enter raw REPL
+            await sendCtrl("\x03");
+            await sleep(500);
+            await sendCtrl("\x01");
+            await sleep(200);
+
+            const writer = serialPort.writable.getWriter();
+
+            // 2. Open file + get write handle
+            await writer.write(
+                new TextEncoder().encode("f=open('main.py','wb')\nw=f.write\n"),
+            );
+
+            // 3. Send code in safe 48-byte chunks
+            const encoder = new TextEncoder();
+            const data = encoder.encode(aceCode);
+            const chunkSize = 48;
+            let uploaded = 0;
+
+            for (let i = 0; i < data.length; i += chunkSize) {
+                const chunk = data.slice(i, i + chunkSize);
+                const chunkArray = Array.from(chunk);
+                const cmd = `w(bytes(${JSON.stringify(chunkArray)}))\n`;
+                await writer.write(new TextEncoder().encode(cmd));
+
+                uploaded += chunk.length;
+                const progress = Math.round((uploaded / data.length) * 100);
+                setConnectionStatus(`Uploading... ${progress}%`);
+            }
+
+            // 4. Close file + end raw REPL input
+            await writer.write(
+                new TextEncoder().encode("f.close()\ndel f,w\n\x04"),
+            );
+            writer.releaseLock();
+
+            // 5. Exit raw REPL
+            await sendCtrl("\x02");
+            await sleep(300);
+
+            // 6. Soft reset to run new main.py
+            await sendCtrl("\x04");
+
+            setConnectionStatus("Uploaded & restarted");
+            // showToast(
+            //     "Code uploaded successfully and Microcontroller restarted!",
+            //     4000,
+            // );
+            // Success
+            showToast(
+                <FormattedMessage {...messages.toastUploadedSuccess} />,
+                4000,
+            );
+        } catch (err) {
+            console.error("Upload failed:", err);
+            setConnectionStatus("Upload failed");
+            // showToast("Upload failed — try reconnecting", 5000);
+            // Error catch block
+            showToast(
+                <FormattedMessage {...messages.toastUploadFailed} />,
+                5000,
+            );
+        }
+    };
+    //...................................................................................
+
     useEffect(() => {
         if (props.platform) {
             setPlatform(props.platform);
@@ -668,7 +843,13 @@ const GUIComponent = (props) => {
                                                 }
                                             >
                                                 <h3>
-                                                    <i>Scripting Area</i>
+                                                    <i>
+                                                        <FormattedMessage
+                                                            defaultMessage="Scripting Area"
+                                                            description="Scripting Area lable"
+                                                            id="gui.gui.scriptingarealabel"
+                                                        />
+                                                    </i>
                                                 </h3>
                                             </Box>
                                         </TabPanel>

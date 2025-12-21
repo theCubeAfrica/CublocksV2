@@ -360,7 +360,6 @@ const GUIComponent = (props) => {
                                                 )}
                                             </Tab>
                                             <Tab
-                                            
                                                 className={tabClassNames.tab}
                                                 onClick={onActivateSoundsTab}
                                             >
@@ -424,7 +423,15 @@ const GUIComponent = (props) => {
                                                     styles.scriptingAreaTitleContainer
                                                 }
                                             >
-                                                <h3><i>Scripting Area</i></h3>
+                                                <h3>
+                                                    <i>
+                                                        <FormattedMessage
+                                                            defaultMessage="Scripting Area"
+                                                            description="Scripting Area lable"
+                                                            id="gui.gui.scriptingarealabel"
+                                                        />
+                                                    </i>
+                                                </h3>
                                             </Box>
 
                                             <Box className={styles.watermark}>
