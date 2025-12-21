@@ -22,12 +22,9 @@ import {
 import ElectronStorageHelper from "../common/ElectronStorageHelper";
 import showPrivacyPolicy from "./showPrivacyPolicy";
 
-// Action type string — this is the only thing we need (no import required)
+// Redux locale action (no direct import needed)
 const SELECT_LOCALE = "scratch-gui/locales/SELECT_LOCALE";
 
-/**
- * Higher-order component to add desktop logic to the standard Scratch GUI.
- */
 const ScratchDesktopGUIHOC = function (WrappedComponent) {
     class ScratchDesktopGUIComponent extends React.Component {
         constructor(props) {
@@ -42,71 +39,97 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
 
             this.state = {
                 projectTitle: null,
+                localeReady: false,
             };
 
-            this.props.onLoadingStarted();
-
-            // Load initial project if opened via file
-            ipcRenderer
-                .invoke("get-initial-project-data")
-                .then((initialProjectData) => {
-                    const hasInitialProject =
-                        initialProjectData && initialProjectData.length > 0;
-
-                    this.props.onHasInitialProject(hasInitialProject, this.props.loadingState);
-
-                    if (!hasInitialProject) {
-                        this.props.onLoadingCompleted();
-                        return;
-                    }
-
-                    this.props.vm.loadProject(initialProjectData).then(
-                        () => {
-                            this.props.onLoadingCompleted();
-                            this.props.onLoadedProject(this.props.loadingState, true);
-                        },
-                        (e) => {
-                            this.props.onLoadingCompleted();
-                            this.props.onLoadedProject(this.props.loadingState, false);
-
-                            // Show error via main process (avoid deprecated remote)
-                            ipcRenderer.send("show-error-dialog", {
-                                title: "Failed to load project",
-                                message: "Invalid or corrupt project file.",
-                                detail: e.message,
-                            });
-
-                            this.props.onHasInitialProject(false, this.props.loadingState);
-                            this.props.onRequestNewProject();
-                        }
-                    );
-                });
+            // 🚫 DO NOT start loading here anymore
         }
 
-        componentDidMount() {
+        async componentDidMount() {
             ipcRenderer.on("setTitleFromSave", this.handleSetTitleFromSave);
-            this.loadSavedLocale(); // Load and apply saved locale
+
+            // 1️⃣ Load locale first
+            await this.loadSavedLocale();
+
+            // 2️⃣ Start Scratch loading lifecycle AFTER locale
+            this.props.onLoadingStarted();
+
+            // 3️⃣ Handle initial project load
+            const initialProjectData = await ipcRenderer.invoke(
+                "get-initial-project-data"
+            );
+
+            const hasInitialProject =
+                initialProjectData && initialProjectData.length > 0;
+
+            this.props.onHasInitialProject(
+                hasInitialProject,
+                this.props.loadingState
+            );
+
+            if (!hasInitialProject) {
+                this.props.onLoadingCompleted();
+                return;
+            }
+
+            this.props.vm.loadProject(initialProjectData).then(
+                () => {
+                    this.props.onLoadingCompleted();
+                    this.props.onLoadedProject(
+                        this.props.loadingState,
+                        true
+                    );
+                },
+                (e) => {
+                    this.props.onLoadingCompleted();
+                    this.props.onLoadedProject(
+                        this.props.loadingState,
+                        false
+                    );
+
+                    ipcRenderer.send("show-error-dialog", {
+                        title: "Failed to load project",
+                        message: "Invalid or corrupt project file.",
+                        detail: e.message,
+                    });
+
+                    this.props.onHasInitialProject(
+                        false,
+                        this.props.loadingState
+                    );
+                    this.props.onRequestNewProject();
+                }
+            );
         }
 
         componentWillUnmount() {
-            ipcRenderer.removeListener("setTitleFromSave", this.handleSetTitleFromSave);
+            ipcRenderer.removeListener(
+                "setTitleFromSave",
+                this.handleSetTitleFromSave
+            );
         }
 
-        // Load saved locale from main process and dispatch to Redux
         async loadSavedLocale() {
             try {
                 const savedLocale = await ipcRenderer.invoke("get-locale");
+
                 this.props.dispatch({
                     type: SELECT_LOCALE,
                     locale: savedLocale || "en",
                 });
             } catch (err) {
-                console.warn("Failed to load saved locale, defaulting to English", err);
+                console.warn(
+                    "Failed to load saved locale, defaulting to English",
+                    err
+                );
                 this.props.dispatch({
                     type: SELECT_LOCALE,
                     locale: "en",
                 });
             }
+
+            // Allow GUI to render
+            this.setState({ localeReady: true });
         }
 
         handleClickAbout() {
@@ -126,7 +149,9 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
         }
 
         handleStorageInit(storageInstance) {
-            storageInstance.addHelper(new ElectronStorageHelper(storageInstance));
+            storageInstance.addHelper(
+                new ElectronStorageHelper(storageInstance)
+            );
         }
 
         handleUpdateProjectTitle(newTitle) {
@@ -134,7 +159,15 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
         }
 
         render() {
-            const childProps = omit(this.props, Object.keys(ScratchDesktopGUIComponent.propTypes));
+            // 🚧 Block render until locale is ready
+            if (!this.state.localeReady) {
+                return null;
+            }
+
+            const childProps = omit(
+                this.props,
+                Object.keys(ScratchDesktopGUIComponent.propTypes)
+            );
 
             return (
                 <WrappedComponent
@@ -143,13 +176,24 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
                     canSave={false}
                     onClickAbout={[
                         { title: "About", onClick: this.handleClickAbout },
-                        { title: "Privacy Policy", onClick: showPrivacyPolicy },
-                        { title: "Data Settings", onClick: this.props.onTelemetrySettingsClicked },
+                        {
+                            title: "Privacy Policy",
+                            onClick: showPrivacyPolicy,
+                        },
+                        {
+                            title: "Data Settings",
+                            onClick:
+                                this.props.onTelemetrySettingsClicked,
+                        },
                     ]}
                     onClickMyButton={this.handleClickMyButton}
-                    onProjectTelemetryEvent={this.handleProjectTelemetryEvent}
+                    onProjectTelemetryEvent={
+                        this.handleProjectTelemetryEvent
+                    }
                     onStorageInit={this.handleStorageInit}
-                    onUpdateProjectTitle={this.handleUpdateProjectTitle}
+                    onUpdateProjectTitle={
+                        this.handleUpdateProjectTitle
+                    }
                     platform="DESKTOP"
                     projectTitle={this.state.projectTitle}
                     {...childProps}
@@ -159,41 +203,75 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
     }
 
     ScratchDesktopGUIComponent.propTypes = {
-        loadingState: PropTypes.oneOf(Object.values(LoadingStates)),
+        loadingState: PropTypes.oneOf(
+            Object.values(LoadingStates)
+        ),
         onHasInitialProject: PropTypes.func,
         onLoadedProject: PropTypes.func,
         onLoadingCompleted: PropTypes.func,
         onLoadingStarted: PropTypes.func,
         onRequestNewProject: PropTypes.func,
         onTelemetrySettingsClicked: PropTypes.func,
-        dispatch: PropTypes.func.isRequired, // Important: dispatch is now required
-        vm: PropTypes.shape({ loadProject: PropTypes.func }),
+        dispatch: PropTypes.func.isRequired,
+        vm: PropTypes.shape({
+            loadProject: PropTypes.func,
+        }),
     };
 
     const mapStateToProps = (state) => ({
-        loadingState: state.scratchGui.projectState.loadingState,
+        loadingState:
+            state.scratchGui.projectState.loadingState,
         vm: state.scratchGui.vm,
     });
 
     const mapDispatchToProps = (dispatch) => ({
-        onLoadingStarted: () => dispatch(openLoadingProject()),
-        onLoadingCompleted: () => dispatch(closeLoadingProject()),
-        onHasInitialProject: (hasInitialProject, loadingState) => {
+        onLoadingStarted: () =>
+            dispatch(openLoadingProject()),
+        onLoadingCompleted: () =>
+            dispatch(closeLoadingProject()),
+        onHasInitialProject: (
+            hasInitialProject,
+            loadingState
+        ) => {
             if (hasInitialProject) {
-                return dispatch(requestProjectUpload(loadingState));
+                return dispatch(
+                    requestProjectUpload(loadingState)
+                );
             }
             return dispatch(setProjectId(defaultProjectId));
         },
-        onFetchedInitialProjectData: (projectData, loadingState) =>
-            dispatch(onFetchedProjectData(projectData, loadingState)),
-        onLoadedProject: (loadingState, loadSuccess) =>
-            dispatch(onLoadedProject(loadingState, false, loadSuccess)),
-        onRequestNewProject: () => dispatch(requestNewProject(false)),
-        onTelemetrySettingsClicked: () => dispatch(openTelemetryModal()),
-        dispatch, // ← THIS IS THE KEY LINE: expose raw dispatch
+        onFetchedInitialProjectData: (
+            projectData,
+            loadingState
+        ) =>
+            dispatch(
+                onFetchedProjectData(
+                    projectData,
+                    loadingState
+                )
+            ),
+        onLoadedProject: (
+            loadingState,
+            loadSuccess
+        ) =>
+            dispatch(
+                onLoadedProject(
+                    loadingState,
+                    false,
+                    loadSuccess
+                )
+            ),
+        onRequestNewProject: () =>
+            dispatch(requestNewProject(false)),
+        onTelemetrySettingsClicked: () =>
+            dispatch(openTelemetryModal()),
+        dispatch,
     });
 
-    return connect(mapStateToProps, mapDispatchToProps)(ScratchDesktopGUIComponent);
+    return connect(
+        mapStateToProps,
+        mapDispatchToProps
+    )(ScratchDesktopGUIComponent);
 };
 
 export default ScratchDesktopGUIHOC;
