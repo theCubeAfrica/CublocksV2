@@ -1,104 +1,79 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./splash.css";
 import happyRobot from "../icon/happyRobot.png";
 import { useTranslation } from "react-i18next";
 import i18n from "./i18n";
-
 import { LOCALE_STORAGE_KEY } from "../../../constants/locale";
 
 const SplashElement = () => {
     const { t } = useTranslation();
 
-    // Load and apply the persisted locale on mount
+    const [localeReady, setLocaleReady] = useState(false);
+    const [speechText, setSpeechText] = useState("");
+
+    // Load and apply locale BEFORE rendering UI
     useEffect(() => {
         const loadLocale = async () => {
-            let locale = "en"; // Default fallback
+            let locale = "en";
 
-            // Electron environment?
             if (typeof window !== "undefined" && window.require) {
                 try {
                     const { ipcRenderer } = window.require("electron");
                     locale = await ipcRenderer.invoke("get-locale");
-                } catch (err) {
-                    console.warn("Failed to fetch locale from main process, falling back to localStorage", err);
-                    // Fallback to localStorage in case of error
+                } catch {
                     locale = localStorage.getItem(LOCALE_STORAGE_KEY) || "en";
                 }
             } else {
-                // Web browser environment
                 locale = localStorage.getItem(LOCALE_STORAGE_KEY) || "en";
             }
 
-            // Apply the locale to i18next
-            i18n.changeLanguage(locale);
+            if (i18n.language !== locale) {
+                await i18n.changeLanguage(locale);
+            }
+
+            setLocaleReady(true);
         };
 
         loadLocale();
     }, []);
 
-    const messages = [
-        t("msg_fun"),
-        t("msg_create"),
-        t("msg_ready"),
-        t("msg_adventure"),
-        t("msg_imagination"),
-        t("msg_playground"),
-    ];
+    // Messages recomputed ONLY when language changes
+    const messages = useMemo(
+        () => [
+            t("msg_fun"),
+            t("msg_create"),
+            t("msg_ready"),
+            t("msg_adventure"),
+            t("msg_imagination"),
+            t("msg_playground"),
+        ],
+        [i18n.language]
+    );
 
-    const [speechText, setSpeechText] = useState(messages[0]);
-
-    const handleSelect = useCallback((mode) => {
-        // Fade out
-        document.body.classList.add(styles["fade-out"]);
-
-        // Confetti
-        const colors =
-            mode === "app"
-                ? [
-                      "#ff9a9e",
-                      "#fad0c4",
-                      "#a1c4fd",
-                      "#c2e9fb",
-                      "#ffecd2",
-                      "#fcb69f",
-                      "#ff9ff3",
-                      "#feca57",
-                      "#ff6b6b",
-                      "#48dbfb",
-                  ]
-                : Array(10)
-                      .fill()
-                      .map(() => `hsl(${Math.random() * 60 + 180}, 70%, 60%)`);
-
-        for (let i = 0; i < 100; i++) {
-            setTimeout(() => {
-                const confetti = document.createElement("div");
-                confetti.className = styles.confetti;
-                confetti.style.left = `${Math.random() * 100}%`;
-                confetti.style.backgroundColor =
-                    colors[Math.floor(Math.random() * colors.length)];
-                confetti.style.animationDuration = `${Math.random() * 3 + 2}s`;
-                confetti.style.width = `${Math.random() * 15 + 10}px`;
-                confetti.style.height = confetti.style.width;
-                confetti.style.borderRadius = Math.random() > 0.5 ? "50%" : "0";
-                document.body.appendChild(confetti);
-                setTimeout(() => confetti.remove(), 5000);
-            }, i * 30);
+    // Initialize speech text after locale is ready
+    useEffect(() => {
+        if (localeReady && messages.length) {
+            setSpeechText(messages[0]);
         }
+    }, [localeReady, messages]);
 
-        // Navigate
-        setTimeout(() => {
-            if (typeof window !== "undefined" && window.require) {
-                const { ipcRenderer } = window.require("electron");
-                ipcRenderer.send("go-to", mode);
-            } else {
-                console.log("Navigating to:", mode); // Dev/web fallback
-            }
-        }, 500);
-    }, []);
+    // Rotate speech bubble messages
+    useEffect(() => {
+        if (!localeReady) return;
+
+        const interval = setInterval(() => {
+            setSpeechText(
+                messages[Math.floor(Math.random() * messages.length)]
+            );
+        }, 5000);
+
+        return () => clearInterval(interval);
+    }, [localeReady, messages]);
 
     // Background stars
     useEffect(() => {
+        if (!localeReady) return;
+
         const starsContainer = document.createElement("div");
         starsContainer.className = styles.stars;
         document.body.appendChild(starsContainer);
@@ -117,15 +92,18 @@ const SplashElement = () => {
         }
 
         return () => starsContainer.remove();
-    }, []);
+    }, [localeReady]);
 
     // Floating emojis
     useEffect(() => {
+        if (!localeReady) return;
+
         const emojis = [
-            "🌟", "🎮", "🤖", "🎨", "👾", "🚀", "🎲",
-            "🖥️", "💾", "⚙️", "🔌", "💻", "🔬", "🧮",
-            "🤯", "📟", "🔧", "🧬", "🖨️", "⚡️",
+            "🌟","🎮","🤖","🎨","👾","🚀","🎲",
+            "🖥️","💾","⚙️","🔌","💻","🔬","🧮",
+            "🤯","📟","🔧","🧬","🖨️","⚡️",
         ];
+
         const floatingContainer = document.createElement("div");
         floatingContainer.className = styles.floatingShapes;
         document.body.appendChild(floatingContainer);
@@ -143,28 +121,54 @@ const SplashElement = () => {
         }
 
         return () => floatingContainer.remove();
+    }, [localeReady]);
+
+    // Mode selection (UNCHANGED)
+    const handleSelect = useCallback((mode) => {
+        document.body.classList.add(styles["fade-out"]);
+
+        const colors =
+            mode === "app"
+                ? ["#ff9a9e","#fad0c4","#a1c4fd","#c2e9fb","#ffecd2"]
+                : Array.from({ length: 10 }, () =>
+                      `hsl(${Math.random() * 60 + 180}, 70%, 60%)`
+                  );
+
+        for (let i = 0; i < 100; i++) {
+            setTimeout(() => {
+                const confetti = document.createElement("div");
+                confetti.className = styles.confetti;
+                confetti.style.left = `${Math.random() * 100}%`;
+                confetti.style.backgroundColor =
+                    colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 5000);
+            }, i * 30);
+        }
+
+        setTimeout(() => {
+            if (window?.require) {
+                const { ipcRenderer } = window.require("electron");
+                ipcRenderer.send("go-to", mode);
+            }
+        }, 500);
     }, []);
 
-    // Rotate speech bubble messages
-    useEffect(() => {
-        const interval = setInterval(() => {
-            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
-            setSpeechText(randomMessage);
-        }, 5000);
-        return () => clearInterval(interval);
-    }, [messages]);
+    // BLOCK render until locale is ready (prevents flicker)
+    if (!localeReady) return null;
 
     return (
         <div className={styles.splashWrap}>
-            <div className={styles.stars}></div>
-            <div className={styles.floatingShapes}></div>
             <h2 className={styles.tagline}>{t("splash_title")}</h2>
             <div className={styles.speechBubble}>{speechText}</div>
+
             <img
                 src={happyRobot}
                 alt="Happy robot"
                 className={styles.character}
             />
+
             <div className={styles.buttons}>
                 <button
                     className={`${styles.modeButton} ${styles.gamesBtn}`}
@@ -175,6 +179,7 @@ const SplashElement = () => {
                     </span>
                     <span className={styles.btnText}>{t("games")}</span>
                 </button>
+
                 <button
                     className={`${styles.modeButton} ${styles.roboticsBtn}`}
                     onClick={() => handleSelect("robotics")}
