@@ -15,6 +15,8 @@ import { promisify } from "util";
 import argv from "./argv";
 import { getFilterForExtension } from "./FileFilters";
 import telemetry from "./ScratchDesktopTelemetry";
+import "./LocaleService";
+
 import MacOSMenu from "./MacOSMenu";
 import log from "../common/log.js";
 import packageJson from "../../package.json";

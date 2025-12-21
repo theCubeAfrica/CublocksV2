@@ -1,109 +1,77 @@
 import { addLocaleData } from "react-intl";
-
 import { localeData, isRtl } from "scratch-l10n";
 import editorMessages from "scratch-l10n/locales/editor-msgs";
-import { LOCALE_STORAGE_KEY } from "../../../../../constants/locale";
+
+// Import the persistence functions
+import { setStoredLocale } from "../lib/locale-storage";  // Adjust path if needed
 
 addLocaleData(localeData);
 
 const UPDATE_LOCALES = "scratch-gui/locales/UPDATE_LOCALES";
 const SELECT_LOCALE = "scratch-gui/locales/SELECT_LOCALE";
 
-// const initialState = {
-//     isRtl: false,
-//     locale: 'en',
-//     messagesByLocale: editorMessages,
-//     messages: editorMessages.en
-// };
-
-//....................................................
-
-const storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY) || "en";
-
+// Initial state: default to "en" — correct locale will be applied later if needed
 const initialState = {
-    isRtl: isRtl(storedLocale),
-    locale: storedLocale,
+    isRtl: isRtl("en"),
+    locale: "en",
     messagesByLocale: editorMessages,
-    messages: editorMessages[storedLocale] || editorMessages.en,
+    messages: editorMessages.en
 };
 
-//....................................................
-
-const reducer = function (state, action) {
-    if (typeof state === "undefined") state = initialState;
+const reducer = function (state = initialState, action) {
     switch (action.type) {
-        // case SELECT_LOCALE:
-        //     return Object.assign({}, state, {
-        //         isRtl: isRtl(action.locale),
-        //         locale: action.locale,
-        //         messagesByLocale: state.messagesByLocale,
-        //         messages: state.messagesByLocale[action.locale]
-        //     });
-
-        //..............................................................
         case SELECT_LOCALE: {
-            try {
-                localStorage.setItem(LOCALE_STORAGE_KEY, action.locale);
-            } catch (e) {
-                // storage failure should not break UI
-            }
+            // This is the line causing the error if setStoredLocale is missing
+            setStoredLocale(action.locale);  // ← Persist in Electron (via IPC) or web (localStorage)
 
-            return Object.assign({}, state, {
+            return {
+                ...state,
                 isRtl: isRtl(action.locale),
                 locale: action.locale,
-                messagesByLocale: state.messagesByLocale,
-                messages: state.messagesByLocale[action.locale],
-            });
+                messages: state.messagesByLocale[action.locale] || editorMessages.en
+            };
         }
 
-        //.............................................................
-
         case UPDATE_LOCALES:
-            return Object.assign({}, state, {
-                isRtl: state.isRtl,
-                locale: state.locale,
+            return {
+                ...state,
                 messagesByLocale: action.messagesByLocale,
-                messages: action.messagesByLocale[state.locale],
-            });
+                messages:
+                    action.messagesByLocale[state.locale] ||
+                    action.messagesByLocale.en
+            };
+
         default:
             return state;
     }
 };
 
-const selectLocale = function (locale) {
-    return {
-        type: SELECT_LOCALE,
-        locale: locale,
-    };
-};
+const selectLocale = locale => ({
+    type: SELECT_LOCALE,
+    locale
+});
 
-const setLocales = function (localesMessages) {
-    return {
-        type: UPDATE_LOCALES,
-        messagesByLocale: localesMessages,
-    };
-};
+const setLocales = localesMessages => ({
+    type: UPDATE_LOCALES,
+    messagesByLocale: localesMessages
+});
+
 const initLocale = function (currentState, locale) {
-    if (
-        Object.prototype.hasOwnProperty.call(
-            currentState.messagesByLocale,
-            locale,
-        )
-    ) {
-        return Object.assign({}, currentState, {
+    if (currentState.messagesByLocale[locale]) {
+        return {
+            ...currentState,
             isRtl: isRtl(locale),
-            locale: locale,
-            messagesByLocale: currentState.messagesByLocale,
-            messages: currentState.messagesByLocale[locale],
-        });
+            locale,
+            messages: currentState.messagesByLocale[locale]
+        };
     }
-    // don't change locale if it's not in the current messages
     return currentState;
 };
+
 export {
     reducer as default,
     initialState as localesInitialState,
     initLocale,
     selectLocale,
-    setLocales,
+    setLocales
 };

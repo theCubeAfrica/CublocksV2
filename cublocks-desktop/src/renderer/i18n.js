@@ -1,11 +1,14 @@
-import i18n from "i18next";
-import { LOCALE_STORAGE_KEY } from "../../../constants/locale";
+// src/splash/i18n.js  (or wherever you keep splash-specific translations)
 
-const savedLocale = localStorage.getItem(LOCALE_STORAGE_KEY) || "en";
+import i18n from "i18next";
 
 i18n.init({
-    lng: savedLocale,
+    // Start with English as the default language
+    // The actual saved locale will be applied shortly after mount via i18n.changeLanguage()
+    lng: "en",
     fallbackLng: "en",
+
+    // Your splash screen translations
     resources: {
         en: {
             translation: {
@@ -33,8 +36,15 @@ i18n.init({
                 msg_playground: "Chagua uwanja wako!",
             },
         },
+        // Add more languages here in the future (e.g., es, fr, ar, etc.)
     },
-    interpolation: { escapeValue: false },
+
+    interpolation: {
+        escapeValue: false, // React already escapes by default
+    },
+
+    // Optional: reduce logging in production
+    debug: process.env.NODE_ENV === "development",
 });
 
 export default i18n;
