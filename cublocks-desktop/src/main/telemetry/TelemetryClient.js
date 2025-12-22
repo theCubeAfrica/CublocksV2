@@ -20,8 +20,8 @@ import {
   * Default telemetry service URLs
   */
 const TelemetryServerURL = Object.freeze({
-    staging: 'http://127.0.0.1:3000/',
-    production: 'http://127.0.0.1:3000/'
+    staging: 'https://cublockstelemetry.thecubeafrica.com/',
+    production: 'https://cublockstelemetry.thecubeafrica.com/'
 });
 const DefaultServerURL = (
     process.env.NODE_ENV === 'production' ? TelemetryServerURL.production : TelemetryServerURL.staging
