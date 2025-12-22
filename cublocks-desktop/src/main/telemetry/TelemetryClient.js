@@ -20,8 +20,8 @@ import {
   * Default telemetry service URLs
   */
 const TelemetryServerURL = Object.freeze({
-    staging: 'http://scratch-telemetry-staging.us-east-1.elasticbeanstalk.com/',
-    production: 'https://telemetry.scratch.mit.edu/'
+    staging: 'http://127.0.0.1:3000/',
+    production: 'http://127.0.0.1:3000/'
 });
 const DefaultServerURL = (
     process.env.NODE_ENV === 'production' ? TelemetryServerURL.production : TelemetryServerURL.staging
