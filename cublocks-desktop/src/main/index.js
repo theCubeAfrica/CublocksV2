@@ -511,15 +511,32 @@ const createlinkAppWindow = () => {
 const createBluetoothWindow = () => {
     log.info("Creating Bluetooth window");
     const window = createWindow({
-        width: 200,
-        height: 300,
+        width: 300,
+        height: 400,
         parent: _windows.main,
-        modal: true,
+        modal: false, // ← Change to false (key for click-outside close)
         url: "LinkWebdist/devices.html",
+        modal: false, // ← Change to false (key for click-outside close)
+        resizable: false,
+        frame: false, // Keep title bar if you want, or false for cleaner look
+        transparent: false,
+        alwaysOnTop: true, // Keeps it above main window
+        skipTaskbar: true, // Optional: doesn't show in taskbar/dock
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false,
+        },
     });
 
     window.on("ready-to-show", () => {
         if (!window.isDestroyed()) window.show();
+    });
+
+    // === CLOSE WHEN CLICKING OUTSIDE (blur) ===
+    window.on("blur", () => {
+        if (window && !window.isDestroyed()) {
+            window.close(); // This triggers the 'closed' handler below
+        }
     });
 
     window.on("closed", () => {
