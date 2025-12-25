@@ -159,7 +159,12 @@ module.exports = makeConfig(
                         flatten: true,
                     },
                     {
-                        from: path.join("src/renderer", "privacy.html"),
+                        from: path.join("src/renderer", "privacy-sw.html"),
+                        to: ".",
+                        flatten: true,
+                    },
+                    {
+                        from: path.join("src/renderer", "privacy-en.html"),
                         to: ".",
                         flatten: true,
                     },

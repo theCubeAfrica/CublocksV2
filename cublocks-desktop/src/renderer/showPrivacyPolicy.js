@@ -1,12 +1,26 @@
-import {ipcRenderer} from 'electron';
+import { ipcRenderer } from "electron";
 
-const showPrivacyPolicy = event => {
+const showPrivacyPolicy = async (event) => {
     if (event) {
-        // Probably a click on a link; don't actually follow the link in the `href` attribute.
-        event.preventDefault();
+        event.preventDefault(); // Prevent default link behavior
     }
-    // tell the main process to open the privacy policy window
-    ipcRenderer.send('open-privacy-policy-window');
+
+    let locale = "en";
+
+    try {
+        // This matches exactly what your splash screen does — safe and consistent
+        locale = await ipcRenderer.invoke("get-locale");
+    } catch (err) {
+        console.warn(
+            "Failed to get locale for privacy policy, falling back to 'en'",
+            err
+        );
+        locale = "en";
+    }
+
+    // Send the locale along with the open request
+    ipcRenderer.send("open-privacy-policy-window", locale);
+
     return false;
 };
 

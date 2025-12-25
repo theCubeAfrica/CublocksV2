@@ -459,19 +459,7 @@ const createAboutWindow = () =>
         autoHideMenuBar: true,
     });
 
-const createPrivacyWindow = () =>
-    createWindow({
-        width: _windows.main?.width * 0.5 || defaultSize.width * 0.5,
-        height: _windows.main?.height * 0.8 || defaultSize.height * 0.8,
-        parent: _windows.main,
-        url: "privacy.html",
-        title: `${packageJson.productName} Privacy Policy`,
-        resizable: false,
-        minimizable: false,
-        maximizable: false,
-        frame: true,
-        autoHideMenuBar: true,
-    });
+
 
 const createlinkAppWindow = () => {
     log.info("Creating linkApp window");
@@ -854,14 +842,42 @@ ipcMain.on("go-to", (_e, route) => {
     wc.send("navigate-to", route);
 });
 
-ipcMain.on("open-privacy-policy-window", () => {
-    if (!_windows.main?.isDestroyed()) {
-        _windows.privacy = createPrivacyWindow();
+
+// in your main Electron file
+
+ipcMain.on('open-privacy-policy-window', async (event, sentLocale) => {
+    if (_windows.main?.isDestroyed()) return;
+
+    // Use the locale that was sent from the renderer
+    // Fallback to 'en' if nothing useful was received
+    let locale = typeof sentLocale === 'string' && sentLocale.length >= 2
+        ? sentLocale
+        : 'en';
+
+    const isSwahili = locale.startsWith('sw');
+    const privacyFile = isSwahili ? 'privacy-sw.html' : 'privacy-en.html';
+    const titleKey = isSwahili ? 'Sera ya Faragha' : 'Privacy Policy';
+
+    try {
+        _windows.privacy = await createWindow({
+            width: _windows.main?.width * 0.5 || defaultSize.width * 0.5,
+            height: _windows.main?.height * 0.8 || defaultSize.height * 0.8,
+            parent: _windows.main,
+            url: privacyFile,
+            title: `${packageJson.productName} - ${titleKey}`,
+            resizable: false,
+            minimizable: false,
+            maximizable: false,
+            frame: true,
+            autoHideMenuBar: true,
+        });
+
         _windows.privacy.show();
-        _windows.privacy.on("closed", () => delete _windows.privacy);
+        _windows.privacy.on('closed', () => delete _windows.privacy);
+    } catch (err) {
+        log.error('Failed to create privacy window', err);
     }
 });
-
 ipcMain.on("open-linkApp-window", () => {
     if (!_windows.main?.isDestroyed()) {
         _windows.linkApp = createlinkAppWindow();
