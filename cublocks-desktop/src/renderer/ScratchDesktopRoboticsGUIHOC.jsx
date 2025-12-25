@@ -35,26 +35,28 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
                 "handleStorageInit",
                 "handleUpdateProjectTitle",
                 "loadSavedLocale",
+                "handleClickAbout",
+                "handleClickMyButton",
+                "handleClickLinkButton",
             ]);
 
             this.state = {
                 projectTitle: null,
                 localeReady: false,
+                currentLocale: "en", // ← NEW: store locale for custom translations
             };
-
-            // 🚫 DO NOT start loading here
         }
 
         async componentDidMount() {
             ipcRenderer.on("setTitleFromSave", this.handleSetTitleFromSave);
 
-            // 1️⃣ Load locale BEFORE render
+            // Load locale BEFORE rendering
             await this.loadSavedLocale();
 
-            // 2️⃣ Start Cublocks loading lifecycle
+            // Start Cublocks loading lifecycle
             this.props.onLoadingStarted();
 
-            // 3️⃣ Handle initial project
+            // Handle initial project (if opened via file)
             const initialProjectData = await ipcRenderer.invoke(
                 "get-initial-project-data"
             );
@@ -110,25 +112,28 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
         }
 
         async loadSavedLocale() {
-            try {
-                const savedLocale = await ipcRenderer.invoke("get-locale");
+            let savedLocale = "en";
 
-                this.props.dispatch({
-                    type: SELECT_LOCALE,
-                    locale: savedLocale || "en",
-                });
+            try {
+                savedLocale = await ipcRenderer.invoke("get-locale");
             } catch (err) {
                 console.warn(
                     "Failed to load saved locale, defaulting to English",
                     err
                 );
-                this.props.dispatch({
-                    type: SELECT_LOCALE,
-                    locale: "en",
-                });
             }
 
-            this.setState({ localeReady: true });
+            // Set locale in Cublocks GUI's Redux store (for built-in translations)
+            this.props.dispatch({
+                type: SELECT_LOCALE,
+                locale: savedLocale,
+            });
+
+            // Store locally for our custom menu items
+            this.setState({
+                localeReady: true,
+                currentLocale: savedLocale,
+            });
         }
 
         handleClickAbout() {
@@ -162,10 +167,18 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
         }
 
         render() {
-            // 🚧 Block render until locale is ready
+            // Block render until locale is ready
             if (!this.state.localeReady) {
                 return null;
             }
+
+            const { currentLocale } = this.state;
+            const isSwahili = currentLocale.startsWith("sw");
+
+            // Custom translations for the About menu items
+            const aboutTitle = isSwahili ? "Kuhusu" : "About";
+            const privacyTitle = isSwahili ? "Sera ya Faragha" : "Privacy Policy";
+            const dataSettingsTitle = isSwahili ? "Mipangilio ya Data" : "Data Settings";
 
             const childProps = omit(
                 this.props,
@@ -178,15 +191,17 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
                     canModifyCloudData={false}
                     canSave={false}
                     onClickAbout={[
-                        { title: "About", onClick: this.handleClickAbout },
                         {
-                            title: "Privacy Policy",
+                            title: aboutTitle,
+                            onClick: this.handleClickAbout,
+                        },
+                        {
+                            title: privacyTitle,
                             onClick: showPrivacyPolicy,
                         },
                         {
-                            title: "Data Settings",
-                            onClick:
-                                this.props.onTelemetrySettingsClicked,
+                            title: dataSettingsTitle,
+                            onClick: this.props.onTelemetrySettingsClicked,
                         },
                     ]}
                     onClickMyButton={this.handleClickMyButton}
@@ -207,9 +222,7 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
     }
 
     ScratchDesktopGUIComponent.propTypes = {
-        loadingState: PropTypes.oneOf(
-            Object.values(LoadingStates)
-        ),
+        loadingState: PropTypes.oneOf(Object.values(LoadingStates)),
         onHasInitialProject: PropTypes.func,
         onLoadedProject: PropTypes.func,
         onLoadingCompleted: PropTypes.func,
@@ -223,52 +236,25 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
     };
 
     const mapStateToProps = (state) => ({
-        loadingState:
-            state.scratchGui.projectState.loadingState,
+        loadingState: state.scratchGui.projectState.loadingState,
         vm: state.scratchGui.vm,
     });
 
     const mapDispatchToProps = (dispatch) => ({
-        onLoadingStarted: () =>
-            dispatch(openLoadingProject()),
-        onLoadingCompleted: () =>
-            dispatch(closeLoadingProject()),
-        onHasInitialProject: (
-            hasInitialProject,
-            loadingState
-        ) => {
+        onLoadingStarted: () => dispatch(openLoadingProject()),
+        onLoadingCompleted: () => dispatch(closeLoadingProject()),
+        onHasInitialProject: (hasInitialProject, loadingState) => {
             if (hasInitialProject) {
-                return dispatch(
-                    requestProjectUpload(loadingState)
-                );
+                return dispatch(requestProjectUpload(loadingState));
             }
             return dispatch(setProjectId(defaultProjectId));
         },
-        onFetchedInitialProjectData: (
-            projectData,
-            loadingState
-        ) =>
-            dispatch(
-                onFetchedProjectData(
-                    projectData,
-                    loadingState
-                )
-            ),
-        onLoadedProject: (
-            loadingState,
-            loadSuccess
-        ) =>
-            dispatch(
-                onLoadedProject(
-                    loadingState,
-                    false,
-                    loadSuccess
-                )
-            ),
-        onRequestNewProject: () =>
-            dispatch(requestNewProject(false)),
-        onTelemetrySettingsClicked: () =>
-            dispatch(openTelemetryModal()),
+        onFetchedInitialProjectData: (projectData, loadingState) =>
+            dispatch(onFetchedProjectData(projectData, loadingState)),
+        onLoadedProject: (loadingState, loadSuccess) =>
+            dispatch(onLoadedProject(loadingState, false, loadSuccess)),
+        onRequestNewProject: () => dispatch(requestNewProject(false)),
+        onTelemetrySettingsClicked: () => dispatch(openTelemetryModal()),
         dispatch,
     });
 

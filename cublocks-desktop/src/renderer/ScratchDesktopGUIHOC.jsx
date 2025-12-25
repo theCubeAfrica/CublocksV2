@@ -22,7 +22,7 @@ import {
 import ElectronStorageHelper from "../common/ElectronStorageHelper";
 import showPrivacyPolicy from "./showPrivacyPolicy";
 
-// Redux locale action (no direct import needed)
+// Redux locale action
 const SELECT_LOCALE = "scratch-gui/locales/SELECT_LOCALE";
 
 const ScratchDesktopGUIHOC = function (WrappedComponent) {
@@ -35,26 +35,27 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
                 "handleStorageInit",
                 "handleUpdateProjectTitle",
                 "loadSavedLocale",
+                "handleClickAbout",
+                "handleClickMyButton",
             ]);
 
             this.state = {
                 projectTitle: null,
                 localeReady: false,
+                currentLocale: "en", // ← NEW: store the locale for our own translations
             };
-
-            // 🚫 DO NOT start loading here anymore
         }
 
         async componentDidMount() {
             ipcRenderer.on("setTitleFromSave", this.handleSetTitleFromSave);
 
-            // 1️⃣ Load locale first
+            // Load locale first – this also sets the Redux locale for Scratch GUI
             await this.loadSavedLocale();
 
-            // 2️⃣ Start Scratch loading lifecycle AFTER locale
+            // Start Scratch loading lifecycle after locale is ready
             this.props.onLoadingStarted();
 
-            // 3️⃣ Handle initial project load
+            // Handle initial project (if opened via file association)
             const initialProjectData = await ipcRenderer.invoke(
                 "get-initial-project-data"
             );
@@ -75,17 +76,11 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
             this.props.vm.loadProject(initialProjectData).then(
                 () => {
                     this.props.onLoadingCompleted();
-                    this.props.onLoadedProject(
-                        this.props.loadingState,
-                        true
-                    );
+                    this.props.onLoadedProject(this.props.loadingState, true);
                 },
                 (e) => {
                     this.props.onLoadingCompleted();
-                    this.props.onLoadedProject(
-                        this.props.loadingState,
-                        false
-                    );
+                    this.props.onLoadedProject(this.props.loadingState, false);
 
                     ipcRenderer.send("show-error-dialog", {
                         title: "Failed to load project",
@@ -110,26 +105,28 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
         }
 
         async loadSavedLocale() {
-            try {
-                const savedLocale = await ipcRenderer.invoke("get-locale");
+            let savedLocale = "en";
 
-                this.props.dispatch({
-                    type: SELECT_LOCALE,
-                    locale: savedLocale || "en",
-                });
+            try {
+                savedLocale = await ipcRenderer.invoke("get-locale");
             } catch (err) {
                 console.warn(
                     "Failed to load saved locale, defaulting to English",
                     err
                 );
-                this.props.dispatch({
-                    type: SELECT_LOCALE,
-                    locale: "en",
-                });
             }
 
-            // Allow GUI to render
-            this.setState({ localeReady: true });
+            // Set locale in Scratch GUI's Redux store (triggers built-in translations)
+            this.props.dispatch({
+                type: SELECT_LOCALE,
+                locale: savedLocale,
+            });
+
+            // Store it locally for our custom menu items
+            this.setState({
+                localeReady: true,
+                currentLocale: savedLocale,
+            });
         }
 
         handleClickAbout() {
@@ -159,10 +156,22 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
         }
 
         render() {
-            // 🚧 Block render until locale is ready
+            // Prevent flash of English text
             if (!this.state.localeReady) {
                 return null;
             }
+
+            const { currentLocale } = this.state;
+            const isSwahili = currentLocale.startsWith("sw");
+
+            // Custom translations for the About menu items
+            const aboutTitle = isSwahili ? "Kuhusu" : "About";
+            const privacyTitle = isSwahili
+                ? "Sera ya Faragha"
+                : "Privacy Policy";
+            const dataSettingsTitle = isSwahili
+                ? "Mipangilio ya Data"
+                : "Data Settings";
 
             const childProps = omit(
                 this.props,
@@ -175,25 +184,23 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
                     canModifyCloudData={false}
                     canSave={false}
                     onClickAbout={[
-                        { title: "About", onClick: this.handleClickAbout },
                         {
-                            title: "Privacy Policy",
+                            title: aboutTitle,
+                            onClick: this.handleClickAbout,
+                        },
+                        {
+                            title: privacyTitle,
                             onClick: showPrivacyPolicy,
                         },
                         {
-                            title: "Data Settings",
-                            onClick:
-                                this.props.onTelemetrySettingsClicked,
+                            title: dataSettingsTitle,
+                            onClick: this.props.onTelemetrySettingsClicked,
                         },
                     ]}
                     onClickMyButton={this.handleClickMyButton}
-                    onProjectTelemetryEvent={
-                        this.handleProjectTelemetryEvent
-                    }
+                    onProjectTelemetryEvent={this.handleProjectTelemetryEvent}
                     onStorageInit={this.handleStorageInit}
-                    onUpdateProjectTitle={
-                        this.handleUpdateProjectTitle
-                    }
+                    onUpdateProjectTitle={this.handleUpdateProjectTitle}
                     platform="DESKTOP"
                     projectTitle={this.state.projectTitle}
                     {...childProps}
@@ -203,9 +210,7 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
     }
 
     ScratchDesktopGUIComponent.propTypes = {
-        loadingState: PropTypes.oneOf(
-            Object.values(LoadingStates)
-        ),
+        loadingState: PropTypes.oneOf(Object.values(LoadingStates)),
         onHasInitialProject: PropTypes.func,
         onLoadedProject: PropTypes.func,
         onLoadingCompleted: PropTypes.func,
@@ -219,52 +224,25 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
     };
 
     const mapStateToProps = (state) => ({
-        loadingState:
-            state.scratchGui.projectState.loadingState,
+        loadingState: state.scratchGui.projectState.loadingState,
         vm: state.scratchGui.vm,
     });
 
     const mapDispatchToProps = (dispatch) => ({
-        onLoadingStarted: () =>
-            dispatch(openLoadingProject()),
-        onLoadingCompleted: () =>
-            dispatch(closeLoadingProject()),
-        onHasInitialProject: (
-            hasInitialProject,
-            loadingState
-        ) => {
+        onLoadingStarted: () => dispatch(openLoadingProject()),
+        onLoadingCompleted: () => dispatch(closeLoadingProject()),
+        onHasInitialProject: (hasInitialProject, loadingState) => {
             if (hasInitialProject) {
-                return dispatch(
-                    requestProjectUpload(loadingState)
-                );
+                return dispatch(requestProjectUpload(loadingState));
             }
             return dispatch(setProjectId(defaultProjectId));
         },
-        onFetchedInitialProjectData: (
-            projectData,
-            loadingState
-        ) =>
-            dispatch(
-                onFetchedProjectData(
-                    projectData,
-                    loadingState
-                )
-            ),
-        onLoadedProject: (
-            loadingState,
-            loadSuccess
-        ) =>
-            dispatch(
-                onLoadedProject(
-                    loadingState,
-                    false,
-                    loadSuccess
-                )
-            ),
-        onRequestNewProject: () =>
-            dispatch(requestNewProject(false)),
-        onTelemetrySettingsClicked: () =>
-            dispatch(openTelemetryModal()),
+        onFetchedInitialProjectData: (projectData, loadingState) =>
+            dispatch(onFetchedProjectData(projectData, loadingState)),
+        onLoadedProject: (loadingState, loadSuccess) =>
+            dispatch(onLoadedProject(loadingState, false, loadSuccess)),
+        onRequestNewProject: () => dispatch(requestNewProject(false)),
+        onTelemetrySettingsClicked: () => dispatch(openTelemetryModal()),
         dispatch,
     });
 
