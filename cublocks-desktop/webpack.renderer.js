@@ -178,6 +178,10 @@ module.exports = makeConfig(
                         to: "LinkWebdist",
                     },
                     {
+                        from: path.join("src/renderer", "esp32core"),
+                        to: "esp32core",
+                    },
+                    {
                         from: path.join("src/renderer/BLE", "devices.css"),
                         to: "LinkWebdist",
                     },
