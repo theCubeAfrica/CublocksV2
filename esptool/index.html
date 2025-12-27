@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>ESP Flasher Tool</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      margin: 20px; 
+      background: #f0f0f0; 
+    }
+    button { 
+      margin: 5px; 
+      padding: 8px 12px; 
+      font-size: 14px; 
+    }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      margin-top: 10px; 
+    }
+    th, td { 
+      border: 1px solid #ccc; 
+      padding: 8px; 
+      text-align: left; 
+      background: white; 
+    }
+    #console { 
+      height: 250px; 
+      overflow-y: auto; 
+      border: 1px solid #ccc; 
+      padding: 10px; 
+      background: #fff; 
+      margin-top: 20px; 
+      font-family: monospace; 
+      white-space: pre-wrap;
+    }
+    h1 { color: #333; }
+  </style>
+</head>
+<body>
+  <h1>ESP Flasher Tool (esptool-js)</h1>
+  
+  <button id="connectBtn">Connect to ESP</button>
+  <button id="disconnectBtn" disabled>Disconnect</button>
+  <button id="programBtn" disabled>Flash Firmware</button>
+  <button id="addFileBtn">Add File + Offset</button>
+
+  <table id="fileTable">
+    <thead>
+      <tr>
+        <th>Offset (hex, e.g. 0x1000)</th>
+        <th>File</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <h3>Console Output</h3>
+  <button id="clearConsole">Clear Console</button>
+  <div id="console"></div>
+
+  <script type="module">
+    import { ESPLoader, Transport } from "./node_modules/esptool-js/bundle.js";
+
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const programBtn = document.getElementById('programBtn');
+    const addFileBtn = document.getElementById('addFileBtn');
+    const fileTableBody = document.querySelector('#fileTable tbody');
+    const consoleDiv = document.getElementById('console');
+    const clearConsole = document.getElementById('clearConsole');
+
+    let espLoader = null;
+    let transport = null;
+    let port = null;
+
+    const terminal = {
+      clean() { 
+        consoleDiv.innerHTML = ''; 
+      },
+      writeLine(data) {
+        consoleDiv.innerHTML += `<p>${data}</p>`;
+        consoleDiv.scrollTop = consoleDiv.scrollHeight;
+      },
+      write(data) {
+        consoleDiv.innerHTML += data.replace(/\n/g, '<br>');
+        consoleDiv.scrollTop = consoleDiv.scrollHeight;
+      }
+    };
+
+    clearConsole.addEventListener('click', terminal.clean);
+
+    // Connect
+  connectBtn.addEventListener('click', async () => {
+  try {
+    terminal.clean();
+    terminal.writeLine('Requesting serial port...');
+
+    port = await navigator.serial.requestPort(); // Auto-selected by main.js – permission granted
+
+    // SKIP open() to avoid "already open" error
+    terminal.writeLine('Port selected and ready – connecting via esptool-js...');
+
+    transport = new Transport(port);
+    espLoader = new ESPLoader({
+      transport,
+      baudrate: 115200,
+      terminal
+    });
+
+    const chip = await espLoader.main();
+    terminal.writeLine(`Connected successfully to ${chip}!`);
+
+    connectBtn.disabled = true;
+    disconnectBtn.disabled = false;
+    programBtn.disabled = false;
+  } catch (e) {
+    terminal.writeLine(`Error: ${e.message || e}`);
+  }
+});
+    // Disconnect
+    disconnectBtn.addEventListener('click', async () => {
+      if (espLoader && transport) {
+        try {
+          await transport.disconnect();
+          if (port?.readable || port?.writable) {
+            await port.close();
+          }
+          terminal.writeLine('Disconnected from device.');
+        } catch (e) {
+          terminal.writeLine(`Disconnect warning: ${e.message}`);
+        }
+      }
+      espLoader = null;
+      transport = null;
+      port = null;
+
+      connectBtn.disabled = false;
+      disconnectBtn.disabled = true;
+      programBtn.disabled = true;
+    });
+
+    // Add file
+    addFileBtn.addEventListener('click', () => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><input type="text" class="offset" value="0x1000" placeholder="e.g. 0x0"></td>
+        <td><input type="file"></td>
+        <td><button class="remove">Remove</button></td>
+      `;
+      fileTableBody.appendChild(row);
+      row.querySelector('.remove').addEventListener('click', () => row.remove());
+    });
+
+    // Flash
+    programBtn.addEventListener('click', async () => {
+      if (!espLoader) {
+        terminal.writeLine('Not connected!');
+        return;
+      }
+
+      const files = [];
+      const rows = fileTableBody.querySelectorAll('tr');
+
+      for (const row of rows) {
+        const offsetInput = row.querySelector('.offset');
+        const fileInput = row.querySelector('input[type="file"]');
+        if (fileInput.files[0]) {
+          const offset = parseInt(offsetInput.value, 16);
+          if (isNaN(offset)) {
+            terminal.writeLine(`Invalid offset: ${offsetInput.value}`);
+            continue;
+          }
+          const data = new Uint8Array(await fileInput.files[0].arrayBuffer());
+          files.push({ address: offset, data });
+        }
+      }
+
+      if (files.length === 0) {
+        terminal.writeLine('No files selected!');
+        return;
+      }
+
+      try {
+        terminal.writeLine('Starting flash process...');
+        const flashOptions = {
+          fileArray: files,
+          flashSize: "keep",
+          eraseAll: true,
+          compress: true,
+        };
+        await espLoader.write_flash(flashOptions);
+        terminal.writeLine('Flashing completed successfully!');
+      } catch (e) {
+        terminal.writeLine(`Flash failed: ${e.message || e}`);
+      }
+    });
+  </script>
+</body>
+</html>
