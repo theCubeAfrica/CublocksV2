@@ -79,10 +79,7 @@
         <div id="console"></div>
 
         <script type="module">
-            import {
-                ESPLoader,
-                Transport,
-            } from "./bundle.js";
+            import { ESPLoader, Transport } from "./bundle.js";
 
             // DOM elements
             const connectBtn = document.getElementById("connectBtn");
@@ -253,53 +250,119 @@
             }
 
             // Flash
+            // Flash Firmware
             programBtn.addEventListener("click", async () => {
-                const err = validateInputs();
-                if (err !== "success") {
-                    alertDiv.textContent = err;
-                    alertDiv.style.display = "block";
-                    return;
-                }
-                alertDiv.style.display = "none";
+                let fileArray = [];
+                let usedBundledFirmware = false;
 
-                const fileArray = [];
-                const progressBars = [];
-
+                // Check if user added any valid files
+                let hasUserFiles = false;
                 for (let i = 1; i < fileTable.rows.length; i++) {
                     const row = fileTable.rows[i];
-                    const offset = parseInt(row.cells[0].children[0].value, 16);
-                    const data = row.cells[1].children[0].data; // Binary string
-                    const progress = row.cells[2].children[0];
+                    const fileInput = row.cells[1].children[0];
+                    if (fileInput.data) {
+                        hasUserFiles = true;
+                        break;
+                    }
+                }
 
-                    fileArray.push({ data, address: offset });
-                    progressBars.push(progress);
-                    row.cells[2].style.display = "table-cell"; // Show progress
+                if (hasUserFiles) {
+                    // Normal mode: validate and use user-selected files
+                    const err = validateInputs();
+                    if (err !== "success") {
+                        alertDiv.textContent = err;
+                        alertDiv.style.display = "block";
+                        return;
+                    }
+                    alertDiv.style.display = "none";
+
+                    const progressBars = [];
+                    for (let i = 1; i < fileTable.rows.length; i++) {
+                        const row = fileTable.rows[i];
+                        const offset = parseInt(
+                            row.cells[0].children[0].value,
+                            16
+                        );
+                        const data = row.cells[1].children[0].data;
+                        const progress = row.cells[2].children[0];
+
+                        fileArray.push({ data, address: offset });
+                        progressBars.push(progress);
+                        row.cells[2].style.display = "table-cell";
+                    }
+                } else {
+                    // No user files → use bundled default firmware
+                    terminal.writeLine(
+                        "No file selected — using default firmware..."
+                    );
+                    try {
+                        // Fetch bundled firmware (assumes it's at ./firmware/micropython-esp32.bin relative to app)
+                        // const response = await fetch('../firmware/micropython-esp32.bin'); // on development
+                        const response = await fetch(
+                            "../firmware/micropython-esp32.bin"
+                        ); // on production
+                        if (!response.ok)
+                            throw new Error("Default firmware not found");
+                        const blob = await response.blob();
+                        const buffer = await blob.arrayBuffer();
+                        const data = new Uint8Array(buffer).reduce(
+                            (str, byte) => str + String.fromCharCode(byte),
+                            ""
+                        );
+
+                        fileArray.push({ data, address: 0x1000 });
+                        usedBundledFirmware = true;
+
+                        // Show fake progress bar (optional – for UX)
+                        const firstRow = fileTable.rows[1];
+                        if (firstRow)
+                            firstRow.cells[2].style.display = "table-cell";
+                    } catch (e) {
+                        terminal.writeLine(
+                            `Failed to load default firmware: ${e.message}`
+                        );
+                        alertDiv.textContent =
+                            "Default firmware missing! Please add a file manually.";
+                        alertDiv.style.display = "block";
+                        return;
+                    }
                 }
 
                 try {
-                    terminal.writeLine("Starting flash...");
+                    terminal.writeLine("Starting flash process...");
                     const flashOptions = {
                         fileArray,
                         flashSize: "keep",
-                        eraseAll: false,
+                        eraseAll: !usedBundledFirmware, // Only erase all if using bundled (clean flash)
                         compress: true,
                         reportProgress: (fileIndex, written, total) => {
-                            progressBars[fileIndex].value =
-                                (written / total) * 100;
+                            // Update progress bars (only relevant for user files)
+                            if (
+                                !usedBundledFirmware &&
+                                fileTable.rows[fileIndex + 1]
+                            ) {
+                                const progress =
+                                    fileTable.rows[fileIndex + 1].cells[2]
+                                        .children[0];
+                                if (progress)
+                                    progress.value = (written / total) * 100;
+                            }
                         },
                     };
-                    await espLoader.writeFlash(flashOptions); // Correct camelCase method
+
+                    await espLoader.writeFlash(flashOptions);
                     terminal.writeLine("Flashing completed successfully!");
                 } catch (e) {
                     terminal.writeLine(`Flash error: ${e.message || e}`);
                 } finally {
-                    // Hide progress
+                    // Hide progress bars
                     document
                         .querySelectorAll(".progress-cell")
-                        .forEach((cell) => (cell.style.display = "none"));
+                        .forEach((cell) => {
+                            cell.style.display = "none";
+                        });
                 }
             });
-
             // Auto-add first row
             addFileBtn.click();
         </script>

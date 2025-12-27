@@ -182,6 +182,10 @@ module.exports = makeConfig(
                         to: "esp32core",
                     },
                     {
+                        from: path.join("src/renderer", "firmware"),
+                        to: "firmware",
+                    },
+                    {
                         from: path.join("src/renderer/BLE", "devices.css"),
                         to: "LinkWebdist",
                     },

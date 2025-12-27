@@ -21,6 +21,10 @@ extraResources:
           - "**/*"
     - from: drivers/CH341SER/
       to: CH341SER/
+    - from: src/renderer/firmware/
+      to: firmware/
+      filter:
+          - "**/*"
 
 # ======================================================
 # FILE ASSOCIATIONS (ALL PLATFORMS)

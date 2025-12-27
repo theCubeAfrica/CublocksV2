@@ -903,15 +903,7 @@ ipcMain.on("open-flash-firmware-window", () => {
             if (!_windows.flashFirmware.isDestroyed())
                 _windows.flashFirmware.show();
         });
-        // === CLOSE WHEN CLICKING OUTSIDE (blur) ===
-        _windows.flashFirmware.on("blur", () => {
-            if (
-                _windows.flashFirmware &&
-                !_windows.flashFirmware.isDestroyed()
-            ) {
-                _windows.flashFirmware.close(); // This triggers the 'closed' handler below
-            }
-        });
+        
         _windows.flashFirmware.on(
             "closed",
             () => delete _windows.flashFirmware
