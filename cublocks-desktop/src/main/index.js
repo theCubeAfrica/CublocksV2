@@ -459,8 +459,6 @@ const createAboutWindow = () =>
         autoHideMenuBar: true,
     });
 
-
-
 const createlinkAppWindow = () => {
     log.info("Creating linkApp window");
     const window = createWindow({
@@ -502,7 +500,6 @@ const createBluetoothWindow = () => {
         width: 300,
         height: 400,
         parent: _windows.main,
-        modal: false, // ← Change to false (key for click-outside close)
         url: "LinkWebdist/devices.html",
         modal: false, // ← Change to false (key for click-outside close)
         resizable: false,
@@ -842,21 +839,21 @@ ipcMain.on("go-to", (_e, route) => {
     wc.send("navigate-to", route);
 });
 
-
 // in your main Electron file
 
-ipcMain.on('open-privacy-policy-window', async (event, sentLocale) => {
+ipcMain.on("open-privacy-policy-window", async (event, sentLocale) => {
     if (_windows.main?.isDestroyed()) return;
 
     // Use the locale that was sent from the renderer
     // Fallback to 'en' if nothing useful was received
-    let locale = typeof sentLocale === 'string' && sentLocale.length >= 2
-        ? sentLocale
-        : 'en';
+    let locale =
+        typeof sentLocale === "string" && sentLocale.length >= 2
+            ? sentLocale
+            : "en";
 
-    const isSwahili = locale.startsWith('sw');
-    const privacyFile = isSwahili ? 'privacy-sw.html' : 'privacy-en.html';
-    const titleKey = isSwahili ? 'Sera ya Faragha' : 'Privacy Policy';
+    const isSwahili = locale.startsWith("sw");
+    const privacyFile = isSwahili ? "privacy-sw.html" : "privacy-en.html";
+    const titleKey = isSwahili ? "Sera ya Faragha" : "Privacy Policy";
 
     try {
         _windows.privacy = await createWindow({
@@ -873,11 +870,55 @@ ipcMain.on('open-privacy-policy-window', async (event, sentLocale) => {
         });
 
         _windows.privacy.show();
-        _windows.privacy.on('closed', () => delete _windows.privacy);
+        _windows.privacy.on("closed", () => delete _windows.privacy);
     } catch (err) {
-        log.error('Failed to create privacy window', err);
+        log.error("Failed to create privacy window", err);
     }
 });
+
+ipcMain.on("open-flash-firmware-window", () => {
+    if (!_windows.main?.isDestroyed()) {
+        _windows.flashFirmware = createWindow({
+            width: _windows.main?.width * 0.5 || defaultSize.width * 0.5,
+            height: _windows.main?.height * 0.8 || defaultSize.height * 0.8,
+            parent: _windows.main,
+            minimizable: false,
+            maximizable: false,
+            autoHideMenuBar: true,
+            url: "esp32core/flashfirmware.html", // your ESP flasher HTML file
+            title: "Flash Firmware - Cublocks",
+            modal: false, // ← Change to false (key for click-outside close)
+            resizable: false,
+            frame: true, // Keep title bar if you want, or false for cleaner look
+            transparent: false,
+            alwaysOnTop: true, // Keeps it above main window
+            skipTaskbar: true, // Optional: doesn't show in taskbar/dock
+            webPreferences: {
+                nodeIntegration: true,
+                contextIsolation: false,
+            },
+        });
+
+        _windows.flashFirmware.on("ready-to-show", () => {
+            if (!_windows.flashFirmware.isDestroyed())
+                _windows.flashFirmware.show();
+        });
+        // === CLOSE WHEN CLICKING OUTSIDE (blur) ===
+        _windows.flashFirmware.on("blur", () => {
+            if (
+                _windows.flashFirmware &&
+                !_windows.flashFirmware.isDestroyed()
+            ) {
+                _windows.flashFirmware.close(); // This triggers the 'closed' handler below
+            }
+        });
+        _windows.flashFirmware.on(
+            "closed",
+            () => delete _windows.flashFirmware
+        );
+    }
+});
+
 ipcMain.on("open-linkApp-window", () => {
     if (!_windows.main?.isDestroyed()) {
         _windows.linkApp = createlinkAppWindow();

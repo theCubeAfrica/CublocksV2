@@ -38,6 +38,7 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
                 "handleClickAbout",
                 "handleClickMyButton",
                 "handleClickLinkButton",
+                "handleClickFlashFirmware",
             ]);
 
             this.state = {
@@ -77,17 +78,11 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
             this.props.vm.loadProject(initialProjectData).then(
                 () => {
                     this.props.onLoadingCompleted();
-                    this.props.onLoadedProject(
-                        this.props.loadingState,
-                        true
-                    );
+                    this.props.onLoadedProject(this.props.loadingState, true);
                 },
                 (e) => {
                     this.props.onLoadingCompleted();
-                    this.props.onLoadedProject(
-                        this.props.loadingState,
-                        false
-                    );
+                    this.props.onLoadedProject(this.props.loadingState, false);
 
                     ipcRenderer.send("show-error-dialog", {
                         title: "Failed to load project",
@@ -148,6 +143,10 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
             ipcRenderer.send("open-linkApp-window");
         }
 
+        handleClickFlashFirmware() {
+            ipcRenderer.send("open-flash-firmware-window");
+        }
+
         handleProjectTelemetryEvent(event, metadata) {
             ipcRenderer.send(event, metadata);
         }
@@ -177,8 +176,15 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
 
             // Custom translations for the About menu items
             const aboutTitle = isSwahili ? "Kuhusu" : "About";
-            const privacyTitle = isSwahili ? "Sera ya Faragha" : "Privacy Policy";
-            const dataSettingsTitle = isSwahili ? "Mipangilio ya Data" : "Data Settings";
+            const privacyTitle = isSwahili
+                ? "Sera ya Faragha"
+                : "Privacy Policy";
+            const dataSettingsTitle = isSwahili
+                ? "Mipangilio ya Data"
+                : "Data Settings";
+            const flashFirmwareTitle = isSwahili
+                ? "Flash Firmware"
+                : "Flash Firmware";
 
             const childProps = omit(
                 this.props,
@@ -203,16 +209,16 @@ const ScratchDesktopRoboticsGUIHOC = function (WrappedComponent) {
                             title: dataSettingsTitle,
                             onClick: this.props.onTelemetrySettingsClicked,
                         },
+                        {
+                            title: flashFirmwareTitle,
+                            onClick: this.handleClickFlashFirmware,
+                        },
                     ]}
                     onClickMyButton={this.handleClickMyButton}
                     onClickLinkButton={this.handleClickLinkButton}
-                    onProjectTelemetryEvent={
-                        this.handleProjectTelemetryEvent
-                    }
+                    onProjectTelemetryEvent={this.handleProjectTelemetryEvent}
                     onStorageInit={this.handleStorageInit}
-                    onUpdateProjectTitle={
-                        this.handleUpdateProjectTitle
-                    }
+                    onUpdateProjectTitle={this.handleUpdateProjectTitle}
                     platform="DESKTOP"
                     projectTitle={this.state.projectTitle}
                     {...childProps}
