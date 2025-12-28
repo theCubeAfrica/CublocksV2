@@ -880,7 +880,7 @@ ipcMain.on("open-flash-firmware-window", () => {
     if (!_windows.main?.isDestroyed()) {
         _windows.flashFirmware = createWindow({
             width: _windows.main?.width * 0.7 || defaultSize.width * 0.7,
-            height: _windows.main?.height * 0.8 || defaultSize.height * 0.8,
+            height: _windows.main?.height * 0.9 || defaultSize.height * 0.9,
             parent: _windows.main,
             minimizable: false,
             maximizable: false,
