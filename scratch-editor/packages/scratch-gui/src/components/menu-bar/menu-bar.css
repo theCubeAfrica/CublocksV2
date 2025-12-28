@@ -16,6 +16,8 @@
     font-weight: bold;
     background-color: $looks-secondary;
     color: $ui-white;
+    /* NEW: Safe padding on left AND right to prevent overflow on both sides */
+    padding: 0 0.75rem;
 }
 
 .main-menu {
@@ -59,6 +61,7 @@
     position: relative;
     align-items: center;
     white-space: nowrap;
+    
     /* height: $menu-bar-height;   ← removed on purpose */
 }
 
