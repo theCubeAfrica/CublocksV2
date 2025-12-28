@@ -9,46 +9,52 @@
     flex-wrap: nowrap;
 
     box-sizing: border-box;
-    height: $menu-bar-height; /* ← bar height unchanged */
+    height: $menu-bar-height;
 
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: $menu-bar-standard-font-size;
     font-weight: bold;
     background-color: $looks-secondary;
     color: $ui-white;
+
+    /* NEW: Safe padding on both sides to prevent right/left overflow */
+    padding: 0 0.75rem;
+    overflow: hidden;
 }
 
 .main-menu {
     display: flex;
     flex-direction: row;
     justify-content: flex-start;
-    flex-wrap: nowrap;
     align-items: center;
     flex-grow: 1;
+
+    /* NEW: Consistent spacing and prevent collapse */
+    gap: 0.5rem;
+    min-width: 0;
 }
+
 .main-menu-about {
     display: flex;
     flex-direction: row;
     justify-content: flex-end;
-    flex-wrap: nowrap;
     align-items: center;
     flex-grow: 1;
+
+    /* NEW: Consistent spacing on right side */
+    gap: 0.5rem;
+    min-width: 0;
 }
 
-.inactive {
-    opacity: 0;
-}
+.inactive { opacity: 0; }
+
 .scratch-logo {
     height: 1.6rem;
     vertical-align: middle;
 }
-.scratch-logo.clickable {
-    cursor: pointer;
-}
+.scratch-logo.clickable { cursor: pointer; }
 
-/* ────────────────────────────────────────────────────────────── */
-/* ORIGINAL BUTTON HEIGHT (was $menu-bar-height)                */
-/* ────────────────────────────────────────────────────────────── */
+/* Base menu item */
 .menu-bar-item {
     display: flex;
     padding: 0 0.25rem;
@@ -59,81 +65,63 @@
     position: relative;
     align-items: center;
     white-space: nowrap;
-    /* height: $menu-bar-height;   ← removed on purpose */
 }
 
-/* ←←←←←←←←←←←←←←←  YOUR NEW TALLER BUTTONS START HERE  ←←←←←←←←←←←←←←← */
+/* Your custom taller glass buttons */
 .menu-bar-item,
 .menu-bar-button,
 .feedback-button,
 .divider,
 .file-group .menu-bar-item,
 .account-info-group .menu-bar-item {
-    height: 2rem !important; /* ←←←←←←  YOUR DESIRED HEIGHT  ←←←←←← */
+    height: 2rem !important;
     display: flex;
-    align-items: center; /* keeps icon/text perfectly centered */
+    align-items: center;
+    justify-content: center;
 
     border-radius: 12px;
     padding: 8px 12px;
     border: 1px solid rgba(255, 255, 255, 0.3);
     background: rgba(255, 255, 255, 0.2);
     backdrop-filter: blur(10px);
-    /*box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    color: white;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.3s ease;*/
-    /* outline:  rgba(255, 255, 255, 0.2); */
 }
 
 .menu-bar-item.hoverable:hover,
 .menu-bar-item.active {
-    background-color: $ui-black-transparent; /* keeps original dark overlay */
-}
-/* ───────────────────────────────────────────────────────────────────── */
-
-.menu-bar-item.hoverable {
-    cursor: pointer;
-}
-
-.menu-bar-item.active,
-.menu-bar-item.hoverable:hover {
     background-color: $ui-black-transparent;
 }
+
+.menu-bar-item.hoverable { cursor: pointer; }
 
 .menu-bar-item.growable {
     max-width: $menu-bar-item-max-width;
     flex: 1;
 }
 
-/* ===================================================== */
-/*  PROJECT TITLE FIELD – FULL CONTROL                   */
-/* ===================================================== */
-
-/* Minimum width when the window is very narrow */
+/* Project title */
 .title-field-growable {
-    min-width: 7.5rem;        /* ← never gets too tiny */
-    flex-grow: 1;            /* takes all available space in the middle */
+    min-width: 7.5rem;
+    max-width: 12.5rem;
+    flex-grow: 1;
     flex-shrink: 1;
-    flex-basis: 0;           /* important for proper flex growing */
+    flex-basis: 0;
 }
 
-/* Maximum width – stops it from becoming ridiculously wide on huge screens */
-.title-field-growable {
-    max-width: 12.5rem;        /* ← change this to whatever you like */
-}
-
+/* Groups */
 .file-group {
     display: flex;
     flex-direction: row;
     align-items: center;
+    gap: 0.5rem;                    /* NEW: consistent spacing */
+    flex-shrink: 0;
 }
+
 .file-group .menu-bar-item {
-    margin: 0 0.25rem;
+    margin: 0;
     padding: 0 0.75rem;
 }
 .file-group .no-offset {
-    margin: 0 0.25rem;
+    margin: 0;
     padding: 0 0.25rem;
 }
 
@@ -142,34 +130,18 @@
     z-index: $z-index-menu-bar;
 }
 
-.feedback-link {
-    color: $looks-secondary;
-    text-decoration: none;
-}
-.feedback-button {
-    background-color: $ui-white;
-}
-.divider {
-    /* height already overridden above */
-}
+.feedback-link { color: $looks-secondary; text-decoration: none; }
+.feedback-button { background-color: $ui-white; }
 
 .author-info {
     margin-left: 0.25rem;
     margin-right: 0.6875rem;
 }
-.menu-bar-button {
-    /* height already overridden above */
-}
-.remix-button {
-    background-color: $pen-primary;
-}
-.remix-button-icon {
-    height: 1.25rem;
-}
 
-.coming-soon > :not(.coming-soon-tooltip) {
-    opacity: 0.5;
-}
+.remix-button { background-color: $pen-primary; }
+.remix-button-icon { height: 1.25rem; }
+
+.coming-soon > :not(.coming-soon-tooltip) { opacity: 0.5; }
 
 .account-info-group {
     display: flex;
@@ -181,16 +153,9 @@
     padding: 0 0.75rem;
 }
 
-.mystuff-icon {
-    margin: 0 0.25rem;
-    height: 1rem;
-}
-.help-icon {
-    margin: 0 0.25rem 0 0;
-}
-[dir="rtl"] .help-icon {
-    margin: 0 0 0 0.25rem;
-}
+.mystuff-icon { margin: 0 0.25rem; height: 1rem; }
+.help-icon { margin: 0 0.25rem 0 0; }
+[dir="rtl"] .help-icon { margin: 0 0 0 0.25rem; }
 
 .account-nav-menu,
 .mystuff-button {
@@ -210,16 +175,10 @@
     width: 0.5rem;
     height: 0.5rem;
 }
-[dir="ltr"] .dropdown-caret-icon {
-    margin-left: 0.5rem;
-}
-[dir="rtl"] .dropdown-caret-icon {
-    margin-right: 0.5rem;
-}
+[dir="ltr"] .dropdown-caret-icon { margin-left: 0.5rem; }
+[dir="rtl"] .dropdown-caret-icon { margin-right: 0.5rem; }
 
-.disabled {
-    opacity: 0.5;
-}
+.disabled { opacity: 0.5; }
 
 .mystuff > a {
     background: url("./icon--mystuff.png") center / 45% no-repeat;
@@ -229,9 +188,7 @@
     overflow: hidden;
     white-space: nowrap;
 }
-.mystuff > a:hover {
-    background-size: 50%;
-}
+.mystuff > a:hover { background-size: 50%; }
 
 .about-icon {
     height: 1.25rem;
@@ -245,7 +202,7 @@
     margin: 0 0.25rem 0 0.5rem;
 }
 
-/* Responsive – hides labels on smaller screens */
+/* Responsive – hide labels on smaller screens */
 @media only screen and (max-width: 1024px) {
     .tutorials-label,
     .collapsible-label,
