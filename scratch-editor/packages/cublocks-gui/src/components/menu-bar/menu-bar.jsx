@@ -1002,14 +1002,14 @@ class MenuBar extends React.Component {
                                 styles.hoverable,
                             )}
                             style={{ background: "#652FB5" }}
-                            // onClick={this.props.onClickLinkButton} //for desktop
-                            onClick={() => {
-                                window.open(
-                                    "https://link.thecubeafrica.com/",
-                                    "_blank",
-                                    "noopener,noreferrer",
-                                );
-                            }} // for website
+                            onClick={this.props.onClickLinkButton} //for desktop
+                            // onClick={() => {
+                            //     window.open(
+                            //         "https://link.thecubeafrica.com/",
+                            //         "_blank",
+                            //         "noopener,noreferrer",
+                            //     );
+                            // }} // for website
                         >
                             LINK
                         </Button>
@@ -1023,11 +1023,11 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                            //onClick={this.props.onClickMyButton} //for desktop
-                            onClick={() => {
-                                window.location.href =
-                                    "https://cublocks.thecubeafrica.com/splash.html";
-                            }} //for website
+                            onClick={this.props.onClickMyButton} //for desktop
+                            // onClick={() => {
+                            //     window.location.href =
+                            //         "https://cublocks.thecubeafrica.com/splash.html";
+                            // }} //for website
                         >
                             <FormattedMessage {...ariaMessages.changemode} />
                         </Button>
