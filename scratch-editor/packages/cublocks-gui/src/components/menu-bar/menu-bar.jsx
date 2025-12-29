@@ -835,17 +835,19 @@ class MenuBar extends React.Component {
                                 alt=""
                             />
                             <span className={styles.debugLabel}>
-                                {this.props.esp32Port
-                                    ? <FormattedMessage
-                                                defaultMessage="Disconnect"
-                                                description="Disconnect code button"
-                                                id="gui.menuBar.disconnect"
-                                            />
-                                    : <FormattedMessage
-                                                defaultMessage="Connect"
-                                                description="Connect code button"
-                                                id="gui.menuBar.connect"
-                                            />}
+                                {this.props.esp32Port ? (
+                                    <FormattedMessage
+                                        defaultMessage="Disconnect"
+                                        description="Disconnect code button"
+                                        id="gui.menuBar.disconnect"
+                                    />
+                                ) : (
+                                    <FormattedMessage
+                                        defaultMessage="Connect"
+                                        description="Connect code button"
+                                        id="gui.menuBar.connect"
+                                    />
+                                )}
                             </span>
                         </div>
 
@@ -877,11 +879,10 @@ class MenuBar extends React.Component {
                                     </svg>
                                     <span className={styles.debugLabel}>
                                         <FormattedMessage
-                                                defaultMessage="Run"
-                                                description="Run code button"
-                                                id="gui.menuBar.run"
-                                            />
-        
+                                            defaultMessage="Run"
+                                            description="Run code button"
+                                            id="gui.menuBar.run"
+                                        />
                                     </span>
                                 </div>
 
@@ -913,10 +914,10 @@ class MenuBar extends React.Component {
                                     </svg>
                                     <span className={styles.debugLabel}>
                                         <FormattedMessage
-                                                defaultMessage="Stop"
-                                                description="Stop code button"
-                                                id="gui.menuBar.stop"
-                                            />
+                                            defaultMessage="Stop"
+                                            description="Stop code button"
+                                            id="gui.menuBar.stop"
+                                        />
                                     </span>
                                 </div>
                                 {/* Upload Button */}
@@ -951,10 +952,10 @@ class MenuBar extends React.Component {
                                     </svg>
                                     <span className={styles.debugLabel}>
                                         <FormattedMessage
-                                                defaultMessage="Upload"
-                                                description="Upload code button"
-                                                id="gui.menuBar.upload"
-                                            />
+                                            defaultMessage="Upload"
+                                            description="Upload code button"
+                                            id="gui.menuBar.upload"
+                                        />
                                     </span>
                                 </div>
                                 {/* Reset Button */}
@@ -984,10 +985,10 @@ class MenuBar extends React.Component {
                                     </svg>
                                     <span className={styles.debugLabel}>
                                         <FormattedMessage
-                                                defaultMessage="Reset"
-                                                description="Reset code button"
-                                                id="gui.menuBar.reset"
-                                            />
+                                            defaultMessage="Reset"
+                                            description="Reset code button"
+                                            id="gui.menuBar.reset"
+                                        />
                                     </span>
                                 </div>
                             </>
@@ -1001,7 +1002,14 @@ class MenuBar extends React.Component {
                                 styles.hoverable,
                             )}
                             style={{ background: "#652FB5" }}
-                            onClick={this.props.onClickLinkButton}
+                            // onClick={this.props.onClickLinkButton} //for desktop
+                            onClick={() => {
+                                window.open(
+                                    "https://link.thecubeafrica.com/",
+                                    "_blank",
+                                    "noopener,noreferrer",
+                                );
+                            }} // for website
                         >
                             LINK
                         </Button>
@@ -1015,7 +1023,11 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                            onClick={this.props.onClickMyButton}
+                            //onClick={this.props.onClickMyButton} //for desktop
+                            onClick={() => {
+                                window.location.href =
+                                    "https://cublocks.thecubeafrica.com/splash.html";
+                            }} //for website
                         >
                             <FormattedMessage {...ariaMessages.changemode} />
                         </Button>

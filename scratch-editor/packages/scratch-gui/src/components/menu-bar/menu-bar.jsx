@@ -854,7 +854,7 @@ class MenuBar extends React.Component {
                 <div className={styles.mainMenuAbout}>
                     <div className={styles.fileGroup}>
                         <Button
-                        aria-label={this.props.intl.formatMessage(
+                            aria-label={this.props.intl.formatMessage(
                                 ariaMessages.changemode,
                             )}
                             className={classNames(
@@ -863,7 +863,11 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                            onClick={this.props.onClickMyButton}
+                            //onClick={this.props.onClickMyButton} //for desktop
+                            onClick={() => {
+                                window.location.href =
+                                    "https://cublocks.thecubeafrica.com/splash.html";
+                            }} //for website
                         >
                             <FormattedMessage {...ariaMessages.changemode} />
                         </Button>
