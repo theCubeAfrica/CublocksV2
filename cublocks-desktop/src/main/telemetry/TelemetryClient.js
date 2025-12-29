@@ -1,298 +1,298 @@
-import ElectronStore from 'electron-store';
-import nets from 'nets';
-import * as os from 'os';
-import {
-    v1 as uuidv1, // semi-persistent client ID
-    v4 as uuidv4 // random ID
-} from 'uuid';
+import ElectronStore from "electron-store";
+import nets from "nets";
+import * as os from "os";
+import { app } from "electron"; // Main process only
+import { v1 as uuidv1, v4 as uuidv4 } from "uuid";
+import dns from "dns";
 
-/**
- * Basic telemetry event data. These fields are filled automatically by the `addEvent` call.
- * @typedef {object} BasicTelemetryEvent
- * @property {string} clientID - a UUID for this client
- * @property {string} id - a UUID for this event/packet
- * @property {string} name - the name of this event (taken from `addEvent`'s `eventName` parameter)
- * @property {int} timestamp - a Unix epoch timestamp for this event
- * @property {int} userTimezone - the difference in minutes between UTC and local time
- */
-
-/**
-  * Default telemetry service URLs
-  */
 const TelemetryServerURL = Object.freeze({
-    staging: 'https://cublockstelemetry.thecubeafrica.com/',
-    production: 'https://cublockstelemetry.thecubeafrica.com/'
+    staging: "https://cublockstelemetry.thecubeafrica.com/",
+    production: "https://cublockstelemetry.thecubeafrica.com/",
 });
-const DefaultServerURL = (
-    process.env.NODE_ENV === 'production' ? TelemetryServerURL.production : TelemetryServerURL.staging
-);
 
-/**
- * Default name for persistent configuration & queue storage
- */
-const DefaultStoreName = 'telemetry';
+const DefaultServerURL =
+    process.env.NODE_ENV === "production"
+        ? TelemetryServerURL.production
+        : TelemetryServerURL.staging;
 
-/**
- * Default interval, in seconds, between delivery attempts
- */
-const DefaultDeliveryInterval = 60;
-
-/**
- * Default interval, in seconds, between connectivity checks
- */
-const DefaultNetworkCheckInterval = 300;
-
-/**
- * Default limit on the number of queued events
- */
-const DefaultQueueLimit = 100;
-
-/**
- * Default limit on the number of delivery attempts for each event
- */
-const DeliveryAttemptLimit = 3;
+const DefaultStoreName = "telemetry";
+const DefaultDeliveryInterval = 15; // Frequent attempts when online
+const DefaultNetworkCheckInterval = 20; // Quick detection
+const DefaultQueueLimit = 5000; // Very large for long offline periods
+const DefaultMaxPacketAgeDays = 180; // Keep events for up to 6 months
+const DeliveryAttemptLimit = 7; // Generous retries
 
 const platform = [
-    `${os.platform()} ${os.release()}`, // "win32 10.0.18362", "darwin 18.7.0", etc.
-    `Electron ${process.versions.electron}`, // "Electron 4.2.6"
-    `Store=${process.mas || process.windowsStore || false}` // "Store=true" or "Store=false"
-].join(', ');
+    `${os.platform()} ${os.release()}`,
+    `Electron ${process.versions.electron}`,
+    `Store=${process.mas || process.windowsStore || false}`,
+].join(", ");
 
-
-/**
- * Client interface for the Scratch telemetry service.
- *
- * This class supports delivering generic telemetry events and is designed to be used by any application or service
- * in the Scratch family.
- */
 class TelemetryClient {
-    /**
-     * Construct and initialize a TelemetryClient instance, optionally overriding configuration defaults. Delivery
-     * intervals will begin immediately; if the user has not opted in events will be dropped each interval.
-     *
-     * @param {object} [options] - optional configuration settings for this client
-     * @property {string} [storeName] - optional name for persistent config/queue storage (default: 'telemetry')
-     * @property {string} [clientId] - optional UUID for this client (default: automatically determine a UUID)
-     * @property {string} [serverURL] - optional telemetry service endpoint URL (default: automatically choose a server)
-     * @property {boolean} [didOptIn] - optional flag for whether the user opted into telemetry service (default: false)
-     * @property {int} [deliveryInterval] - optional number of seconds between delivery attempts (default: 60)
-     * @property {int} [networkCheckInterval] - optional number of seconds between connectivity checks (default: 300)
-     * @property {int} [queueLimit] - optional limit on the number of queued events (default: 100)
-     * @property {int} [deliveryAttemptLimit] - optional limit on delivery attempts for each event (default: 3)
-     */
-    constructor ({
+    constructor({
         storeName = DefaultStoreName,
-        clientID, // undefined = load or create
-        serverURL, // undefined = automatic
-        didOptIn, // undefined = show prompt
+        clientID,
+        serverURL,
+        didOptIn,
         deliveryInterval = DefaultDeliveryInterval,
         networkCheckInterval = DefaultNetworkCheckInterval,
         queueLimit = DefaultQueueLimit,
-        deliveryAttemptLimit = DeliveryAttemptLimit
+        maxPacketAgeDays = DefaultMaxPacketAgeDays,
+        deliveryAttemptLimit = DeliveryAttemptLimit,
     } = {}) {
-        /**
-         * Persistent storage for the client ID, opt in flag, and packet queue.
-         */
-        this._store = new ElectronStore({
-            name: storeName
-        });
+        this._store = new ElectronStore({ name: storeName });
 
+        // Client ID
         if (clientID) {
             this.clientID = clientID;
-        } else if (!this._store.has('clientID')) {
+        } else if (!this._store.has("clientID")) {
             this.clientID = uuidv1();
+            this._store.set("clientID", this.clientID);
         }
 
-        if (typeof didOptIn !== 'undefined') {
+        if (typeof didOptIn !== "undefined") {
             this.didOptIn = didOptIn;
         }
 
-        /**
-         * Queue for outgoing event packets
-         */
-        this._packetQueue = this._store.get('packetQueue', []);
-
-        /**
-         * Server URL
-         */
         this._serverURL = serverURL || DefaultServerURL;
+        this._maxPacketAgeMs = maxPacketAgeDays * 24 * 60 * 60 * 1000;
 
-        /**
-         * Can we currently reach the telemetry service?
-         */
+        this._packetQueue = this._store.get("packetQueue", []);
+        this._cleanupOldPackets(); // Remove anything older than 6 months
+
         this._networkIsOnline = false;
+        this._wasOnline = false;
+        this._busy = false;
+        this._flushingOnQuit = false;
 
-        /**
-         * Try to deliver telemetry packets at this interval
-         */
-        this._deliveryInterval = (deliveryInterval > 0) ? deliveryInterval : DefaultDeliveryInterval;
+        this._deliveryInterval = Math.max(deliveryInterval, 5);
+        this._networkCheckInterval = Math.max(networkCheckInterval, 10);
+        this._queueLimit = Math.max(queueLimit, 100);
+        this._deliveryAttemptLimit = Math.max(deliveryAttemptLimit, 3);
 
-        /**
-         * Check for connectivity at this interval
-         */
-        this._networkCheckInterval = (networkCheckInterval > 0) ? networkCheckInterval : DefaultNetworkCheckInterval;
-
-        /**
-         * Queue at most this many events
-         */
-        this._queueLimit = (queueLimit > 0) ? queueLimit : DefaultQueueLimit;
-
-        /**
-         * Attempt to deliver an event at most this many times
-         */
-        this._deliveryAttemptLimit = (deliveryAttemptLimit > 0) ? deliveryAttemptLimit : DeliveryAttemptLimit;
-
-        /**
-         * Bind event handlers
-         */
+        // Bind methods
         this._attemptDelivery = this._attemptDelivery.bind(this);
         this._updateNetworkStatus = this._updateNetworkStatus.bind(this);
+        this._flushOnQuit = this._flushOnQuit.bind(this);
 
-        /**
-         * Begin monitoring network status
-         */
-        this._networkTimer = setInterval(this._updateNetworkStatus, this._networkCheckInterval * 1000);
+        // Start monitoring
+        this._networkTimer = setInterval(
+            this._updateNetworkStatus,
+            this._networkCheckInterval * 1000
+        );
         setTimeout(this._updateNetworkStatus, 0);
 
-        /**
-         * Begin the delivery interval
-         */
-        this._deliveryTimer = setInterval(this._attemptDelivery, this._deliveryInterval * 1000);
-    }
+        this._deliveryTimer = setInterval(
+            this._attemptDelivery,
+            this._deliveryInterval * 1000
+        );
+        setTimeout(this._attemptDelivery, 3000);
 
-    /**
-     * Stop this client. Do not use this object after disposal.
-     */
-    dispose () {
-        if (this._networkTimer !== null) {
-            clearInterval(this._networkTimer);
-            this._networkTimer = null;
-        }
-        if (this._deliveryTimer !== null) {
-            clearInterval(this._deliveryTimer);
-            this._deliveryTimer = null;
+        // Best-effort send before quit
+        if (app) {
+            app.on("before-quit", this._flushOnQuit);
+            app.on("window-all-closed", this._flushOnQuit);
         }
     }
 
-    /**
-     * Has the user explicitly opted into this service?
-     * @type {boolean}
-     */
-    get didOptIn () {
-        // don't supply a default here: we want to track "opt out" separately from "undecided"
-        return this._store.get('optIn');
-    }
-    set didOptIn (value) {
-        this._store.set('optIn', !!value);
-    }
-
-    /**
-     * Semi-persistent unique ID for this client
-     * @type {string}
-     */
-    get clientID () {
-        return this._store.get('clientID');
-    }
-    set clientID (value) {
-        this._store.set('clientID', value);
+    dispose() {
+        if (this._networkTimer) clearInterval(this._networkTimer);
+        if (this._deliveryTimer) clearInterval(this._deliveryTimer);
+        if (app) {
+            app.removeListener("before-quit", this._flushOnQuit);
+            app.removeListener("window-all-closed", this._flushOnQuit);
+        }
+        this._networkTimer = null;
+        this._deliveryTimer = null;
     }
 
-    /**
-     * Save the packet queue to the config store.
-     * Call this any time the queue is modified.
-     */
-    saveQueue () {
-        this._store.set('packetQueue', this._packetQueue);
+    get didOptIn() {
+        return this._store.get("optIn");
     }
 
-    /**
-     * Add an event to the telemetry system. If the user has opted into the telemetry service, this event will be
-     * delivered to the telemetry service when possible. Otherwise the event will be ignored.
-     *
-     * @see {@link BasicTelemetryEvent} for the list of fields which are filled automatically by this method.
-     *
-     * @param {string} eventName - the name of this telemetry event, such as 'app::open'.
-     * @param {object} additionalFields - optional event fields to add or override before sending the event.
-     */
-    addEvent (eventName, additionalFields = null) {
-        const packetId = uuidv4();
-        const now = new Date();
+    set didOptIn(value) {
+        const optedIn = !!value;
+        this._store.set("optIn", optedIn);
 
-        const packet = Object.assign({
+        if (optedIn === false && this._packetQueue.length > 0) {
+            console.info(
+                "Telemetry: User opted out — clearing all queued events"
+            );
+            this._packetQueue = [];
+            this.saveQueue();
+        }
+    }
+
+    get clientID() {
+        return this._store.get("clientID");
+    }
+
+    set clientID(value) {
+        this._store.set("clientID", value);
+    }
+
+    saveQueue() {
+        this._store.set("packetQueue", this._packetQueue);
+    }
+
+    _cleanupOldPackets() {
+        const now = Date.now();
+        const initialCount = this._packetQueue.length;
+
+        this._packetQueue = this._packetQueue.filter((info) => {
+            const age = now - info.packet.timestamp;
+            return age <= this._maxPacketAgeMs;
+        });
+
+        if (this._packetQueue.length < initialCount) {
+            console.info(
+                `Telemetry: Cleaned up ${
+                    initialCount - this._packetQueue.length
+                } expired events`
+            );
+            this.saveQueue();
+        }
+    }
+
+    addEvent(eventName, additionalFields = {}) {
+        if (!this.clientID) return;
+
+        const packet = {
             clientID: this.clientID,
-            id: packetId,
+            id: uuidv4(),
             name: eventName,
             platform,
-            timestamp: now.getTime(),
-            userTimezone: now.getTimezoneOffset()
-        }, additionalFields);
-        const packetInfo = {
-            attempts: 0,
-            packet
+            timestamp: Date.now(),
+            userTimezone: new Date().getTimezoneOffset(),
+            ...additionalFields,
         };
-        this._packetQueue.push(packetInfo);
-        this._packetQueue.splice(0, this._packetQueue.length - this._queueLimit); // enforce queue length limit
+
+        this._packetQueue.push({
+            attempts: 0,
+            packet,
+        });
+
+        // Keep only newest if limit reached
+        if (this._packetQueue.length > this._queueLimit) {
+            const dropped = this._packetQueue.splice(
+                0,
+                this._packetQueue.length - this._queueLimit
+            );
+            console.info(
+                `Telemetry: Queue limit reached — dropped ${dropped.length} oldest events`
+            );
+        }
+
         this.saveQueue();
     }
 
-    /**
-     * Attempt to deliver events to the telemetry service. If telemetry is disabled, this will do nothing.
-     */
-    _attemptDelivery () {
-        if (this._busy) {
+    _flushOnQuit() {
+        if (this._flushingOnQuit || this._packetQueue.length === 0) return;
+        this._flushingOnQuit = true;
+
+        if (this._networkIsOnline && this.didOptIn !== false) {
+            this._sendNextEvent(); // Fire-and-forget one last attempt
+        }
+    }
+
+    _attemptDelivery() {
+        if (this._busy || this._flushingOnQuit) return;
+        if (!this._networkIsOnline || this._packetQueue.length === 0) return;
+        if (this.didOptIn === false) {
+            this._packetQueue = [];
+            this.saveQueue();
             return;
         }
 
-        /**
-         * Attempt to deliver one event then asynchronously recurse, reenqueueing the event if delivery fails and the
-         * event has not yet reached its retry limit. Sets `this._busy` before doing anything else and clears it once
-         * the queue is empty or `this.didOptIn` is cleared.
-         */
-        const stepDelivery = () => {
-            this._busy = true;
-            if (!this.didOptIn || !this._networkIsOnline || this._packetQueue.length < 1) {
-                this._busy = false;
-                return;
-            }
-            // don't saveQueue() here:
-            // - if the app exits or crashes before the network request finishes, we'll lose the packet
-            // - if the request finishes, we'll save at that time (see below)
-            const packetInfo = this._packetQueue.shift();
-            ++packetInfo.attempts;
-            const packet = packetInfo.packet;
-            nets({
-                body: JSON.stringify(packet),
-                headers: {'Content-Type': 'application/json'},
-                method: 'POST',
-                url: this._serverURL
-            }, (err, res) => {
-                // TODO: check if the failure is because there's no Internet connection and if so refund the attempt
-                const packetFailed = err || (res.statusCode !== 200);
-                if (packetFailed) {
-                    if (packetInfo.attempts < this._deliveryAttemptLimit) {
-                        this._packetQueue.push(packetInfo);
-                    } else {
-                        // eslint-disable-next-line no-console
-                        console.warn('Dropping packet which exceeded retry limit', packet);
-                    }
-                }
-                this.saveQueue();
-                stepDelivery();
-            });
-        };
-
-        stepDelivery();
+        this._sendNextEvent();
     }
 
-    /**
-     * Check if the telemetry service is available
-     */
-    _updateNetworkStatus () {
-        nets({
-            method: 'GET',
-            url: this._serverURL
-        }, (err, res) => {
-            this._networkIsOnline = !err && (res.statusCode === 200);
+    // Sends ONE event at a time
+    _sendNextEvent() {
+        if (this._busy) return;
+        this._busy = true;
+
+        const info = this._packetQueue.shift();
+        if (!info) {
+            this._busy = false;
+            return;
+        }
+
+        info.attempts++;
+
+        nets(
+            {
+                body: JSON.stringify(info.packet) + "\n", // Append newline as requested
+                headers: { "Content-Type": "application/json" },
+                method: "POST",
+                url: this._serverURL,
+                timeout: 15000,
+            },
+            (err, res) => {
+                const success =
+                    !err &&
+                    res &&
+                    res.statusCode >= 200 &&
+                    res.statusCode < 300;
+
+                if (success) {
+                    console.info(
+                        `Telemetry: Sent event "${info.packet.name}" (attempt ${info.attempts})`
+                    );
+                    // Do NOT requeue — it's gone
+                } else {
+                    console.warn(
+                        `Telemetry: Failed to send event "${info.packet.name}" (attempt ${info.attempts})`,
+                        {
+                            error: err?.message,
+                            status: res?.statusCode,
+                        }
+                    );
+
+                    if (info.attempts < this._deliveryAttemptLimit) {
+                        this._packetQueue.push(info); // Requeue for later
+                    } else {
+                        console.warn(
+                            `Telemetry: Dropping event "${info.packet.name}" after ${this._deliveryAttemptLimit} attempts`
+                        );
+                    }
+                }
+
+                this.saveQueue();
+                this._busy = false;
+
+                // Continue sending next event soon if queue not empty and online
+                if (
+                    this._packetQueue.length > 0 &&
+                    this._networkIsOnline &&
+                    this.didOptIn !== false
+                ) {
+                    const delay = Math.min(
+                        1000 * Math.pow(2, info.attempts - 1),
+                        30000
+                    ); // Exponential backoff
+                    setTimeout(
+                        () => this._attemptDelivery(),
+                        delay + Math.random() * 1000
+                    );
+                }
+            }
+        );
+    }
+
+    _updateNetworkStatus() {
+        dns.lookup("8.8.8.8", { family: 4 }, (err) => {
+            const nowOnline = !err;
+
+            if (nowOnline && !this._wasOnline) {
+                console.info(
+                    "Telemetry: Internet restored — resuming event delivery"
+                );
+                setTimeout(() => this._attemptDelivery(), 1000);
+            }
+
+            this._wasOnline = this._networkIsOnline;
+            this._networkIsOnline = nowOnline;
         });
     }
 }
