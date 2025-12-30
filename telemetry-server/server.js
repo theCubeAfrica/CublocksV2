@@ -14,7 +14,7 @@ app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use("/public", express.static(path.join(__dirname, "public")));
 
-// BASIC AUTH
+// BASIC AUTH - CHANGE PASSWORD!
 const DASHBOARD_USER = "admin";
 const DASHBOARD_PASS = "cublocks2025"; // ← CHANGE THIS!
 
@@ -27,7 +27,7 @@ const auth = (req, res, next) => {
   next();
 };
 
-// Helper
+// Helper: Local time
 function formatLocalTime(timestamp, userTimezone = 0) {
   const date = new Date(timestamp);
   const utc = date.getTime() + date.getTimezoneOffset() * 60000;
@@ -61,10 +61,8 @@ function getEvents() {
     .reverse();
 }
 
-// TELEMETRY ENDPOINTS
-app.get("/", (req, res) => {
-  res.status(200).send("Telemetry server is online");
-});
+// TELEMETRY
+app.get("/", (req, res) => res.status(200).send("Telemetry server is online"));
 
 app.post("/", (req, res) => {
   const event = req.body;
@@ -72,9 +70,9 @@ app.post("/", (req, res) => {
     return res.status(400).send("Empty payload");
 
   console.log(
-    `[${new Date().toISOString()}] EVENT: ${event.name} | Client: ${
-      event.clientID?.slice(0, 8) || "unknown"
-    }...`
+    `[${new Date().toISOString()}] EVENT: ${
+      event.name || "unknown"
+    } | Client: ${event.clientID?.slice(0, 8) || "unknown"}...`
   );
 
   fs.appendFile(LOG_FILE, JSON.stringify(event) + "\n", (err) => {
@@ -86,17 +84,14 @@ app.post("/", (req, res) => {
 // CSV EXPORT
 app.get("/export-csv", auth, (req, res) => {
   let events = getEvents();
+  const from = req.query.from ? new Date(req.query.from) : null;
+  const to = req.query.to ? new Date(req.query.to) : null;
 
-  const fromDate = req.query.from ? new Date(req.query.from) : null;
-  const toDate = req.query.to ? new Date(req.query.to) : null;
-
-  if (fromDate || toDate) {
+  if (from || to) {
     events = events.filter((e) => {
       const ts = e.timestamp;
-      if (fromDate && ts < new Date(fromDate.setHours(0, 0, 0, 0)))
-        return false;
-      if (toDate && ts > new Date(toDate.setHours(23, 59, 59, 999)))
-        return false;
+      if (from && ts < new Date(from.setHours(0, 0, 0, 0))) return false;
+      if (to && ts > new Date(to.setHours(23, 59, 59, 999))) return false;
       return true;
     });
   }
@@ -123,17 +118,12 @@ app.get("/export-csv", auth, (req, res) => {
   ]);
 
   const csv = [headers, ...rows]
-    .map((row) =>
-      row.map((field) => `"${(field + "").replace(/"/g, '""')}"`).join(",")
-    )
+    .map((row) => row.map((f) => `"${(f + "").replace(/"/g, '""')}"`).join(","))
     .join("\n");
 
-  res.setHeader("Content-Type", "text/csv");
-  res.setHeader(
-    "Content-Disposition",
-    `attachment; filename="cublocks-telemetry-${new Date()
-      .toISOString()
-      .slice(0, 10)}.csv"`
+  res.header("Content-Type", "text/csv");
+  res.attachment(
+    `cublocks-telemetry-${new Date().toISOString().slice(0, 10)}.csv`
   );
   res.send(csv);
 });
@@ -143,16 +133,14 @@ app.get("/dashboard", auth, (req, res) => {
   let events = getEvents();
 
   const range = req.query.range || "1-25";
-  const fromDate = req.query.from ? new Date(req.query.from) : null;
-  const toDate = req.query.to ? new Date(req.query.to) : null;
+  const from = req.query.from ? new Date(req.query.from) : null;
+  const to = req.query.to ? new Date(req.query.to) : null;
 
-  if (fromDate || toDate) {
+  if (from || to) {
     events = events.filter((e) => {
       const ts = e.timestamp;
-      if (fromDate && ts < new Date(fromDate.setHours(0, 0, 0, 0)))
-        return false;
-      if (toDate && ts > new Date(toDate.setHours(23, 59, 59, 999)))
-        return false;
+      if (from && ts < new Date(from.setHours(0, 0, 0, 0))) return false;
+      if (to && ts > new Date(to.setHours(23, 59, 59, 999))) return false;
       return true;
     });
   }
@@ -208,7 +196,7 @@ app.get("/dashboard", auth, (req, res) => {
       version: e.version || "unknown",
     }));
 
-  // Daily Active
+  // Daily Active Users
   const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const recentOpens = allEvents.filter(
     (e) => e.timestamp >= thirtyDaysAgo && e.name === "app::open"
@@ -223,7 +211,7 @@ app.get("/dashboard", auth, (req, res) => {
     .map((date) => ({ date, count: dailyMap[date].size }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  // Top events
+  // Top Events
   const eventCount = {};
   allEvents.forEach(
     (e) => (eventCount[e.name] = (eventCount[e.name] || 0) + 1)
@@ -232,7 +220,66 @@ app.get("/dashboard", auth, (req, res) => {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10);
 
-  // Build query string for export link
+  // === ANALYTICS ===
+  // Session duration
+  const sessions = [];
+  const openMap = new Map();
+  allEvents.forEach((e) => {
+    if (e.name === "app::open") openMap.set(e.clientID, e.timestamp);
+    else if (e.name === "app::close" && openMap.has(e.clientID)) {
+      const durationMin = (e.timestamp - openMap.get(e.clientID)) / 60000;
+      if (durationMin > 0 && durationMin < 10080)
+        sessions.push(Math.round(durationMin));
+      openMap.delete(e.clientID);
+    }
+  });
+  const avgSessionMin =
+    sessions.length > 0
+      ? Math.round(sessions.reduce((a, b) => a + b, 0) / sessions.length)
+      : 0;
+
+  // Most active users
+  const userActivity = {};
+  allEvents.forEach((e) => {
+    if (e.clientID)
+      userActivity[e.clientID] = (userActivity[e.clientID] || 0) + 1;
+  });
+  const topUsers = Object.entries(userActivity)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([id, count]) => ({ id: id.slice(0, 8) + "...", count }));
+
+  // Platforms & Versions
+  const platformCount = {};
+  const versionCount = {};
+  allEvents.forEach((e) => {
+    if (e.platform)
+      platformCount[e.platform.split(",")[0]] =
+        (platformCount[e.platform.split(",")[0]] || 0) + 1;
+    if (e.version) versionCount[e.version] = (versionCount[e.version] || 0) + 1;
+  });
+  const topPlatforms = Object.entries(platformCount)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6);
+  const topVersions = Object.entries(versionCount)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6);
+
+  // Pie & Bar Chart Data
+  const eventTypeData = topEvents.map(([name, count]) => ({
+    label: name.replace("::", " → "),
+    value: count,
+  }));
+  const platformPie = topPlatforms.map(([plat, count]) => ({
+    label: plat,
+    value: count,
+  }));
+  const versionBar = topVersions.map(([ver, count]) => ({
+    label: ver,
+    value: count,
+  }));
+
+  // Export URL
   const queryString = new URLSearchParams(req.query).toString();
   const exportUrl = `/export-csv${queryString ? "?" + queryString : ""}`;
 
@@ -258,6 +305,18 @@ app.get("/dashboard", auth, (req, res) => {
     chartData: JSON.stringify(chartData),
     topEvents,
     exportUrl,
+    analytics: {
+      avgSessionMin,
+      totalSessions: sessions.length,
+      topUsers,
+      topPlatforms,
+      topVersions,
+    },
+    chartExtras: {
+      eventTypeData: JSON.stringify(eventTypeData),
+      platformPie: JSON.stringify(platformPie),
+      versionBar: JSON.stringify(versionBar),
+    },
     filters: {
       ranges,
       selectedRange: selectedRange.label,
@@ -268,8 +327,10 @@ app.get("/dashboard", auth, (req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("\n🚀 Cublocks Telemetry Server + Dashboard is LIVE!");
-  console.log(`   • Dashboard: http://localhost:${PORT}/dashboard`);
-  console.log(`   • Export CSV: Click the button on dashboard`);
+  console.log("\n🚀 Cublocks Telemetry Dashboard is LIVE!");
+  console.log(
+    `   • Dashboard: http://localhost:${PORT}/dashboard (auto-refresh every 30s)`
+  );
+  console.log(`   • Export CSV: Available on dashboard`);
   console.log(`   • Change password in server.js!\n`);
 });

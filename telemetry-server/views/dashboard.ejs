@@ -28,6 +28,7 @@
         button:hover { background: #2c4a8a; }
         .export-btn { background: #27ae60; }
         .export-btn:hover { background: #219a52; }
+        .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px; margin-top: 40px; }
         footer { text-align: center; margin-top: 50px; color: #718096; font-size: 0.9em; }
     </style>
 </head>
@@ -124,14 +125,79 @@
             </tbody>
         </table>
 
+        <!-- ANALYTICS -->
+        <h2>Analytics Insights</h2>
+        <div class="grid">
+            <div class="card"><h3>Average Session Duration</h3><div class="big"><%= analytics.avgSessionMin %> min</div></div>
+            <div class="card"><h3>Completed Sessions</h3><div class="big"><%= analytics.totalSessions %></div></div>
+        </div>
+
+        <!-- PIE & BAR CHARTS -->
+        <h2>Event Type Distribution</h2>
+        <div class="chart-container">
+            <canvas id="eventPieChart" height="100"></canvas>
+        </div>
+
+        <div class="analytics-grid">
+            <div class="chart-container">
+                <h2 style="text-align:center;">Platform Usage</h2>
+                <canvas id="platformPieChart" height="120"></canvas>
+            </div>
+            <div class="chart-container">
+                <h2 style="text-align:center;">App Version Usage</h2>
+                <canvas id="versionBarChart" height="120"></canvas>
+            </div>
+        </div>
+
+        <div class="analytics-grid">
+            <div>
+                <h2>Most Active Users</h2>
+                <table>
+                    <thead><tr><th>User ID</th><th>Events Sent</th></tr></thead>
+                    <tbody>
+                        <% analytics.topUsers.forEach(u => { %>
+                            <tr><td><%= u.id %></td><td><strong><%= u.count %></strong></td></tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+
+            <div>
+                <h2>Top Platforms (Table)</h2>
+                <table>
+                    <thead><tr><th>Platform</th><th>Users</th></tr></thead>
+                    <tbody>
+                        <% analytics.topPlatforms.forEach(([plat, count]) => { %>
+                            <tr><td><%= plat %></td><td><strong><%= count %></strong></td></tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+
+                <h2 style="margin-top:40px;">Top App Versions (Table)</h2>
+                <table>
+                    <thead><tr><th>Version</th><th>Users</th></tr></thead>
+                    <tbody>
+                        <% analytics.topVersions.forEach(([ver, count]) => { %>
+                            <tr><td><%= ver %></td><td><strong><%= count %></strong></td></tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <footer>
             First event: <%= stats.firstEvent %> — 
             Latest event: <%= stats.lastEvent %> — 
-            Data as of <%= new Date().toLocaleString() %>
+            Data as of <%= new Date().toLocaleString() %> 
+            <span style="margin-left:20px; color:#48bb78;">● Live — Auto-refresh every 30 seconds</span>
         </footer>
     </div>
 
     <script>
+        // Real-time refresh every 30 seconds
+        setTimeout(() => location.reload(), 30000);
+
+        // Auto logout after 5 minutes inactivity
         let timeout;
         function resetTimer() {
             clearTimeout(timeout);
@@ -146,6 +212,7 @@
         document.onscroll = resetTimer;
         document.onclick = resetTimer;
 
+        // Daily Active Line Chart
         const ctx = document.getElementById('dailyChart').getContext('2d');
         const chartData = <%- chartData %>;
         new Chart(ctx, {
@@ -161,6 +228,52 @@
             options: {
                 responsive: true,
                 plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        // Event Type Pie Chart
+        const eventData = <%- chartExtras.eventTypeData %>;
+        new Chart(document.getElementById('eventPieChart'), {
+            type: 'pie',
+            data: {
+                labels: eventData.map(d => d.label),
+                datasets: [{
+                    data: eventData.map(d => d.value),
+                    backgroundColor: ['#2b6cb0','#48bb78','#ed8936','#9f7aea','#f56565','#38b2ac','#667eea','#ecc94b','#f687b3','#4fd1c5']
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'right' } } }
+        });
+
+        // Platform Pie
+        const platformData = <%- chartExtras.platformPie %>;
+        new Chart(document.getElementById('platformPieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: platformData.map(d => d.label),
+                datasets: [{
+                    data: platformData.map(d => d.value),
+                    backgroundColor: ['#2b6cb0','#48bb78','#ed8936','#9f7aea','#f56565','#38b2ac']
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // Version Bar
+        const versionData = <%- chartExtras.versionBar %>;
+        new Chart(document.getElementById('versionBarChart'), {
+            type: 'bar',
+            data: {
+                labels: versionData.map(d => d.label),
+                datasets: [{
+                    label: 'Users',
+                    data: versionData.map(d => d.value),
+                    backgroundColor: '#2b6cb0'
+                }]
+            },
+            options: {
+                responsive: true,
                 scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
             }
         });
