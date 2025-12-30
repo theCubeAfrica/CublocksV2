@@ -640,6 +640,11 @@ const createMainWindow = () => {
             e.preventDefault();
             isClosing = false;
         } else {
+            try {
+                telemetry.appWillClose(); // fire-and-forget
+            } catch (err) {
+                log.error("appWillClose telemetry failed", err);
+            }
             window.destroy();
             app.quit();
         }
@@ -669,7 +674,14 @@ app.on("window-all-closed", () => {
     app.quit();
 });
 
-app.on("will-quit", () => telemetry.appWillClose());
+// app.on("will-quit", () => telemetry.appWillClose());
+app.on("before-quit", () => {
+    try {
+        telemetry.appWillClose(); // fire-and-forget
+    } catch (err) {
+        log.error("appWillClose telemetry failed", err);
+    }
+});
 
 if (process.platform === "win32") {
     try {
@@ -903,7 +915,7 @@ ipcMain.on("open-flash-firmware-window", () => {
             if (!_windows.flashFirmware.isDestroyed())
                 _windows.flashFirmware.show();
         });
-        
+
         _windows.flashFirmware.on(
             "closed",
             () => delete _windows.flashFirmware

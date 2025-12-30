@@ -15,6 +15,7 @@
         .card h3 { margin: 0 0 10px; color: #4a5568; font-size: 1.1em; }
         .card .big { font-size: 2.8em; font-weight: bold; }
         .online { color: #48bb78; }
+        .retention { color: #48bb78; }
         .chart-container { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin: 30px 0; }
         table { width: 100%; border-collapse: collapse; margin: 30px 0; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
         th, td { padding: 14px; text-align: left; border-bottom: 1px solid #e2e8f0; }
@@ -125,6 +126,70 @@
             </tbody>
         </table>
 
+        <!-- RETENTION -->
+        <h2>User Retention (Cohort: <%= retention.cohortSize %> users)</h2>
+        <div class="grid">
+            <div class="card"><h3>Day 1 Retention</h3><div class="big retention"><%= retention.day1 %>%</div></div>
+            <div class="card"><h3>Day 7 Retention</h3><div class="big retention"><%= retention.day7 %>%</div></div>
+            <div class="card"><h3>Day 30 Retention</h3><div class="big retention"><%= retention.day30 %>%</div></div>
+        </div>
+
+        <h2>Retention Over Time</h2>
+        <div class="chart-container">
+            <canvas id="retentionChart" height="100"></canvas>
+        </div>
+
+        <!-- COHORT RETENTION TABLE -->
+        <h2>Cohort Retention Analysis</h2>
+        <p style="margin-bottom:20px; color:#718096;">Users grouped by week of first app open (Monday start)</p>
+        <% if (cohortRetention.length === 0) { %>
+            <p style="text-align:center; padding:30px; background:white; border-radius:12px; color:#718096;">No cohort data yet</p>
+        <% } else { %>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cohort Week</th>
+                        <th>Cohort Size</th>
+                        <th>Day 1</th>
+                        <th>Day 7</th>
+                        <th>Day 30</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% cohortRetention.forEach(c => { %>
+                        <tr>
+                            <td><%= c.week %></td>
+                            <td><strong><%= c.size %></strong></td>
+                            <td class="retention"><%= c.day1 %>%</td>
+                            <td class="retention"><%= c.day7 %>%</td>
+                            <td class="retention"><%= c.day30 %>%</td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        <% } %>
+
+        <!-- COHORT HEATMAP CHART -->
+        <h2>Cohort Retention Heatmap</h2>
+        <div class="chart-container">
+            <canvas id="cohortHeatmap" height="150"></canvas>
+        </div>
+
+        <!-- USER FUNNEL + CONVERSION -->
+        <h2>User Funnel & Conversion Rates</h2>
+        <div class="grid">
+            <div class="card"><h3>App Opened</h3><div class="big"><%= funnel.open %></div></div>
+            <div class="card"><h3>Project Loaded</h3><div class="big"><%= funnel.load %></div><small><%= conversion.loadRate %>% of openers</small></div>
+            <div class="card"><h3>Project Saved</h3><div class="big"><%= funnel.save %></div><small><%= conversion.saveRate %>% of loaders</small></div>
+            <div class="card"><h3>Project Uploaded</h3><div class="big"><%= funnel.upload %></div><small><%= conversion.uploadRate %>% of savers</small></div>
+            <div class="card"><h3>Overall Conversion</h3><div class="big retention"><%= conversion.overallRate %>%</div><small>Open → Upload</small></div>
+        </div>
+
+        <h2>User Conversion Funnel</h2>
+        <div class="chart-container">
+            <canvas id="funnelChart" height="120"></canvas>
+        </div>
+
         <!-- ANALYTICS -->
         <h2>Analytics Insights</h2>
         <div class="grid">
@@ -140,18 +205,18 @@
 
         <div class="analytics-grid">
             <div class="chart-container">
-                <h2 style="text-align:center;">Platform Usage</h2>
+                <h2 style="text-align:center;">Platform Usage (Unique Users)</h2>
                 <canvas id="platformPieChart" height="120"></canvas>
             </div>
             <div class="chart-container">
-                <h2 style="text-align:center;">App Version Usage</h2>
+                <h2 style="text-align:center;">App Version Usage (Unique Users)</h2>
                 <canvas id="versionBarChart" height="120"></canvas>
             </div>
         </div>
 
         <div class="analytics-grid">
             <div>
-                <h2>Most Active Users</h2>
+                <h2>Most Active Users (by Events Sent)</h2>
                 <table>
                     <thead><tr><th>User ID</th><th>Events Sent</th></tr></thead>
                     <tbody>
@@ -163,22 +228,22 @@
             </div>
 
             <div>
-                <h2>Top Platforms (Table)</h2>
+                <h2>Top Platforms (by Unique Users)</h2>
                 <table>
-                    <thead><tr><th>Platform</th><th>Users</th></tr></thead>
+                    <thead><tr><th>Platform</th><th>Unique Users</th></tr></thead>
                     <tbody>
-                        <% analytics.topPlatforms.forEach(([plat, count]) => { %>
-                            <tr><td><%= plat %></td><td><strong><%= count %></strong></td></tr>
+                        <% analytics.topPlatforms.forEach(p => { %>
+                            <tr><td><%= p.platform %></td><td><strong><%= p.users %></strong></td></tr>
                         <% }) %>
                     </tbody>
                 </table>
 
-                <h2 style="margin-top:40px;">Top App Versions (Table)</h2>
+                <h2 style="margin-top:40px;">Top App Versions (by Unique Users)</h2>
                 <table>
-                    <thead><tr><th>Version</th><th>Users</th></tr></thead>
+                    <thead><tr><th>Version</th><th>Unique Users</th></tr></thead>
                     <tbody>
-                        <% analytics.topVersions.forEach(([ver, count]) => { %>
-                            <tr><td><%= ver %></td><td><strong><%= count %></strong></td></tr>
+                        <% analytics.topVersions.forEach(v => { %>
+                            <tr><td><%= v.version %></td><td><strong><%= v.users %></strong></td></tr>
                         <% }) %>
                     </tbody>
                 </table>
@@ -194,89 +259,135 @@
     </div>
 
     <script>
-        // Real-time refresh every 30 seconds
+        // Auto refresh every 30 seconds
         setTimeout(() => location.reload(), 30000);
 
-        // Auto logout after 5 minutes inactivity
-        let timeout;
-        function resetTimer() {
-            clearTimeout(timeout);
-            timeout = setTimeout(() => {
-                alert('Session timed out due to inactivity (5 minutes).');
-                window.location.href = '/dashboard';
-            }, 5 * 60 * 1000);
+        // Auto logout after 2 minutes inactivity
+        let inactivityTimeout;
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimeout);
+            inactivityTimeout = setTimeout(() => {
+                alert('Session timed out due to inactivity (2 minutes). Logging you out...');
+                window.location.href = '/dashboard'; // Re-triggers basic auth
+            }, 2 * 60 * 1000); // 2 minutes = 120000 ms
         }
-        window.onload = resetTimer;
-        document.onmousemove = resetTimer;
-        document.onkeypress = resetTimer;
-        document.onscroll = resetTimer;
-        document.onclick = resetTimer;
 
-        // Daily Active Line Chart
+        // Reset on all relevant events
+        window.onload = resetInactivityTimer;
+        document.onmousemove = resetInactivityTimer;
+        document.onmousedown = resetInactivityTimer;
+        document.onkeypress = resetInactivityTimer;
+        document.onscroll = resetInactivityTimer;
+        document.onclick = resetInactivityTimer;
+        document.ontouchstart = resetInactivityTimer;
+        window.onfocus = resetInactivityTimer;
+
+        // Charts
         const ctx = document.getElementById('dailyChart').getContext('2d');
         const chartData = <%- chartData %>;
         new Chart(ctx, {
             type: 'line',
-            data: { labels: chartData.map(d => d.date), datasets: [{
-                label: 'Daily Active Users',
-                data: chartData.map(d => d.count),
-                borderColor: '#2b6cb0',
-                backgroundColor: 'rgba(43, 108, 176, 0.1)',
-                tension: 0.4,
-                fill: true
-            }]},
-            options: {
-                responsive: true,
-                plugins: { legend: { position: 'top' } },
-                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-            }
+            data: { labels: chartData.map(d => d.date), datasets: [{ label: 'Daily Active Users', data: chartData.map(d => d.count), borderColor: '#2b6cb0', backgroundColor: 'rgba(43, 108, 176, 0.1)', tension: 0.4, fill: true }] },
+            options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
         });
 
-        // Event Type Pie Chart
         const eventData = <%- chartExtras.eventTypeData %>;
         new Chart(document.getElementById('eventPieChart'), {
             type: 'pie',
-            data: {
-                labels: eventData.map(d => d.label),
-                datasets: [{
-                    data: eventData.map(d => d.value),
-                    backgroundColor: ['#2b6cb0','#48bb78','#ed8936','#9f7aea','#f56565','#38b2ac','#667eea','#ecc94b','#f687b3','#4fd1c5']
-                }]
-            },
+            data: { labels: eventData.map(d => d.label), datasets: [{ data: eventData.map(d => d.value), backgroundColor: ['#2b6cb0','#48bb78','#ed8936','#9f7aea','#f56565','#38b2ac','#667eea','#ecc94b','#f687b3','#4fd1c5'] }] },
             options: { responsive: true, plugins: { legend: { position: 'right' } } }
         });
 
-        // Platform Pie
         const platformData = <%- chartExtras.platformPie %>;
         new Chart(document.getElementById('platformPieChart'), {
             type: 'doughnut',
-            data: {
-                labels: platformData.map(d => d.label),
-                datasets: [{
-                    data: platformData.map(d => d.value),
-                    backgroundColor: ['#2b6cb0','#48bb78','#ed8936','#9f7aea','#f56565','#38b2ac']
-                }]
-            },
+            data: { labels: platformData.map(d => d.label), datasets: [{ data: platformData.map(d => d.value), backgroundColor: ['#2b6cb0','#48bb78','#ed8936','#9f7aea','#f56565','#38b2ac'] }] },
             options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
         });
 
-        // Version Bar
         const versionData = <%- chartExtras.versionBar %>;
         new Chart(document.getElementById('versionBarChart'), {
             type: 'bar',
+            data: { labels: versionData.map(d => d.label), datasets: [{ label: 'Unique Users', data: versionData.map(d => d.value), backgroundColor: '#2b6cb0' }] },
+            options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+
+        // Retention Bar Chart
+        const retentionData = <%- chartExtras.retentionChart %>;
+        new Chart(document.getElementById('retentionChart'), {
+            type: 'bar',
             data: {
-                labels: versionData.map(d => d.label),
+                labels: retentionData.map(d => d.day),
                 datasets: [{
-                    label: 'Users',
-                    data: versionData.map(d => d.value),
-                    backgroundColor: '#2b6cb0'
+                    label: 'Retention %',
+                    data: retentionData.map(d => d.retention),
+                    backgroundColor: ['#48bb78', '#4299e1', '#9f7aea']
                 }]
             },
             options: {
                 responsive: true,
-                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                plugins: { legend: { display: false }, title: { display: true, text: 'Overall Retention' } },
+                scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
             }
         });
+
+        // Funnel Chart
+        const funnelData = <%- chartExtras.funnelChart %>;
+        new Chart(document.getElementById('funnelChart'), {
+            type: 'bar',
+            data: {
+                labels: funnelData.map(d => d.stage),
+                datasets: [{
+                    label: 'Unique Users',
+                    data: funnelData.map(d => d.users),
+                    backgroundColor: ['#2b6cb0', '#48bb78', '#ed8936', '#9f7aea']
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: { legend: { display: false }, title: { display: true, text: 'User Journey' } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+
+        // Cohort Heatmap
+        const cohortData = <%- chartExtras.cohortChartData %>;
+        if (cohortData.length > 0) {
+            const labels = cohortData.map(c => c.cohort);
+            const day1Data = cohortData.map(c => c.day1);
+            const day7Data = cohortData.map(c => c.day7);
+            const day30Data = cohortData.map(c => c.day30);
+
+            function getColor(value) {
+                if (value >= 80) return '#1a9850';
+                if (value >= 60) return '#66bd63';
+                if (value >= 40) return '#a6d96a';
+                if (value >= 20) return '#fdae61';
+                return '#d73027';
+            }
+
+            new Chart(document.getElementById('cohortHeatmap'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Day 1', data: day1Data, backgroundColor: day1Data.map(getColor) },
+                        { label: 'Day 7', data: day7Data, backgroundColor: day7Data.map(getColor) },
+                        { label: 'Day 30', data: day30Data, backgroundColor: day30Data.map(getColor) }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: { title: { display: true, text: 'Weekly Cohort Retention (%)' }, legend: { position: 'top' } },
+                    scales: {
+                        x: { stacked: false, max: 100, ticks: { callback: v => v + '%' } },
+                        y: { reverse: true }
+                    }
+                }
+            });
+        }
     </script>
 </body>
 </html>
