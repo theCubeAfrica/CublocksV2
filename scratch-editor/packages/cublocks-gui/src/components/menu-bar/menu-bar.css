@@ -16,11 +16,8 @@
     font-weight: bold;
     background-color: $looks-secondary;
     color: $ui-white;
-    /* Safe padding on left AND right */
+    /* NEW: Safe padding on left AND right to prevent overflow on both sides */
     padding: 0 0.75rem;
-
-    /* ← NEW: Prevent horizontal overflow */
-    overflow: hidden;
 }
 
 .main-menu {
@@ -30,9 +27,6 @@
     flex-wrap: nowrap;
     align-items: center;
     flex-grow: 1;
-
-    /* ← NEW: Allow container to shrink below content size */
-    min-width: 0;
 }
 .main-menu-about {
     display: flex;
@@ -41,9 +35,6 @@
     flex-wrap: nowrap;
     align-items: center;
     flex-grow: 1;
-
-    /* ← NEW: Allow container to shrink below content size */
-    min-width: 0;
 }
 
 .inactive {
@@ -85,13 +76,16 @@
     align-items: center; /* keeps icon/text perfectly centered */
 
     border-radius: 12px;
-    padding: 8px 6px; /* ← REDUCED from 12px to save space */
+    padding: 8px 12px;
     border: 1px solid rgba(255, 255, 255, 0.3);
     background: rgba(255, 255, 255, 0.2);
     backdrop-filter: blur(10px);
-
-    /* ← NEW: Allow buttons to shrink when needed */
-    min-width: 0;
+    /*box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;*/
+    /* outline:  rgba(255, 255, 255, 0.2); */
 }
 
 .menu-bar-item.hoverable:hover,
@@ -120,15 +114,15 @@
 
 /* Minimum width when the window is very narrow */
 .title-field-growable {
-    min-width: 7.5rem; /* ← never gets too tiny */
-    flex-grow: 1; /* takes all available space in the middle */
+    min-width: 7.5rem;        /* ← never gets too tiny */
+    flex-grow: 1;            /* takes all available space in the middle */
     flex-shrink: 1;
-    flex-basis: 0; /* important for proper flex growing */
+    flex-basis: 0;           /* important for proper flex growing */
 }
 
 /* Maximum width – stops it from becoming ridiculously wide on huge screens */
 .title-field-growable {
-    max-width: 12.5rem; /* ← change this to whatever you like */
+    max-width: 12.5rem;        /* ← change this to whatever you like */
 }
 
 .file-group {
@@ -262,17 +256,5 @@
     }
     .help-icon {
         margin-right: 0;
-    }
-}
-
-/* ← NEW: Even tighter buttons on very narrow windows */
-@media only screen and (max-width: 768px) {
-    .menu-bar-item,
-    .menu-bar-button,
-    .feedback-button,
-    .file-group .menu-bar-item,
-    .account-info-group .menu-bar-item {
-        padding: 8px 4px;
-        font-size: 0.8rem; /* optional: slightly smaller text */
     }
 }
