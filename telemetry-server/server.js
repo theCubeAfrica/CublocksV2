@@ -8,14 +8,13 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const LOG_FILE = path.join(__dirname, "telemetry-events.jsonl");
 
-// Middleware
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use("/public", express.static(path.join(__dirname, "public")));
 
-// === BASIC AUTH FOR DASHBOARD ===
+// BASIC AUTH
 const DASHBOARD_USER = "admin";
 const DASHBOARD_PASS = "cublocks2025"; // ← CHANGE THIS!
 
@@ -28,7 +27,7 @@ const auth = (req, res, next) => {
   next();
 };
 
-// Helper: Format local time (used in server, not in template)
+// Helper
 function formatLocalTime(timestamp, userTimezone = 0) {
   const date = new Date(timestamp);
   const utc = date.getTime() + date.getTimezoneOffset() * 60000;
@@ -43,69 +42,54 @@ function formatLocalTime(timestamp, userTimezone = 0) {
   });
 }
 
-// Load and parse events (newest first)
+// Load events
 function getEvents() {
   if (!fs.existsSync(LOG_FILE)) return [];
   const content = fs.readFileSync(LOG_FILE, "utf-8");
   if (!content.trim()) return [];
-
-  const lines = content.trim().split("\n");
-  const events = lines
+  return content
+    .trim()
+    .split("\n")
     .map((line) => {
       try {
         return JSON.parse(line);
-      } catch (e) {
-        console.warn("Bad line in log:", line);
+      } catch {
         return null;
       }
     })
-    .filter((e) => e !== null);
-
-  return events.reverse(); // newest first
+    .filter((e) => e !== null)
+    .reverse();
 }
 
-// === TELEMETRY ENDPOINTS ===
+// TELEMETRY ENDPOINTS
 app.get("/", (req, res) => {
   res.status(200).send("Telemetry server is online");
-  console.log(`[${new Date().toISOString()}] CONNECTIVITY CHECK (GET /)`);
 });
 
 app.post("/", (req, res) => {
   const event = req.body;
-  if (!event || Object.keys(event).length === 0) {
+  if (!event || Object.keys(event).length === 0)
     return res.status(400).send("Empty payload");
-  }
-
-  const timestamp = new Date().toISOString();
-  const shortID = event.clientID
-    ? event.clientID.slice(0, 8) + "..."
-    : "unknown";
-  const project = event.projectName || "N/A";
 
   console.log(
-    `[${timestamp}] EVENT: ${
-      event.name || "unknown"
-    } | Client: ${shortID} | Project: ${project}`
+    `[${new Date().toISOString()}] EVENT: ${event.name} | Client: ${
+      event.clientID?.slice(0, 8) || "unknown"
+    }...`
   );
 
-  const jsonLine = JSON.stringify(event) + "\n";
-  fs.appendFile(LOG_FILE, jsonLine, (err) => {
-    if (err) console.error("Failed to save event:", err);
+  fs.appendFile(LOG_FILE, JSON.stringify(event) + "\n", (err) => {
+    if (err) console.error("Save error:", err);
   });
-
   res.status(200).send("OK");
 });
 
-// === DASHBOARD ===
-app.get("/dashboard", auth, (req, res) => {
+// CSV EXPORT
+app.get("/export-csv", auth, (req, res) => {
   let events = getEvents();
 
-  // Filters
-  const range = req.query.range || "1-25";
   const fromDate = req.query.from ? new Date(req.query.from) : null;
   const toDate = req.query.to ? new Date(req.query.to) : null;
 
-  // Date range filter
   if (fromDate || toDate) {
     events = events.filter((e) => {
       const ts = e.timestamp;
@@ -117,7 +101,62 @@ app.get("/dashboard", auth, (req, res) => {
     });
   }
 
-  // Entry ranges
+  const headers = [
+    "Timestamp (UTC)",
+    "Local Time",
+    "Client ID",
+    "Event Name",
+    "Project Name",
+    "Platform",
+    "Version",
+    "User Timezone",
+  ];
+  const rows = events.map((e) => [
+    new Date(e.timestamp).toISOString(),
+    formatLocalTime(e.timestamp, e.userTimezone || 0),
+    e.clientID || "",
+    e.name || "",
+    e.projectName || "",
+    e.platform || "",
+    e.version || "",
+    e.userTimezone || "",
+  ]);
+
+  const csv = [headers, ...rows]
+    .map((row) =>
+      row.map((field) => `"${(field + "").replace(/"/g, '""')}"`).join(",")
+    )
+    .join("\n");
+
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="cublocks-telemetry-${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv"`
+  );
+  res.send(csv);
+});
+
+// DASHBOARD
+app.get("/dashboard", auth, (req, res) => {
+  let events = getEvents();
+
+  const range = req.query.range || "1-25";
+  const fromDate = req.query.from ? new Date(req.query.from) : null;
+  const toDate = req.query.to ? new Date(req.query.to) : null;
+
+  if (fromDate || toDate) {
+    events = events.filter((e) => {
+      const ts = e.timestamp;
+      if (fromDate && ts < new Date(fromDate.setHours(0, 0, 0, 0)))
+        return false;
+      if (toDate && ts > new Date(toDate.setHours(23, 59, 59, 999)))
+        return false;
+      return true;
+    });
+  }
+
   const ranges = [
     { label: "1–25", min: 1, max: 25 },
     { label: "26–100", min: 26, max: 100 },
@@ -132,7 +171,6 @@ app.get("/dashboard", auth, (req, res) => {
     selectedRange.max === Infinity ? undefined : selectedRange.max
   );
 
-  // Pre-format times for recent events
   const recentEvents = filteredEvents.map((e) => ({
     ...e,
     timeUTC: new Date(e.timestamp).toISOString().slice(0, 19).replace("T", " "),
@@ -140,8 +178,9 @@ app.get("/dashboard", auth, (req, res) => {
     shortID: e.clientID ? e.clientID.slice(0, 8) + "..." : "-",
   }));
 
-  // Stats from ALL events
   const allEvents = getEvents();
+
+  // Stats
   const uniqueUsers = new Set(allEvents.map((e) => e.clientID)).size;
   const appOpens = allEvents.filter((e) => e.name === "app::open").length;
   const appCloses = allEvents.filter((e) => e.name === "app::close").length;
@@ -149,30 +188,27 @@ app.get("/dashboard", auth, (req, res) => {
     (e) => e.name === "project::load"
   ).length;
 
-  // Currently Online (7-day window)
+  // Currently Online (7 days)
   const latestEventPerUser = new Map();
-  allEvents.forEach((event) => {
-    if (event.name === "app::open" || event.name === "app::close") {
-      const current = latestEventPerUser.get(event.clientID);
-      if (!current || event.timestamp > current.timestamp) {
-        latestEventPerUser.set(event.clientID, event);
-      }
+  allEvents.forEach((e) => {
+    if (e.name === "app::open" || e.name === "app::close") {
+      const cur = latestEventPerUser.get(e.clientID);
+      if (!cur || e.timestamp > cur.timestamp)
+        latestEventPerUser.set(e.clientID, e);
     }
   });
-
   const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const currentlyOnline = Array.from(latestEventPerUser.entries())
     .filter(([_, e]) => e.name === "app::open" && e.timestamp >= oneWeekAgo)
-    .map(([clientID, e]) => ({
-      clientID: clientID.slice(0, 8) + "...",
-      fullClientID: clientID,
+    .map(([id, e]) => ({
+      clientID: id.slice(0, 8) + "...",
+      fullClientID: id,
       since: new Date(e.timestamp).toLocaleString(),
       platform: e.platform.split(",")[0],
       version: e.version || "unknown",
-    }))
-    .sort((a, b) => b.sinceTimestamp - a.sinceTimestamp || 0);
+    }));
 
-  // Daily Active Users
+  // Daily Active
   const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const recentOpens = allEvents.filter(
     (e) => e.timestamp >= thirtyDaysAgo && e.name === "app::open"
@@ -196,6 +232,10 @@ app.get("/dashboard", auth, (req, res) => {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10);
 
+  // Build query string for export link
+  const queryString = new URLSearchParams(req.query).toString();
+  const exportUrl = `/export-csv${queryString ? "?" + queryString : ""}`;
+
   res.render("dashboard", {
     stats: {
       totalEvents: allEvents.length,
@@ -217,6 +257,7 @@ app.get("/dashboard", auth, (req, res) => {
     onlineCount: currentlyOnline.length,
     chartData: JSON.stringify(chartData),
     topEvents,
+    exportUrl,
     filters: {
       ranges,
       selectedRange: selectedRange.label,
@@ -228,8 +269,7 @@ app.get("/dashboard", auth, (req, res) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("\n🚀 Cublocks Telemetry Server + Dashboard is LIVE!");
-  console.log(`   • Receiver:  POST http://localhost:${PORT}/`);
   console.log(`   • Dashboard: http://localhost:${PORT}/dashboard`);
-  console.log(`     Login: admin / cublocks2025  ← CHANGE THIS PASSWORD!`);
-  console.log(`   • Log file:  ${LOG_FILE}\n`);
+  console.log(`   • Export CSV: Click the button on dashboard`);
+  console.log(`   • Change password in server.js!\n`);
 });
