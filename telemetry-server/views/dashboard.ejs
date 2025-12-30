@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cublocks Telemetry Dashboard</title>
+    <script src="/public/chart.min.js"></script>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: #f4f6f9;
+        color: #333;
+        margin: 0;
+        padding: 20px;
+      }
+      .container {
+        max-width: 1300px;
+        margin: auto;
+      }
+      h1 {
+        text-align: center;
+        color: #2c5282;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin: 30px 0;
+      }
+      .card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        text-align: center;
+      }
+      .card h3 {
+        margin: 0 0 10px;
+        color: #4a5568;
+        font-size: 1.1em;
+      }
+      .card .big {
+        font-size: 2.8em;
+        font-weight: bold;
+        color: #2b6cb0;
+      }
+      .chart-container {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        margin: 30px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 30px 0;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      }
+      th,
+      td {
+        padding: 14px;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      th {
+        background: #2b6cb0;
+        color: white;
+      }
+      tr:hover {
+        background: #f7fafc;
+      }
+      footer {
+        text-align: center;
+        margin-top: 50px;
+        color: #718096;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🧱 Cublocks Desktop – Telemetry Dashboard</h1>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Total Events</h3>
+          <div class="big"><%= stats.totalEvents %></div>
+        </div>
+        <div class="card">
+          <h3>Unique Users</h3>
+          <div class="big"><%= stats.uniqueUsers %></div>
+        </div>
+        <div class="card">
+          <h3>App Opens</h3>
+          <div class="big"><%= stats.appOpens %></div>
+        </div>
+        <div class="card">
+          <h3>App Closes</h3>
+          <div class="big"><%= stats.appCloses %></div>
+        </div>
+        <div class="card">
+          <h3>Projects Loaded</h3>
+          <div class="big"><%= stats.projectLoads %></div>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <h2 style="text-align: center; margin-bottom: 20px">
+          Daily Active Users (Last 30 Days)
+        </h2>
+        <canvas id="dailyChart" height="100"></canvas>
+      </div>
+
+      <h2>Top Event Types</h2>
+      <div class="grid">
+        <% topEvents.forEach(([name, count]) => { %>
+        <div class="card">
+          <h3><%= name.replace('::', ' → ') %></h3>
+          <div class="big"><%= count %></div>
+        </div>
+        <% }) %>
+      </div>
+
+      <h2>Recent Events (Latest 25)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Local Time</th>
+            <th>UTC Time</th>
+            <th>User ID</th>
+            <th>Event</th>
+            <th>Project Name</th>
+            <th>Platform</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% recent.forEach(event => { %>
+          <tr>
+            <td><%= event.timeLocal %></td>
+            <td><%= event.timeUTC %></td>
+            <td title="<%= event.clientID %>"><%= event.shortID %></td>
+            <td><strong><%= event.name %></strong></td>
+            <td><%= event.projectName || '-' %></td>
+            <td><%= event.platform.split(', ')[0] %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+
+      <footer>
+        First event: <%= stats.firstEvent %> — Latest event: <%= stats.lastEvent
+        %> — Data as of <%= new Date().toLocaleString() %>
+      </footer>
+    </div>
+
+    <script>
+      const ctx = document.getElementById('dailyChart').getContext('2d');
+      const chartData = <%- chartData %>;
+
+      new Chart(ctx, {
+          type: 'line',
+          data: {
+              labels: chartData.map(d => d.date),
+              datasets: [{
+                  label: 'Daily Active Users',
+                  data: chartData.map(d => d.count),
+                  borderColor: '#2b6cb0',
+                  backgroundColor: 'rgba(43, 108, 176, 0.1)',
+                  tension: 0.4,
+                  fill: true,
+                  pointBackgroundColor: '#2b6cb0'
+              }]
+          },
+          options: {
+              responsive: true,
+              plugins: { legend: { position: 'top' } },
+              scales: {
+                  y: { beginAtZero: true, ticks: { stepSize: 1 } }
+              }
+          }
+      });
+    </script>
+  </body>
+</html>

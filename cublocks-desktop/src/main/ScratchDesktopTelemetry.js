@@ -28,7 +28,8 @@ const APP_INFO = Object.freeze({
 class ScratchDesktopTelemetry {
     constructor() {
         this._telemetryClient = new TelemetryClient({
-            serverURL: "https://cublockstelemetry.thecubeafrica.com",
+            //serverURL: "https://cublockstelemetry.thecubeafrica.com",
+            serverURL: "http://127.0.0.1:3000/",
         });
     }
 
