@@ -213,6 +213,7 @@ let setup_iflinksendterm;
 let setup_ifcomcomserinit;
 let setup_ifcomcomsersend;
 let setup_ifcomcomprintterm;
+let setup_wait;
 
 const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     if (!block || !block.opcode) return "";
@@ -262,6 +263,10 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             }
             // Now use loopOpcodes to trigger imports/setup if needed
             // Example: check if certain opcodes appear inside the loop
+            if ([...loopOpcodes].some((op) => op.includes("control_wait"))) {
+                setup_wait = 1;
+            }
+
             if (
                 [...loopOpcodes].some((op) =>
                     op.includes("actuators_ActuatorMoveServo"),
@@ -362,6 +367,9 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 );
             }
             // Use opcodes from inside the if-branch
+            if ([...ifOpcodes].some((op) => op === "control_wait")) {
+                setup_wait = 1;
+            }
             if (
                 [...ifOpcodes].some(
                     (op) => op === "actuators_ActuatorMoveServo",
@@ -445,6 +453,10 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
 
             // Combine both branches
             const elseIfOpcodes = new Set([...trueOpcodes, ...falseOpcodes]);
+
+            if ([...elseIfOpcodes].some((op) => op === "control_wait")) {
+                setup_wait = 1;
+            }
 
             if (
                 [...elseIfOpcodes].some(
@@ -1206,7 +1218,8 @@ export const blocksToPython = (vm) => {
     const waitUsed = [...usedOpcodes].some((op) =>
         ["control_wait"].includes(op),
     );
-    if (waitUsed) {
+    if (waitUsed || setup_wait) {
+        setup_wait = 0;
         preambleimport += `from time import sleep \n`;
     }
     //..................................................................................................

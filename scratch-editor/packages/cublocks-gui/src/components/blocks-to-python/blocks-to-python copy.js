@@ -205,6 +205,15 @@ let setup_uartno;
 let setup_baudi;
 let setup_tx;
 let setup_rx;
+let setup_servoif;
+let setup_ifmovmotor;
+let setup_ifdhtmeasure;
+let setup_iflinkbright;
+let setup_iflinksendterm;
+let setup_ifcomcomserinit;
+let setup_ifcomcomsersend;
+let setup_ifcomcomprintterm;
+
 const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     if (!block || !block.opcode) return "";
 
@@ -240,7 +249,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 : "10";
 
             line = `${indent}for _ in range(${times}):\n`;
-
+            const loopOpcodes = new Set();
             // Process the body (SUBSTACK) with proper indentation
             if (block.inputs?.SUBSTACK?.block) {
                 line += processBlockRecursively(
@@ -248,9 +257,67 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                     blocks,
                     new Set(),
                     indentLevel + 1,
-                    null, // safe, no opcode collection needed here
+                    loopOpcodes,
                 );
             }
+            // Now use loopOpcodes to trigger imports/setup if needed
+            // Example: check if certain opcodes appear inside the loop
+            if (
+                [...loopOpcodes].some((op) =>
+                    op.includes("actuators_ActuatorMoveServo"),
+                )
+            ) {
+                setup_servoif = 1;
+            }
+            if (
+                [...loopOpcodes].some(
+                    (op) => op === "actuators_ActuatorMoveServo",
+                )
+            ) {
+                setup_servoif = 1;
+            }
+
+            if (
+                [...loopOpcodes].some(
+                    (op) => op === "actuators_ActuatorMoveMotor",
+                )
+            ) {
+                setup_ifmovmotor = 1;
+            }
+
+            if (
+                [...loopOpcodes].some((op) => op === "sensors_DHTSensorMesure")
+            ) {
+                setup_ifdhtmeasure = 1;
+            }
+
+            if (
+                [...loopOpcodes].some(
+                    (op) => op === "link_LinkBrightnessControl",
+                )
+            ) {
+                setup_iflinkbright = 1;
+            }
+            if (
+                [...loopOpcodes].some((op) => op === "link_LinkSendToTerminal")
+            ) {
+                setup_iflinksendterm = 1;
+            }
+            if (
+                [...loopOpcodes].some(
+                    (op) => op === "communication_CommunicationSrialInit",
+                )
+            ) {
+                setup_ifcomcomserinit = 1;
+            }
+            if (
+                [...loopOpcodes].some(
+                    (op) => op === "communication_CommunicationSrialSend",
+                )
+            ) {
+                setup_ifcomcomsersend = 1;
+            }
+            // You can add more checks here for other modules
 
             // Prevent generic SUBSTACK processing from adding duplicate code
             return line;
@@ -283,7 +350,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 : "True";
 
             line = `${indent}if ${condition}:\n`;
-
+            const ifOpcodes = new Set();
             // Manually process SUBSTACK with correct indentation
             if (block.inputs?.SUBSTACK?.block) {
                 line += processBlockRecursively(
@@ -291,8 +358,51 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                     blocks,
                     new Set(),
                     indentLevel + 1,
-                    null,
+                    ifOpcodes,
                 );
+            }
+            // Use opcodes from inside the if-branch
+            if (
+                [...ifOpcodes].some(
+                    (op) => op === "actuators_ActuatorMoveServo",
+                )
+            ) {
+                setup_servoif = 1;
+            }
+
+            if (
+                [...ifOpcodes].some(
+                    (op) => op === "actuators_ActuatorMoveMotor",
+                )
+            ) {
+                setup_ifmovmotor = 1;
+            }
+
+            if ([...ifOpcodes].some((op) => op === "sensors_DHTSensorMesure")) {
+                setup_ifdhtmeasure = 1;
+            }
+
+            if (
+                [...ifOpcodes].some((op) => op === "link_LinkBrightnessControl")
+            ) {
+                setup_iflinkbright = 1;
+            }
+            if ([...ifOpcodes].some((op) => op === "link_LinkSendToTerminal")) {
+                setup_iflinksendterm = 1;
+            }
+            if (
+                [...ifOpcodes].some(
+                    (op) => op === "communication_CommunicationSrialInit",
+                )
+            ) {
+                setup_ifcomcomserinit = 1;
+            }
+            if (
+                [...ifOpcodes].some(
+                    (op) => op === "communication_CommunicationSrialSend",
+                )
+            ) {
+                setup_ifcomcomsersend = 1;
             }
 
             // IMPORTANT: Do NOT process CONDITION or SUBSTACK generically later
@@ -310,28 +420,86 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 : "True";
 
             line = `${indent}if ${condition}:\n`;
-
+            const trueOpcodes = new Set();
             if (block.inputs?.SUBSTACK?.block) {
                 line += processBlockRecursively(
                     block.inputs.SUBSTACK.block,
                     blocks,
                     new Set(),
                     indentLevel + 1,
-                    null,
+                    trueOpcodes,
                 );
             }
 
             line += `${indent}else:\n`;
-
+            const falseOpcodes = new Set();
             if (block.inputs?.SUBSTACK2?.block) {
                 line += processBlockRecursively(
                     block.inputs.SUBSTACK2.block,
                     blocks,
                     new Set(),
                     indentLevel + 1,
-                    null,
+                    falseOpcodes,
                 );
             }
+
+            // Combine both branches
+            const elseIfOpcodes = new Set([...trueOpcodes, ...falseOpcodes]);
+
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "actuators_ActuatorMoveServo",
+                )
+            ) {
+                setup_servoif = 1;
+            }
+
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "actuators_ActuatorMoveMotor",
+                )
+            ) {
+                setup_ifmovmotor = 1;
+            }
+
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "sensors_DHTSensorMesure",
+                )
+            ) {
+                setup_ifdhtmeasure = 1;
+            }
+
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "link_LinkBrightnessControl",
+                )
+            ) {
+                setup_iflinkbright = 1;
+            }
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "link_LinkSendToTerminal",
+                )
+            ) {
+                setup_iflinksendterm = 1;
+            }
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "communication_CommunicationSrialInit",
+                )
+            ) {
+                setup_ifcomcomserinit = 1;
+            }
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "communication_CommunicationSrialSend",
+                )
+            ) {
+                setup_ifcomcomsersend = 1;
+            }
+
+            // Repeat for other features: motors, servo, UART, BLE, etc.
 
             // Return early to prevent double processing
             return line;
@@ -901,10 +1069,10 @@ export const blocksToPython = (vm) => {
     const esp32Used = [...usedOpcodes].some((op) =>
         [
             "esp32serial_whenEsp32Start",
-            "Esp32DigitalWrite",
-            "Esp32AnalogWrite",
-            "Esp32DigitalRead",
-            "Esp32AnalogRead",
+            "esp32serial_Esp32DigitalWrite",
+            "esp32serial_Esp32AnalogWrite",
+            "esp32serial_Esp32DigitalRead",
+            "esp32serial_Esp32AnalogRead",
         ].includes(op),
     );
 
@@ -920,16 +1088,21 @@ export const blocksToPython = (vm) => {
         ),
     );
 
-    if (actuatorsmotorUsed) {
+    if (actuatorsmotorUsed || setup_ifmovmotor) {
+        setup_ifmovmotor = 0;
         preambleimport += `from motor_module import L293D\n`;
-        preamblesetup += `motor${setup_gmno} = L293D(enable_pin = ${setup_enpin}, in1_pin = ${setup_in1pin}, in2_pin = ${setup_in2pin})\n`;
+        preamblesetup += `motor1 = L293D(enable_pin = 23, in1_pin = 13, in2_pin = 5)\n`;
+        preamblesetup += `motor2 = L293D(enable_pin = 25, in1_pin = 19, in2_pin = 4)\n`;
+        preamblesetup += `motor3 = L293D(enable_pin = 16, in1_pin = 12, in2_pin = 17)\n`;
+        preamblesetup += `motor4 = L293D(enable_pin = 27, in1_pin = 2, in2_pin = 26)\n`;
     }
 
     const actuatorsservoUsed = [...usedOpcodes].some((op) =>
         ["actuators_ActuatorMoveServo"].includes(op),
     );
 
-    if (actuatorsservoUsed) {
+    if (actuatorsservoUsed || setup_servoif) {
+        setup_servoif = 0;
         preambleimport += `from motor_module import ServoMotor\n`;
         preamblesetup += `servo${setup_servopin} = ServoMotor(${setup_servopin})\n`;
     }
@@ -942,6 +1115,7 @@ export const blocksToPython = (vm) => {
     );
 
     if (sensorsTouchUsed || reporterTouch) {
+        reporterTouch = 0;
         preambleimport += `from machine import TouchPad\n`;
         preamblesetup += `touch${setup_touchpin} = TouchPad(Pin(${setup_touchpin}))\n`;
     }
@@ -950,7 +1124,8 @@ export const blocksToPython = (vm) => {
         ["sensors_DHTSensorRead", "sensors_DHTSensorMesure"].includes(op),
     );
 
-    if (sensorsdhtUsed) {
+    if (sensorsdhtUsed || setup_ifdhtmeasure) {
+        setup_ifdhtmeasure = 0;
         preambleimport += `import dht\n`;
         preamblesetup += `sensor = dht.${setup_ghttype}(Pin(${setup_dhtpin}))\n`;
     }
@@ -971,7 +1146,8 @@ export const blocksToPython = (vm) => {
         ["link_LinkBrightnessControl"].includes(op),
     );
 
-    if (linkbrighUsed) {
+    if (linkbrighUsed || setup_iflinkbright) {
+        setup_iflinkbright = 0;
         preambleimport += `from brightness_module import BrightnessControl\n`;
         preamblesetup += `brightness = BrightnessControl(ble)\n`;
     }
@@ -981,6 +1157,7 @@ export const blocksToPython = (vm) => {
     );
 
     if (linkgpadUsed || reportergps) {
+        reportergps = 0;
         preambleimport += `from gamepadmult_module import GamepadControl\n`;
         preamblesetup += `gamepad = GamepadControl(ble)\n`;
     }
@@ -992,7 +1169,9 @@ export const blocksToPython = (vm) => {
         ].includes(op),
     );
 
-    if (linkterminalUsed || reporterLTerminal) {
+    if (linkterminalUsed || reporterLTerminal || setup_iflinksendterm) {
+        reporterLTerminal = 0;
+        setup_iflinksendterm = 0;
         preambleimport += `from terminal_module import Terminal\n`;
         preamblesetup += `terminal = Terminal(ble)\n`;
     }
@@ -1009,7 +1188,15 @@ export const blocksToPython = (vm) => {
         ].includes(op),
     );
 
-    if (communicationUsed || reporterCsda) {
+    if (
+        communicationUsed ||
+        reporterCsda ||
+        setup_ifcomcomserinit ||
+        setup_ifcomcomsersend
+    ) {
+        setup_ifcomcomsersend = 0;
+        setup_ifcomcomserinit = 0;
+        reporterCsda = 0;
         preambleimport += `from machine import UART\n`;
         preamblesetup += `uart${setup_uartno} = UART(${setup_uartno},baudirate = ${setup_baudi},tx = ${setup_tx},rx = ${setup_rx})\n`;
     }
