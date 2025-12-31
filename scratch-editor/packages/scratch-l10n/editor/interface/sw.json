@@ -292,7 +292,7 @@
     "gui.stageSelector.stage": "Jukwaa",
     "gui.stageSelector.backdrops": "Mandhari Za Nyuma",
     "gui.telemetryOptIn.label": "Ripoti takwimu za kuboresha Cublocks",
-    "gui.telemetryOptIn.body1": "Timu ya Cublocks inataka kuelewa jinsi Cublocks inayotumika duniani kote. Ili kusaidia msaada huu, unaweza kuruhusu Cublocks kutuma habari ya utumiaji kwa Timu ya Cublocks.",
+    "gui.telemetryOptIn.body1": "Timu ya Cublocks inataka kuelewa jinsi Cublocks inayotumika duniani kote. Ili kusaidia msaada huu, Cublocks inatuma habari ya utumiaji kwa Timu ya Cublocks.",
     "gui.telemetryOptIn.body2": "Habari tunayokusanya ni pamoja na uteuzi wa lugha, utumiaji wa bloku, na matukio kadhaa kama kuhifadhi, kupakia, na kupakua mradi. Hatukusanyi habari yoyote ya kibinafsi. Tafadhali tazama  {privacyPolicyLink} yetu kwa habari zaidi.",
     "gui.telemetryOptIn.privacyPolicyLink": "Sera ya Faragha",
     "gui.telemetryOptIn.optInText": "Share my usage data with the Cublocks Team",
