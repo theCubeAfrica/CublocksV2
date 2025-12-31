@@ -92,7 +92,7 @@ class TelemetryModal extends React.PureComponent {
                                     privacyPolicyLink: (
                                         <a
                                             className={styles.privacyPolicyLink}
-                                            href="https://thecubeafrica.com/privacy_policy/"
+                                            href="https://cublocksprivacy.thecubeafrica.com/"
                                             onClick={
                                                 this.props.onShowPrivacyPolicy
                                             }
