@@ -215,66 +215,38 @@ const makeFullUrl = (url, search = null) => {
     return result;
 };
 
-// const askForMediaAccess = (mediaType) => {
-//     return systemPreferences.askForMediaAccess
-//         ? systemPreferences.askForMediaAccess(mediaType)
-//         : true;
-// };
+const macOSMediaPermissionCache = {
+    camera: null,
+    microphone: null,
+};
 
-// const handlePermissionRequest = async (
-//     webContents,
-//     permission,
-//     callback,
-//     details
-// ) => {
-//     if (
-//         webContents !== _windows.main?.webContents ||
-//         _windows.main?.isDestroyed()
-//     ) {
-//         log.warn(
-//             "Permission request from non-main or destroyed window, denying"
-//         );
-//         return callback(false);
-//     }
-//     if (!details.isMainFrame) {
-//         log.warn("Permission request not from main frame, denying");
-//         return callback(false);
-//     }
-//     if (permission !== "media") {
-//         log.warn(`Unsupported permission: ${permission}`);
-//         return callback(false);
-//     }
-//     const requiredBase = makeFullUrl("");
-//     if (details.requestingUrl.indexOf(requiredBase) !== 0) {
-//         log.warn(`Invalid requesting URL: ${details.requestingUrl}`);
-//         return callback(false);
-//     }
+const ensureMacOSMediaAccess = async (mediaType) => {
+    if (process.platform !== "darwin") return true;
 
-//     let askForMicrophone = false;
-//     let askForCamera = false;
-//     for (const mediaType of details.mediaTypes) {
-//         if (mediaType === "audio") askForMicrophone = true;
-//         if (mediaType === "video") askForCamera = true;
-//     }
+    // Already resolved → silent
+    if (macOSMediaPermissionCache[mediaType] !== null) {
+        return macOSMediaPermissionCache[mediaType];
+    }
 
-//     const parentWindow = _windows.main;
-//     if (askForMicrophone) {
-//         const result = await askForMediaAccess("microphone").catch(() => false);
-//         if (!result) {
-//             displayPermissionDeniedWarning(parentWindow, "microphone");
-//             return callback(false);
-//         }
-//     }
-//     if (askForCamera) {
-//         const result = await askForMediaAccess("camera").catch(() => false);
-//         if (!result) {
-//             displayPermissionDeniedWarning(parentWindow, "camera");
-//             return callback(false);
-//         }
-//     }
-//     log.info("Granting media permission");
-//     return callback(true);
-// };
+    // Bring app to foreground (CRITICAL on macOS)
+    if (_windows.main && !_windows.main.isDestroyed()) {
+        _windows.main.show();
+        _windows.main.focus();
+        app.focus({ steal: true });
+    }
+
+    // Small delay prevents invisible dialogs
+    await new Promise((r) => setTimeout(r, 300));
+
+    const granted = await systemPreferences.askForMediaAccess(mediaType);
+    macOSMediaPermissionCache[mediaType] = granted;
+
+    log.info(
+        `macOS ${mediaType} permission → ${granted ? "granted" : "denied"}`
+    );
+
+    return granted;
+};
 
 const handlePermissionRequest = async (
     webContents,
@@ -286,16 +258,44 @@ const handlePermissionRequest = async (
         return callback(false);
     }
 
-    // Windows: allow silently, OS decides later
+    // ===== WINDOWS =====
     if (process.platform === "win32") {
         log.info("Media permission requested (Windows) → granted silently");
         return callback(true);
     }
 
-    // macOS logic can stay here if needed
-    return callback(true);
-};
+    // ===== macOS =====
+    if (process.platform === "darwin") {
+        let needCamera = false;
+        let needMic = false;
 
+        for (const type of details.mediaTypes || []) {
+            if (type === "video") needCamera = true;
+            if (type === "audio") needMic = true;
+        }
+
+        if (needMic) {
+            const ok = await ensureMacOSMediaAccess("microphone");
+            if (!ok) {
+                displayPermissionDeniedWarning(_windows.main, "microphone");
+                return callback(false);
+            }
+        }
+
+        if (needCamera) {
+            const ok = await ensureMacOSMediaAccess("camera");
+            if (!ok) {
+                displayPermissionDeniedWarning(_windows.main, "camera");
+                return callback(false);
+            }
+        }
+
+        log.info("Media permission granted (macOS)");
+        return callback(true);
+    }
+
+    callback(false);
+};
 
 const createWindow = ({
     search = "route=splash",
@@ -754,6 +754,11 @@ app.on("open-file", (event, filePath) => {
 //.............................................................................
 
 app.on("ready", () => {
+    if (process.platform === "darwin") {
+        ensureMacOSMediaAccess("microphone").catch(() => {});
+        ensureMacOSMediaAccess("camera").catch(() => {});
+    }
+
     if (isDevelopment) {
         import("electron-devtools-installer")
             .then((mod) => {
