@@ -215,11 +215,66 @@ const makeFullUrl = (url, search = null) => {
     return result;
 };
 
-const askForMediaAccess = (mediaType) => {
-    return systemPreferences.askForMediaAccess
-        ? systemPreferences.askForMediaAccess(mediaType)
-        : true;
-};
+// const askForMediaAccess = (mediaType) => {
+//     return systemPreferences.askForMediaAccess
+//         ? systemPreferences.askForMediaAccess(mediaType)
+//         : true;
+// };
+
+// const handlePermissionRequest = async (
+//     webContents,
+//     permission,
+//     callback,
+//     details
+// ) => {
+//     if (
+//         webContents !== _windows.main?.webContents ||
+//         _windows.main?.isDestroyed()
+//     ) {
+//         log.warn(
+//             "Permission request from non-main or destroyed window, denying"
+//         );
+//         return callback(false);
+//     }
+//     if (!details.isMainFrame) {
+//         log.warn("Permission request not from main frame, denying");
+//         return callback(false);
+//     }
+//     if (permission !== "media") {
+//         log.warn(`Unsupported permission: ${permission}`);
+//         return callback(false);
+//     }
+//     const requiredBase = makeFullUrl("");
+//     if (details.requestingUrl.indexOf(requiredBase) !== 0) {
+//         log.warn(`Invalid requesting URL: ${details.requestingUrl}`);
+//         return callback(false);
+//     }
+
+//     let askForMicrophone = false;
+//     let askForCamera = false;
+//     for (const mediaType of details.mediaTypes) {
+//         if (mediaType === "audio") askForMicrophone = true;
+//         if (mediaType === "video") askForCamera = true;
+//     }
+
+//     const parentWindow = _windows.main;
+//     if (askForMicrophone) {
+//         const result = await askForMediaAccess("microphone").catch(() => false);
+//         if (!result) {
+//             displayPermissionDeniedWarning(parentWindow, "microphone");
+//             return callback(false);
+//         }
+//     }
+//     if (askForCamera) {
+//         const result = await askForMediaAccess("camera").catch(() => false);
+//         if (!result) {
+//             displayPermissionDeniedWarning(parentWindow, "camera");
+//             return callback(false);
+//         }
+//     }
+//     log.info("Granting media permission");
+//     return callback(true);
+// };
 
 const handlePermissionRequest = async (
     webContents,
@@ -227,54 +282,20 @@ const handlePermissionRequest = async (
     callback,
     details
 ) => {
-    if (
-        webContents !== _windows.main?.webContents ||
-        _windows.main?.isDestroyed()
-    ) {
-        log.warn(
-            "Permission request from non-main or destroyed window, denying"
-        );
-        return callback(false);
-    }
-    if (!details.isMainFrame) {
-        log.warn("Permission request not from main frame, denying");
-        return callback(false);
-    }
     if (permission !== "media") {
-        log.warn(`Unsupported permission: ${permission}`);
-        return callback(false);
-    }
-    const requiredBase = makeFullUrl("");
-    if (details.requestingUrl.indexOf(requiredBase) !== 0) {
-        log.warn(`Invalid requesting URL: ${details.requestingUrl}`);
         return callback(false);
     }
 
-    let askForMicrophone = false;
-    let askForCamera = false;
-    for (const mediaType of details.mediaTypes) {
-        if (mediaType === "audio") askForMicrophone = true;
-        if (mediaType === "video") askForCamera = true;
+    // Windows: allow silently, OS decides later
+    if (process.platform === "win32") {
+        log.info("Media permission requested (Windows) → granted silently");
+        return callback(true);
     }
 
-    const parentWindow = _windows.main;
-    if (askForMicrophone) {
-        const result = await askForMediaAccess("microphone").catch(() => false);
-        if (!result) {
-            displayPermissionDeniedWarning(parentWindow, "microphone");
-            return callback(false);
-        }
-    }
-    if (askForCamera) {
-        const result = await askForMediaAccess("camera").catch(() => false);
-        if (!result) {
-            displayPermissionDeniedWarning(parentWindow, "camera");
-            return callback(false);
-        }
-    }
-    log.info("Granting media permission");
+    // macOS logic can stay here if needed
     return callback(true);
 };
+
 
 const createWindow = ({
     search = "route=splash",
