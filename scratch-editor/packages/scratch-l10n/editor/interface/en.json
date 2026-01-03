@@ -182,6 +182,7 @@
     "gui.gui.scriptingarealabel":"Scripting Area",
     "gui.controls.stagearea":"Stage Area",
     "gui.menuBar.changemode" : "Change Mode",
+    "gui.menuBar.aibutton" : "AI",
     "gui.menuBar.connect": "Connect",
     "gui.menuBar.disconnect": "Disconnect",
     "gui.menuBar.run": "Run",

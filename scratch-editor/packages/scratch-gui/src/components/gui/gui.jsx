@@ -110,6 +110,7 @@ const GUIComponent = (props) => {
         renderLogin,
         onClickAbout,
         onClickMyButton,
+        onClickAiButton,
         onClickAccountNav,
         onCloseAccountNav,
         onLogOut,
@@ -291,6 +292,7 @@ const GUIComponent = (props) => {
                             showComingSoon={showComingSoon}
                             onClickAbout={onClickAbout}
                             onClickMyButton={onClickMyButton}
+                            onClickAiButton={onClickAiButton}
                             onClickAccountNav={onClickAccountNav}
                             onClickLogo={onClickLogo}
                             onCloseAccountNav={onCloseAccountNav}

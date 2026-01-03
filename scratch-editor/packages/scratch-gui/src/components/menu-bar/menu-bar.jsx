@@ -119,6 +119,11 @@ const ariaMessages = defineMessages({
         defaultMessage: "Change Mode",
         description: "Label for the change mode button",
     },
+    aibutton: {
+        id: "gui.menuBar.aibutton",
+        defaultMessage: "AI",
+        description: "Label for the AI button",
+    },
 });
 
 const getScratchLogo = (platform) =>
@@ -855,6 +860,28 @@ class MenuBar extends React.Component {
                     <div className={styles.fileGroup}>
                         <Button
                             aria-label={this.props.intl.formatMessage(
+                                ariaMessages.aibutton,
+                            )}
+                            className={classNames(
+                                // styles.menuBarButton,
+                                styles.menuBarItem,
+                                // styles.noOffset,
+                                styles.hoverable,
+                            )}
+                            // onClick={this.props.onClickAiButton} //for desktop only
+
+                            onClick={() => {
+                                window.open(
+                                    "https://teachablemachine.withgoogle.com/train",
+                                    "_blank",
+                                    "noopener,noreferrer",
+                                );
+                            }} // for website and desktop
+                        >
+                            <FormattedMessage {...ariaMessages.aibutton} />
+                        </Button>
+                        <Button
+                            aria-label={this.props.intl.formatMessage(
                                 ariaMessages.changemode,
                             )}
                             className={classNames(
@@ -969,6 +996,7 @@ MenuBar.propTypes = {
 
     vm: PropTypes.instanceOf(VM).isRequired,
     onClickMyButton: PropTypes.func,
+    onClickAiButton: PropTypes.func,
 };
 
 MenuBar.defaultProps = {
