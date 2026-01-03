@@ -239,7 +239,7 @@ export default [
             />
         ),
         extensionId: "posenet2scratch",
-        collaborator: "Tsukurusha, YengawaLab and Google",
+        collaborator: "champierre",
         iconURL: posenet2scratchIconURL,
         insetIconURL: posenet2scratchInsetIconURL,
         description: (
@@ -261,7 +261,7 @@ export default [
             />
         ),
         extensionId: "facemesh2scratch",
-        collaborator: "Tsukurusha, YengawaLab and Google",
+        collaborator: "champierre",
         iconURL: facemesh2scratchIconURL,
         insetIconURL: facemesh2scratchInsetIconURL,
         description: (
