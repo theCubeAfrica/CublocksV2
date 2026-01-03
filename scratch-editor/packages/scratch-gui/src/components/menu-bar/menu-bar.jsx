@@ -868,15 +868,15 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                            // onClick={this.props.onClickAiButton} //for desktop only
+                            onClick={this.props.onClickAiButton} //for desktop only
 
-                            onClick={() => {
-                                window.open(
-                                    "https://teachablemachine.withgoogle.com/train",
-                                    "_blank",
-                                    "noopener,noreferrer",
-                                );
-                            }} // for website and desktop
+                            // onClick={() => {
+                            //     window.open(
+                            //         "https://teachablemachine.withgoogle.com/train",
+                            //         "_blank",
+                            //         "noopener,noreferrer",
+                            //     );
+                            // }} // for website 
                         >
                             <FormattedMessage {...ariaMessages.aibutton} />
                         </Button>
