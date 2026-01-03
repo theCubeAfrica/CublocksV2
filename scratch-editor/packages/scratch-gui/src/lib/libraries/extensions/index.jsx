@@ -165,7 +165,7 @@ export default [
     {
         name: (
             <FormattedMessage
-                defaultMessage="TM2Scratch"
+                defaultMessage="TMImageSound"
                 description="Name for the 'TM2Scratch' extension"
                 id="gui.extension.tm2scratch.name"
             />
@@ -176,7 +176,7 @@ export default [
         insetIconURL: tm2scratchInsetIconURL,
         description: (
             <FormattedMessage
-                defaultMessage="Recognize your own images and sounds."
+                defaultMessage="Recognizing images and sounds using Teachable Machine."
                 description="Description for the 'TM2Scratch' extension"
                 id="gui.extension.tm2scratch.description"
             />
@@ -187,7 +187,7 @@ export default [
     {
         name: (
             <FormattedMessage
-                defaultMessage="TMPose2Scratch"
+                defaultMessage="TMPose"
                 description="Name for the 'TPose2Scratch' extension"
                 id="gui.extension.tmpose2scratch.name"
             />
@@ -198,7 +198,7 @@ export default [
         insetIconURL: tmpose2scratchInsetIconURL,
         description: (
             <FormattedMessage
-                defaultMessage="Recognize your own poses."
+                defaultMessage="Recognize your own poses using Teachable Machine."
                 description="Description for the 'TPose2Scratch' extension"
                 id="gui.extension.tmpose2scratch.description"
             />
@@ -207,73 +207,73 @@ export default [
         internetConnectionRequired: true,
     },
 
+    // {
+    //     name: (
+    //         <FormattedMessage
+    //             defaultMessage="ML2Scratch"
+    //             description="Name for the 'ML2Scratch' extension"
+    //             id="gui.extension.ml2scratch.name"
+    //         />
+    //     ),
+    //     extensionId: "ml2scratch",
+    //     collaborator: "champierre",
+    //     iconURL: ml2scratchIconURL,
+    //     insetIconURL: ml2scratchInsetIconURL,
+    //     description: (
+    //         <FormattedMessage
+    //             defaultMessage="ML2Scratch Blocks."
+    //             description="Description for the 'ML2Scratch' extension"
+    //             id="gui.extension.ml2scratch.description"
+    //         />
+    //     ),
+    //     featured: true,
+    //     internetConnectionRequired: true,
+    // },
+    // {
+    //     name: (
+    //         <FormattedMessage
+    //             defaultMessage="Facemesh2Scratch"
+    //             description="Name for the 'Facemesh2Scratch' extension"
+    //             id="gui.extension.facemesh2scratch.name"
+    //         />
+    //     ),
+    //     extensionId: "facemesh2scratch",
+    //     collaborator: "champierre",
+    //     iconURL: facemesh2scratchIconURL,
+    //     insetIconURL: facemesh2scratchInsetIconURL,
+    //     description: (
+    //         <FormattedMessage
+    //             defaultMessage="Face Tracking"
+    //             description="Description for the 'Facemesh2Scratch' extension"
+    //             id="gui.extension.facemesh2scratch.description"
+    //         />
+    //     ),
+    //     featured: true,
+    //     internetConnectionRequired: true,
+    // },
+    // {
+    //     name: (
+    //         <FormattedMessage
+    //             defaultMessage="Posenet2Scratch"
+    //             description="Name for the 'Posenet2Scratch' extension"
+    //             id="gui.extension.posenet2scratch.name"
+    //         />
+    //     ),
+    //     extensionId: "posenet2scratch",
+    //     collaborator: "champierre",
+    //     iconURL: posenet2scratchIconURL,
+    //     insetIconURL: posenet2scratchInsetIconURL,
+    //     description: (
+    //         <FormattedMessage
+    //             defaultMessage="PoseNet2Scratch Blocks."
+    //             description="Description for the 'Posenet2Scratch' extension"
+    //             id="gui.extension.posenet2scratch.description"
+    //         />
+    //     ),
+    //     featured: true,
+    //     internetConnectionRequired: true,
+    // },
 
-    {
-        name: (
-            <FormattedMessage
-                defaultMessage="ML2Scratch"
-                description="Name for the 'ML2Scratch' extension"
-                id="gui.extension.ml2scratch.name"
-            />
-        ),
-        extensionId: "ml2scratch",
-        collaborator: "champierre",
-        iconURL: ml2scratchIconURL,
-        insetIconURL: ml2scratchInsetIconURL,
-        description: (
-            <FormattedMessage
-                defaultMessage="ML2Scratch Blocks."
-                description="Description for the 'ML2Scratch' extension"
-                id="gui.extension.ml2scratch.description"
-            />
-        ),
-        featured: true,
-        internetConnectionRequired: true,
-    },
-    {
-        name: (
-            <FormattedMessage
-                defaultMessage="Posenet2Scratch"
-                description="Name for the 'Posenet2Scratch' extension"
-                id="gui.extension.posenet2scratch.name"
-            />
-        ),
-        extensionId: "posenet2scratch",
-        collaborator: "champierre",
-        iconURL: posenet2scratchIconURL,
-        insetIconURL: posenet2scratchInsetIconURL,
-        description: (
-            <FormattedMessage
-                defaultMessage="PoseNet2Scratch Blocks."
-                description="Description for the 'Posenet2Scratch' extension"
-                id="gui.extension.posenet2scratch.description"
-            />
-        ),
-        featured: true,
-        internetConnectionRequired: true,
-    },
-    {
-        name: (
-            <FormattedMessage
-                defaultMessage="Facemesh2Scratch"
-                description="Name for the 'Facemesh2Scratch' extension"
-                id="gui.extension.facemesh2scratch.name"
-            />
-        ),
-        extensionId: "facemesh2scratch",
-        collaborator: "champierre",
-        iconURL: facemesh2scratchIconURL,
-        insetIconURL: facemesh2scratchInsetIconURL,
-        description: (
-            <FormattedMessage
-                defaultMessage="Face Tracking"
-                description="Description for the 'Facemesh2Scratch' extension"
-                id="gui.extension.facemesh2scratch.description"
-            />
-        ),
-        featured: true,
-        internetConnectionRequired: true,
-    },
     {
         name: "Makey Makey",
         extensionId: "makeymakey",

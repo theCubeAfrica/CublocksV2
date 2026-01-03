@@ -2,7 +2,7 @@ const ArgumentType = require('../../extension-support/argument-type');
 const BlockType = require('../../extension-support/block-type');
 const Cast = require('../../util/cast');
 const log = require('../../util/log');
-const ml5 = require('ml5');
+const ml5 = require('../ml5.min');
 
 /**
  * Formatter which is used for translating.

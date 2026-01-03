@@ -310,7 +310,7 @@ class Scratch3TM2ScratchBlocks {
 
         return {
             id: 'tm2scratch',
-            name: 'TM2Scratch',
+            name: 'TMImageSound',
             blockIconURI: blockIconURI,
             blocks: [
                 {
