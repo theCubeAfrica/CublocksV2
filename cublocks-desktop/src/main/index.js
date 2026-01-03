@@ -483,10 +483,10 @@ const createAboutWindow = () =>
 // === Window Creators ===
 const createAiWindow = () =>
     createWindow({
-        width: _windows.main?.width * 0.6 || defaultSize.width * 0.6,
+        width: _windows.main?.width * 0.8 || defaultSize.width * 0.8,
         height: _windows.main?.height * 0.8 || defaultSize.height * 0.8,
         parent: _windows.main,
-        resizable: true,
+        resizable: false,
         minimizable: true,
         maximizable: false,
         frame: true,
