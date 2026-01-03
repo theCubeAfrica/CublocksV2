@@ -1,50 +1,61 @@
-import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import React from "react";
+import { FormattedMessage } from "react-intl";
 
-import musicIconURL from './music/music.png';
-import musicInsetIconURL from './music/music-small.svg';
+import musicIconURL from "./music/music.png";
+import musicInsetIconURL from "./music/music-small.svg";
 
-import penIconURL from './pen/pen.png';
-import penInsetIconURL from './pen/pen-small.svg';
+import penIconURL from "./pen/pen.png";
+import penInsetIconURL from "./pen/pen-small.svg";
 
-import videoSensingIconURL from './videoSensing/video-sensing.png';
-import videoSensingInsetIconURL from './videoSensing/video-sensing-small.svg';
+import videoSensingIconURL from "./videoSensing/video-sensing.png";
+import videoSensingInsetIconURL from "./videoSensing/video-sensing-small.svg";
 
-import text2speechIconURL from './text2speech/text2speech.png';
-import text2speechInsetIconURL from './text2speech/text2speech-small.svg';
+import text2speechIconURL from "./text2speech/text2speech.png";
+import text2speechInsetIconURL from "./text2speech/text2speech-small.svg";
 
-import translateIconURL from './translate/translate.png';
-import translateInsetIconURL from './translate/translate-small.png';
+import translateIconURL from "./translate/translate.png";
+import translateInsetIconURL from "./translate/translate-small.png";
 
-import makeymakeyIconURL from './makeymakey/makeymakey.png';
-import makeymakeyInsetIconURL from './makeymakey/makeymakey-small.svg';
+import makeymakeyIconURL from "./makeymakey/makeymakey.png";
+import makeymakeyInsetIconURL from "./makeymakey/makeymakey-small.svg";
 
-import microbitIconURL from './microbit/microbit.png';
-import microbitInsetIconURL from './microbit/microbit-small.svg';
-import microbitConnectionIconURL from './microbit/microbit-illustration.svg';
-import microbitConnectionSmallIconURL from './microbit/microbit-small.svg';
+import microbitIconURL from "./microbit/microbit.png";
+import microbitInsetIconURL from "./microbit/microbit-small.svg";
+import microbitConnectionIconURL from "./microbit/microbit-illustration.svg";
+import microbitConnectionSmallIconURL from "./microbit/microbit-small.svg";
 
-import ev3IconURL from './ev3/ev3.png';
-import ev3InsetIconURL from './ev3/ev3-small.svg';
-import ev3ConnectionIconURL from './ev3/ev3-hub-illustration.svg';
-import ev3ConnectionSmallIconURL from './ev3/ev3-small.svg';
+import ev3IconURL from "./ev3/ev3.png";
+import ev3InsetIconURL from "./ev3/ev3-small.svg";
+import ev3ConnectionIconURL from "./ev3/ev3-hub-illustration.svg";
+import ev3ConnectionSmallIconURL from "./ev3/ev3-small.svg";
 
-import wedo2IconURL from './wedo2/wedo.png'; // TODO: Rename file names to match variable/prop names?
-import wedo2InsetIconURL from './wedo2/wedo-small.svg';
-import wedo2ConnectionIconURL from './wedo2/wedo-illustration.svg';
-import wedo2ConnectionSmallIconURL from './wedo2/wedo-small.svg';
-import wedo2ConnectionTipIconURL from './wedo2/wedo-button-illustration.svg';
+import wedo2IconURL from "./wedo2/wedo.png"; // TODO: Rename file names to match variable/prop names?
+import wedo2InsetIconURL from "./wedo2/wedo-small.svg";
+import wedo2ConnectionIconURL from "./wedo2/wedo-illustration.svg";
+import wedo2ConnectionSmallIconURL from "./wedo2/wedo-small.svg";
+import wedo2ConnectionTipIconURL from "./wedo2/wedo-button-illustration.svg";
 
-import boostIconURL from './boost/boost.png';
-import boostInsetIconURL from './boost/boost-small.svg';
-import boostConnectionIconURL from './boost/boost-illustration.svg';
-import boostConnectionSmallIconURL from './boost/boost-small.svg';
-import boostConnectionTipIconURL from './boost/boost-button-illustration.svg';
+import boostIconURL from "./boost/boost.png";
+import boostInsetIconURL from "./boost/boost-small.svg";
+import boostConnectionIconURL from "./boost/boost-illustration.svg";
+import boostConnectionSmallIconURL from "./boost/boost-small.svg";
+import boostConnectionTipIconURL from "./boost/boost-button-illustration.svg";
 
-import gdxforIconURL from './gdxfor/gdxfor.png';
-import gdxforInsetIconURL from './gdxfor/gdxfor-small.svg';
-import gdxforConnectionIconURL from './gdxfor/gdxfor-illustration.svg';
-import gdxforConnectionSmallIconURL from './gdxfor/gdxfor-small.svg';
+import gdxforIconURL from "./gdxfor/gdxfor.png";
+import gdxforInsetIconURL from "./gdxfor/gdxfor-small.svg";
+import gdxforConnectionIconURL from "./gdxfor/gdxfor-illustration.svg";
+import gdxforConnectionSmallIconURL from "./gdxfor/gdxfor-small.svg";
+
+import tm2scratchIconURL from "./tm2scratch/tm2scratch.png";
+import tm2scratchInsetIconURL from "./tm2scratch/tm2scratch-small.png";
+import tmpose2scratchIconURL from "./tmpose2scratch/tmpose2scratch.png";
+import tmpose2scratchInsetIconURL from "./tmpose2scratch/tmpose2scratch-small.png";
+import ml2scratchIconURL from "./ml2scratch/ml2scratch.png";
+import ml2scratchInsetIconURL from "./ml2scratch/ml2scratch-small.png";
+import posenet2scratchIconURL from "./posenet2scratch/posenet2scratch.png";
+import posenet2scratchInsetIconURL from "./posenet2scratch/posenet2scratch-small.png";
+import facemesh2scratchIconURL from "./facemesh2scratch/facemesh2scratch.png";
+import facemesh2scratchInsetIconURL from "./facemesh2scratch/facemesh2scratch-small.png";
 
 export default [
     {
@@ -55,7 +66,7 @@ export default [
                 id="gui.extension.music.name"
             />
         ),
-        extensionId: 'music',
+        extensionId: "music",
         iconURL: musicIconURL,
         insetIconURL: musicInsetIconURL,
         description: (
@@ -65,7 +76,7 @@ export default [
                 id="gui.extension.music.description"
             />
         ),
-        featured: true
+        featured: true,
     },
     {
         name: (
@@ -75,7 +86,7 @@ export default [
                 id="gui.extension.pen.name"
             />
         ),
-        extensionId: 'pen',
+        extensionId: "pen",
         iconURL: penIconURL,
         insetIconURL: penInsetIconURL,
         description: (
@@ -85,7 +96,7 @@ export default [
                 id="gui.extension.pen.description"
             />
         ),
-        featured: true
+        featured: true,
     },
     {
         name: (
@@ -95,7 +106,7 @@ export default [
                 id="gui.extension.videosensing.name"
             />
         ),
-        extensionId: 'videoSensing',
+        extensionId: "videoSensing",
         iconURL: videoSensingIconURL,
         insetIconURL: videoSensingInsetIconURL,
         description: (
@@ -105,7 +116,7 @@ export default [
                 id="gui.extension.videosensing.description"
             />
         ),
-        featured: true
+        featured: true,
     },
     {
         name: (
@@ -115,8 +126,8 @@ export default [
                 id="gui.extension.text2speech.name"
             />
         ),
-        extensionId: 'text2speech',
-        collaborator: 'Amazon Web Services',
+        extensionId: "text2speech",
+        collaborator: "Amazon Web Services",
         iconURL: text2speechIconURL,
         insetIconURL: text2speechInsetIconURL,
         description: (
@@ -127,7 +138,7 @@ export default [
             />
         ),
         featured: true,
-        internetConnectionRequired: true
+        internetConnectionRequired: true,
     },
     {
         name: (
@@ -137,8 +148,8 @@ export default [
                 id="gui.extension.translate.name"
             />
         ),
-        extensionId: 'translate',
-        collaborator: 'Google',
+        extensionId: "translate",
+        collaborator: "Google",
         iconURL: translateIconURL,
         insetIconURL: translateInsetIconURL,
         description: (
@@ -149,12 +160,124 @@ export default [
             />
         ),
         featured: true,
-        internetConnectionRequired: true
+        internetConnectionRequired: true,
     },
     {
-        name: 'Makey Makey',
-        extensionId: 'makeymakey',
-        collaborator: 'JoyLabz',
+        name: (
+            <FormattedMessage
+                defaultMessage="TM2Scratch"
+                description="Name for the 'TM2Scratch' extension"
+                id="gui.extension.tm2scratch.name"
+            />
+        ),
+        extensionId: "tm2scratch",
+        collaborator: "Tsukurusha, YengawaLab and Google",
+        iconURL: tm2scratchIconURL,
+        insetIconURL: tm2scratchInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="Recognize your own images and sounds."
+                description="Description for the 'TM2Scratch' extension"
+                id="gui.extension.tm2scratch.description"
+            />
+        ),
+        featured: true,
+        internetConnectionRequired: true,
+    },
+    {
+        name: (
+            <FormattedMessage
+                defaultMessage="TMPose2Scratch"
+                description="Name for the 'TPose2Scratch' extension"
+                id="gui.extension.tmpose2scratch.name"
+            />
+        ),
+        extensionId: "tmpose2scratch",
+        collaborator: "Tsukurusha, YengawaLab and Google",
+        iconURL: tmpose2scratchIconURL,
+        insetIconURL: tmpose2scratchInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="Recognize your own poses."
+                description="Description for the 'TPose2Scratch' extension"
+                id="gui.extension.tmpose2scratch.description"
+            />
+        ),
+        featured: true,
+        internetConnectionRequired: true,
+    },
+
+
+    {
+        name: (
+            <FormattedMessage
+                defaultMessage="ML2Scratch"
+                description="Name for the 'ML2Scratch' extension"
+                id="gui.extension.ml2scratch.name"
+            />
+        ),
+        extensionId: "ml2scratch",
+        collaborator: "champierre",
+        iconURL: ml2scratchIconURL,
+        insetIconURL: ml2scratchInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="ML2Scratch Blocks."
+                description="Description for the 'ML2Scratch' extension"
+                id="gui.extension.ml2scratch.description"
+            />
+        ),
+        featured: true,
+        internetConnectionRequired: true,
+    },
+    {
+        name: (
+            <FormattedMessage
+                defaultMessage="Posenet2Scratch"
+                description="Name for the 'Posenet2Scratch' extension"
+                id="gui.extension.posenet2scratch.name"
+            />
+        ),
+        extensionId: "posenet2scratch",
+        collaborator: "Tsukurusha, YengawaLab and Google",
+        iconURL: posenet2scratchIconURL,
+        insetIconURL: posenet2scratchInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="PoseNet2Scratch Blocks."
+                description="Description for the 'Posenet2Scratch' extension"
+                id="gui.extension.posenet2scratch.description"
+            />
+        ),
+        featured: true,
+        internetConnectionRequired: true,
+    },
+    {
+        name: (
+            <FormattedMessage
+                defaultMessage="Facemesh2Scratch"
+                description="Name for the 'Facemesh2Scratch' extension"
+                id="gui.extension.facemesh2scratch.name"
+            />
+        ),
+        extensionId: "facemesh2scratch",
+        collaborator: "Tsukurusha, YengawaLab and Google",
+        iconURL: facemesh2scratchIconURL,
+        insetIconURL: facemesh2scratchInsetIconURL,
+        description: (
+            <FormattedMessage
+                defaultMessage="Face Tracking"
+                description="Description for the 'Facemesh2Scratch' extension"
+                id="gui.extension.facemesh2scratch.description"
+            />
+        ),
+        featured: true,
+        internetConnectionRequired: true,
+    },
+    {
+        name: "Makey Makey",
+        extensionId: "makeymakey",
+        collaborator: "JoyLabz",
         iconURL: makeymakeyIconURL,
         insetIconURL: makeymakeyInsetIconURL,
         description: (
@@ -164,12 +287,12 @@ export default [
                 id="gui.extension.makeymakey.description"
             />
         ),
-        featured: true
+        featured: true,
     },
     {
-        name: 'micro:bit',
-        extensionId: 'microbit',
-        collaborator: 'micro:bit',
+        name: "micro:bit",
+        extensionId: "microbit",
+        collaborator: "micro:bit",
         iconURL: microbitIconURL,
         insetIconURL: microbitInsetIconURL,
         description: (
@@ -208,12 +331,12 @@ export default [
                 id="gui.extension.microbit.connectingMessage"
             />
         ),
-        helpLink: 'https://scratch.mit.edu/microbit'
+        helpLink: "https://scratch.mit.edu/microbit",
     },
     {
-        name: 'Go Direct Force & Acceleration',
-        extensionId: 'gdxfor',
-        collaborator: 'Vernier',
+        name: "Go Direct Force & Acceleration",
+        extensionId: "gdxfor",
+        collaborator: "Vernier",
         iconURL: gdxforIconURL,
         insetIconURL: gdxforInsetIconURL,
         description: (
@@ -252,12 +375,12 @@ export default [
                 id="gui.extension.gdxfor.connectingMessage"
             />
         ),
-        helpLink: 'https://scratch.mit.edu/vernier'
+        helpLink: "https://scratch.mit.edu/vernier",
     },
     {
-        name: 'LEGO MINDSTORMS EV3',
-        extensionId: 'ev3',
-        collaborator: 'LEGO',
+        name: "LEGO MINDSTORMS EV3",
+        extensionId: "ev3",
+        collaborator: "LEGO",
         iconURL: ev3IconURL,
         insetIconURL: ev3InsetIconURL,
         description: (
@@ -296,12 +419,12 @@ export default [
                 id="gui.extension.ev3.connectingMessage"
             />
         ),
-        helpLink: 'https://scratch.mit.edu/ev3'
+        helpLink: "https://scratch.mit.edu/ev3",
     },
     {
-        name: 'LEGO BOOST',
-        extensionId: 'boost',
-        collaborator: 'LEGO',
+        name: "LEGO BOOST",
+        extensionId: "boost",
+        collaborator: "LEGO",
         iconURL: boostIconURL,
         insetIconURL: boostInsetIconURL,
         description: (
@@ -342,12 +465,12 @@ export default [
                 id="gui.extension.boost.connectingMessage"
             />
         ),
-        helpLink: 'https://scratch.mit.edu/boost'
+        helpLink: "https://scratch.mit.edu/boost",
     },
     {
-        name: 'LEGO Education WeDo 2.0',
-        extensionId: 'wedo2',
-        collaborator: 'LEGO',
+        name: "LEGO Education WeDo 2.0",
+        extensionId: "wedo2",
+        collaborator: "LEGO",
         iconURL: wedo2IconURL,
         insetIconURL: wedo2InsetIconURL,
         description: (
@@ -388,6 +511,6 @@ export default [
                 id="gui.extension.wedo2.connectingMessage"
             />
         ),
-        helpLink: 'https://scratch.mit.edu/wedo'
-    }
+        helpLink: "https://scratch.mit.edu/wedo",
+    },
 ];
