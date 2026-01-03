@@ -480,6 +480,21 @@ const createAboutWindow = () =>
         autoHideMenuBar: true,
     });
 
+// === Window Creators ===
+const createAiWindow = () =>
+    createWindow({
+        width: _windows.main?.width * 0.6 || defaultSize.width * 0.6,
+        height: _windows.main?.height * 0.8 || defaultSize.height * 0.8,
+        parent: _windows.main,
+        resizable: true,
+        minimizable: true,
+        maximizable: false,
+        frame: true,
+        title: `AI ${packageJson.productName}`,
+        url: "https://teachablemachine.withgoogle.com/train",
+        autoHideMenuBar: false,
+    });
+
 const createlinkAppWindow = () => {
     log.info("Creating linkApp window");
     const window = createWindow({
@@ -867,6 +882,15 @@ ipcMain.on("open-about-window", () => {
         _windows.about = createAboutWindow();
         _windows.about.show();
         _windows.about.on("closed", () => delete _windows.about);
+    }
+});
+
+// === IPC HANDLERS ===
+ipcMain.on("open-ai-window", () => {
+    if (!_windows.main?.isDestroyed()) {
+        _windows.ai = createAiWindow();
+        _windows.ai.show();
+        _windows.ai.on("closed", () => delete _windows.ai);
     }
 });
 

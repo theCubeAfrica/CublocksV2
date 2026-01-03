@@ -37,6 +37,7 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
                 "loadSavedLocale",
                 "handleClickAbout",
                 "handleClickMyButton",
+                "handleClickAiButton",
             ]);
 
             this.state = {
@@ -136,6 +137,11 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
         handleClickMyButton() {
             ipcRenderer.send("go-to", "splash");
         }
+        
+
+        handleClickAiButton() {
+            ipcRenderer.send("open-ai-window");
+        }
 
         handleProjectTelemetryEvent(event, metadata) {
             ipcRenderer.send(event, metadata);
@@ -198,6 +204,7 @@ const ScratchDesktopGUIHOC = function (WrappedComponent) {
                         },
                     ]}
                     onClickMyButton={this.handleClickMyButton}
+                    onClickAiButton={this.handleClickAiButton}
                     onProjectTelemetryEvent={this.handleProjectTelemetryEvent}
                     onStorageInit={this.handleStorageInit}
                     onUpdateProjectTitle={this.handleUpdateProjectTitle}
