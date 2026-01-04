@@ -34,7 +34,26 @@ module.exports = makeConfig(
             renderer: "./src/renderer/index.js",
         },
         context: path.resolve(__dirname),
-        externals: ["source-map-support", "electron", "webpack"],
+        externals: {
+            "source-map-support": "commonjs source-map-support",
+            electron: "commonjs electron",
+            webpack: "commonjs webpack",
+
+            // ⛔ Prevent ML libraries from ever entering the renderer bundle
+            "@tensorflow/tfjs": "commonjs @tensorflow/tfjs",
+            "@tensorflow/tfjs-node": "commonjs @tensorflow/tfjs-node",
+            "@tensorflow/tfjs-backend-webgl":
+                "commonjs @tensorflow/tfjs-backend-webgl",
+            "@tensorflow/tfjs-backend-cpu":
+                "commonjs @tensorflow/tfjs-backend-cpu",
+            "@tensorflow/tfjs-backend-wasm":
+                "commonjs @tensorflow/tfjs-backend-wasm",
+            "@tensorflow/tfjs-converter": "commonjs @tensorflow/tfjs-converter",
+            "@tensorflow/tfjs-core": "commonjs @tensorflow/tfjs-core",
+
+            ml5: "commonjs ml5",
+        },
+
         output: {
             filename: "[name].js",
             assetModuleFilename: "static/assets/[name].[hash][ext]",
