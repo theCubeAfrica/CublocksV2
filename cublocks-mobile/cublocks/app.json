@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "cublocks",
+    "slug": "cublocks",
+    "version": "1.0.0",
+    "plugins": [
+      "react-native-ble-plx"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9af55b02-1234-4c39-9f3f-02965c5d26e4"
+      }
+    },
+    "owner": "f32p"
+  }
+}
