@@ -1,4 +1,4 @@
-package com.cublocks
+package com.f32p.cublocks
 
 import android.app.Application
 import android.content.res.Configuration

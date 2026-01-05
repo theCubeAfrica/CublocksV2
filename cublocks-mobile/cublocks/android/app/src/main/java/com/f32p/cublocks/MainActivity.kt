@@ -1,4 +1,4 @@
-package com.cublocks
+package com.f32p.cublocks
 
 import android.os.Build
 import android.os.Bundle
