@@ -9,9 +9,9 @@ const LinkExtension = require("../extensions/scratch3_link");
 const SensorsExtension = require("../extensions/scratch3_sensors");
 const Scratch3TM2ScratchBlocks = require("../extensions/scratch3_tm2scratch");
 const Scratch3TMPose2ScratchBlocks = require("../extensions/scratch3_tmpose2scratch");
-const Scratch3ML2ScratchBlocks = require("../extensions/scratch3_ml2scratch");
-const Scratch3Posenet2ScratchBlocks = require("../extensions/scratch3_posenet2scratch");
-const Scratch3Facemesh2ScratchBlocks = require("../extensions/scratch3_facemesh2scratch");
+// const Scratch3ML2ScratchBlocks = require("../extensions/scratch3_ml2scratch");
+// const Scratch3Posenet2ScratchBlocks = require("../extensions/scratch3_posenet2scratch");
+// const Scratch3Facemesh2ScratchBlocks = require("../extensions/scratch3_facemesh2scratch");
 
 const BlockType = require("./block-type");
 
@@ -32,9 +32,9 @@ const builtinExtensions = {
     sensors: () => SensorsExtension,
     tm2scratch: () => Scratch3TM2ScratchBlocks,
     tmpose2scratch: () => Scratch3TMPose2ScratchBlocks,
-    ml2scratch: () => Scratch3ML2ScratchBlocks,
-    posenet2scratch: () => Scratch3Posenet2ScratchBlocks,
-    facemesh2scratch: () => Scratch3Facemesh2ScratchBlocks,
+    // ml2scratch: () => Scratch3ML2ScratchBlocks,
+    // posenet2scratch: () => Scratch3Posenet2ScratchBlocks,
+    // facemesh2scratch: () => Scratch3Facemesh2ScratchBlocks,
 
     pen: () => require("../extensions/scratch3_pen"),
     wedo2: () => require("../extensions/scratch3_wedo2"),
