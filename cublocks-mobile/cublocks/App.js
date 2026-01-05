@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import * as ScreenOrientation from "expo-screen-orientation";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import * as Asset from "expo-asset";
 
 // Increment this when you update web.zip
@@ -13,9 +13,7 @@ export default function App() {
   const [uri, setUri] = useState(null);
 
   useEffect(() => {
-    ScreenOrientation.lockAsync(
-      ScreenOrientation.OrientationLock.LANDSCAPE
-    );
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
 
     prepareWebApp();
 
@@ -48,15 +46,12 @@ export default function App() {
 
       // Extract web.zip only when needed
       if (needsUpdate) {
-        // Clean old content
         await FileSystem.deleteAsync(baseDir, { idempotent: true });
         await FileSystem.makeDirectoryAsync(baseDir, {
           intermediates: true,
         });
 
-        const zipAsset = Asset.fromModule(
-          require("./assets/web.zip")
-        );
+        const zipAsset = Asset.fromModule(require("./assets/web.zip"));
         await zipAsset.downloadAsync();
 
         await FileSystem.unzipAsync(zipAsset.localUri, baseDir);
@@ -101,7 +96,8 @@ const INJECTED_JS = `
       meta.name = 'viewport';
       document.head.appendChild(meta);
     }
-    meta.content = 'width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no';
+    meta.content =
+      'width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no';
 
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
