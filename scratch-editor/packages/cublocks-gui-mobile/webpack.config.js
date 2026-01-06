@@ -112,11 +112,10 @@ const distConfig = baseConfig
             "scratch-gui": path.join(__dirname, "src/index.ts"),
         },
         output: {
-            // We need the public path to be relative, because of scratch-desktop and scratch-android
-            // - if the publicPath is static here (defaults to `/`), they are unable to load their assets,
-            // which depend on a relative path resolution.
-            // (e.g. `/tmp/*path-to-packaged-dist*/static/assets` in scratch-desktop)
-            publicPath: "auto",
+            // Changed to "./" for fully relative paths when embedding in a subfolder/WebView.
+            // This ensures assets like static/assets/* and libraries/* are loaded relative to the JS file location.
+            // "auto" can fall back to absolute in some cases; "./" forces relative resolution.
+            publicPath: "./",
             path: path.resolve(__dirname, "dist"),
         },
     })
@@ -142,6 +141,8 @@ const distStandaloneConfig = baseConfig.clone().merge({
         ),
     },
     output: {
+        // Also apply relative publicPath here for consistency (standalone bundle)
+        publicPath: "./",
         path: path.resolve(__dirname, "dist"),
     },
 });
@@ -161,10 +162,7 @@ const buildConfig = baseConfig
         output: {
             path: path.resolve(__dirname, "build"),
 
-            // This output is loaded using a file:// scheme from the local file system.
-            // Having `publicPath: '/'` (the default) means the `gui.js` file in `build/index.html`
-            // would be looked for at the root of the filesystem, which is incorrect.
-            // Hence, we're resetting the public path to be relative.
+            // Already relative ("" means paths relative to the HTML file location) — good for file:// or embedded HTML.
             publicPath: "",
         },
     })
