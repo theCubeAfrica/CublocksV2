@@ -21,7 +21,7 @@ export default function App() {
   async function loadLocalHtml() {
     try {
       // Load bundled index.html
-      const asset = Asset.fromModule(require("./assets/web/index.html"));
+      const asset = Asset.fromModule(require("./assets/web/build/index.html"));
       await asset.downloadAsync();
 
       setUri(asset.localUri);
