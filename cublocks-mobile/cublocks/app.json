@@ -3,24 +3,29 @@
     "name": "cublocks",
     "slug": "cublocks",
     "version": "1.0.0",
-    "plugins": [
-      "react-native-ble-plx",
-      "expo-asset"
-    ],
+
+    "plugins": ["react-native-ble-plx", "expo-asset"],
+
     "extra": {
       "eas": {
         "projectId": "9af55b02-1234-4c39-9f3f-02965c5d26e4"
       }
     },
+
     "owner": "f32p",
+
     "android": {
+      "package": "com.f32p.cublocks",
+
+      "usesCleartextTraffic": true,
+
       "permissions": [
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_ADMIN",
         "android.permission.BLUETOOTH_CONNECT"
-      ],
-      "package": "com.f32p.cublocks"
+      ]
     },
+
     "ios": {
       "bundleIdentifier": "com.f32p.cublocks"
     }
