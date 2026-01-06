@@ -112,3 +112,25 @@ after making any changes on icon you have to run
 
 - eas build --profile development --platform android --local
 - eas build --profile production --platform android --local
+# gradle.properties
+# Project-wide Gradle settings
+
+org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8
+org.gradle.parallel=false
+
+android.useAndroidX=true
+android.enablePngCrunchInReleaseBuilds=true
+
+reactNativeArchitectures=arm64-v8a
+
+newArchEnabled=true
+hermesEnabled=true
+edgeToEdgeEnabled=true
+
+expo.gif.enabled=true
+expo.webp.enabled=true
+expo.webp.animated=false
+
+EX_DEV_CLIENT_NETWORK_INSPECTOR=true
+expo.useLegacyPackaging=false
+expo.edgeToEdgeEnabled=true

@@ -20,6 +20,9 @@
         "android.permission.BLUETOOTH_CONNECT"
       ],
       "package": "com.f32p.cublocks"
+    },
+    "ios": {
+      "bundleIdentifier": "com.f32p.cublocks"
     }
   }
 }
