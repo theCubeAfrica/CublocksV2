@@ -3,11 +3,7 @@ import { ActivityIndicator, StyleSheet } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import * as ScreenOrientation from "expo-screen-orientation";
-import * as FileSystem from "expo-file-system/legacy";
-import * as Asset from "expo-asset";
-
-// Increment this when you update web.zip
-const WEB_VERSION = "1.0.0";
+import { Asset } from "expo-asset";
 
 export default function App() {
   const [uri, setUri] = useState(null);
@@ -15,52 +11,22 @@ export default function App() {
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
 
-    prepareWebApp();
+    loadLocalHtml();
 
     return () => {
       ScreenOrientation.unlockAsync();
     };
   }, []);
 
-  async function prepareWebApp() {
+  async function loadLocalHtml() {
     try {
-      const baseDir = FileSystem.documentDirectory + "web/";
-      const versionFile = baseDir + "version.txt";
-      const indexFile = baseDir + "index.html";
+      // Load bundled index.html
+      const asset = Asset.fromModule(require("./assets/web/index.html"));
+      await asset.downloadAsync();
 
-      // Ensure base directory exists
-      await FileSystem.makeDirectoryAsync(baseDir, {
-        intermediates: true,
-      });
-
-      // Check existing version
-      let needsUpdate = true;
-      const versionInfo = await FileSystem.getInfoAsync(versionFile);
-
-      if (versionInfo.exists) {
-        const existingVersion = await FileSystem.readAsStringAsync(versionFile);
-        if (existingVersion === WEB_VERSION) {
-          needsUpdate = false;
-        }
-      }
-
-      // Extract web.zip only when needed
-      if (needsUpdate) {
-        await FileSystem.deleteAsync(baseDir, { idempotent: true });
-        await FileSystem.makeDirectoryAsync(baseDir, {
-          intermediates: true,
-        });
-
-        const zipAsset = Asset.fromModule(require("./assets/web.zip"));
-        await zipAsset.downloadAsync();
-
-        await FileSystem.unzipAsync(zipAsset.localUri, baseDir);
-        await FileSystem.writeAsStringAsync(versionFile, WEB_VERSION);
-      }
-
-      setUri(indexFile);
+      setUri(asset.localUri);
     } catch (error) {
-      console.error("Failed to prepare offline web app:", error);
+      console.error("Failed to load local web app:", error);
     }
   }
 
@@ -73,6 +39,7 @@ export default function App() {
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
         <WebView
           source={{ uri }}
+          originWhitelist={["*"]}
           javaScriptEnabled
           domStorageEnabled
           scrollEnabled={false}
@@ -80,7 +47,6 @@ export default function App() {
           allowFileAccess
           allowFileAccessFromFileURLs
           allowUniversalAccessFromFileURLs
-          originWhitelist={["*"]}
           injectedJavaScript={INJECTED_JS}
         />
       </SafeAreaView>
