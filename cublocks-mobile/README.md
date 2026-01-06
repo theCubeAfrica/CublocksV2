@@ -10,7 +10,6 @@ The Mobile app for controlling IoT devices
 
 - Give the app a name
 
-
 ## install ble library
 
 - npx expo install react-native-ble-plx
@@ -20,6 +19,7 @@ The Mobile app for controlling IoT devices
 ## install dev client
 
 - npx expo install expo-dev-client
+
 ## install eas
 
 -npm install -g eas-cli
@@ -29,10 +29,7 @@ The Mobile app for controlling IoT devices
 - eas init
 
 - then select expo account to build the project
-- 
-
-
-- EAS_NO_VCS=1 eas build --profile development --platform android
+-
 
 # react navigation stack installation
 
@@ -110,3 +107,8 @@ after making any changes on icon you have to run
   You’ll see a flag named "Experimental Web Platform features".
   Change its setting from Default to Enabled using the dropdown menu.
   This flag enables Web Bluetooth and other experimental APIs.
+
+## build local
+
+- eas build --profile development --platform android --local
+- eas build --profile production --platform android --local
