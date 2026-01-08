@@ -3,7 +3,8 @@
 @import "../../css/z-index.css";
 
 .page-wrapper {
-    height: 100%;
+    height: 100vh;
+    width: 100vw;
 }
 
 .body-wrapper {
