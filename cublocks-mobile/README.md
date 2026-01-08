@@ -42,3 +42,9 @@ npx cap doctor
 Config file: capacitor.config.ts
 Java: 17.x.x
 Android: added
+
+# cleaning after editing build.gradle
+cd android
+./gradlew clean
+cd ..
+
