@@ -224,6 +224,16 @@ class ActuatorsExtension {
 
                             value: "27",
                         },
+                        {
+                            text: "SER1",
+
+                            value: "5",
+                        },
+                        {
+                            text: "SERVO_2",
+
+                            value: "13",
+                        },
                     ],
                 },
 
