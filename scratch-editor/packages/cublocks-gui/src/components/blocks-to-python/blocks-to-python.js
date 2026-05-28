@@ -702,7 +702,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 setup_in2pin = 26;
             }
 
-            line = `${indent}motor${amno}.run(${amspeed},"${amdir}")\n`;
+            line = `${indent}m${amno}.${amdir}(${amspeed})\n`;
             break;
         }
 
@@ -711,7 +711,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "ACTUATOR_MOTOR_NO", blocks) ||
                 getMenuValueFromBlock(block, "ACTUATOR_MOTOR_NO", blocks);
 
-            line = `${indent}motor${amno}.stop_motor()\n`;
+            line = `${indent}m${amno}.stop()\n`;
             break;
         }
 
@@ -1102,15 +1102,15 @@ export const blocksToPython = (vm) => {
 
     if (actuatorsmotorUsed || setup_ifmovmotor) {
         setup_ifmovmotor = 0;
-        preambleimport += `from motor_module import L293D\n`;
+        preambleimport += `from motor_module import m1, m2, m3, m4\n`;
         // preamblesetup += `motor1 = L293D(enable_pin = 23, in1_pin = 13, in2_pin = 5)\n`;
         // preamblesetup += `motor2 = L293D(enable_pin = 25, in1_pin = 19, in2_pin = 4)\n`;
         // preamblesetup += `motor3 = L293D(enable_pin = 16, in1_pin = 12, in2_pin = 17)\n`;
         // preamblesetup += `motor4 = L293D(enable_pin = 27, in1_pin = 2, in2_pin = 26)\n`;
-        preamblesetup += `motor1 = L293D(enable_pin = 27,M_id = 1)\n`;
-        preamblesetup += `motor2 = L293D(enable_pin = 16,M_id = 2)\n`;
-        preamblesetup += `motor3 = L293D(enable_pin = 23,M_id = 3)\n`;
-        preamblesetup += `motor4 = L293D(enable_pin = 25,M_id = 4)\n`;
+        // preamblesetup += `motor1 = L293D(enable_pin = 27,M_id = 1)\n`;
+        // preamblesetup += `motor2 = L293D(enable_pin = 16,M_id = 2)\n`;
+        // preamblesetup += `motor3 = L293D(enable_pin = 23,M_id = 3)\n`;
+        // preamblesetup += `motor4 = L293D(enable_pin = 25,M_id = 4)\n`;
     }
 
     const actuatorsservoUsed = [...usedOpcodes].some((op) =>
