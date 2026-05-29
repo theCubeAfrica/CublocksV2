@@ -1,0 +1,107 @@
+@import "../../css/colors.css";
+
+.menu {
+    position: absolute;
+   border-radius: 12px;
+        padding: 8px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        color: #7b3306;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        
+        outline: white;
+}
+
+.menu.left {
+    right: 0;
+}
+
+.menu.right {
+    left: 0;
+}
+
+.menu-item {
+    display: block;
+    border-radius: 12px;
+        padding: 8px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        color: #7b3306;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        
+        outline: white;
+    position: relative;
+}
+
+.menu-item.active,
+.menu-item:hover,
+.menu-item.expanded {
+    background-color: $ui-black-transparent;
+}
+
+.menu-item.hoverable {
+    cursor: pointer;
+}
+
+.menu-section {
+    border-top: 1px solid $ui-black-transparent;
+}
+
+.submenu {
+    display: none;
+    position: absolute;
+    top: -1px;
+    min-width: 186px;
+    max-width: 260px;
+    height: max-content;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.submenu.right {
+    left: 100%;
+}
+
+.submenu.left {
+    right: 100%;
+}
+
+.submenu > .menu {
+    position: relative;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-color: $ui-black-transparent $looks-secondary;
+    border-radius: 8px;
+}
+
+.menu-item.expanded > .submenu {
+    display: block;
+}
+
+:not(:has(> .menu-item.expanded)) > .menu-item:hover > .submenu {
+    display: block;
+}
+
+/* Fallback styling for webkit browsers that don't support scrollbar-color */
+
+.submenu > .menu::-webkit-scrollbar {
+    width: 12px;
+}
+
+.submenu > .menu::-webkit-scrollbar-track {
+    background: $looks-secondary;
+}
+
+.submenu > .menu::-webkit-scrollbar-thumb {
+    background-color: $ui-black-transparent;
+    border-radius: 12px;
+    border: 3px solid $looks-secondary;
+}

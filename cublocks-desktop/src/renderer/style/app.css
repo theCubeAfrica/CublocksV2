@@ -1,0 +1,14 @@
+/* Adapted from @scratch/scratch-gui/src/playground/index.css */
+
+/* app.css — FIXED VERSION */
+html,
+body,
+#app {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+    box-sizing: border-box;
+    
+}

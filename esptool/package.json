@@ -1,0 +1,29 @@
+{
+  "name": "esptool",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "build": {
+    "appId": "com.example.espflasher",
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
+  "dependencies": {
+    "electron": "^39.2.7",
+    "esptool-js": "^0.5.7"
+  },
+  "devDependencies": {
+    "electron-builder": "^26.0.12"
+  }
+}
