@@ -59,7 +59,7 @@ const ScratchSVGRenderer = require("@scratch/scratch-svg-renderer");
 
 const Scratch = (window.Scratch = window.Scratch || {});
 
-const ASSET_SERVER = "https://cdn.assets.scratch.mit.eduvm/";
+const ASSET_SERVER = "https://cdn.assets.scratch.mit.edu/";
 const PROJECT_SERVER = "https://cdn.projects.scratch.mit.edu/";
 
 const SLOW = 0.1;

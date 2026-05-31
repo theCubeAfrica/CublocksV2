@@ -120,7 +120,7 @@ const ariaMessages = defineMessages({
     changemode: {
         id: "gui.menuBar.changemode",
         defaultMessage: "Change Mode",
-        description: "Label for the change mode button",
+        description: "Label for the  button",
     },
 });
 

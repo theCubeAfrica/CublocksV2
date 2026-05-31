@@ -1,9 +1,0 @@
-/* src/components/ai-button/ai-button.css */
-.aiButton {
-    background: transparent;
-    color: white;
-    padding: 8px 12px;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}

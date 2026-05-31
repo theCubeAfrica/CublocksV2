@@ -173,7 +173,7 @@ const buildConfig = baseConfig
             ...commonHtmlWebpackPluginOptions,
             chunks: ["gui"],
             template: "src/playground/index.ejs",
-            title: "Cublocks 0.0.1 GUI",
+            title: "Cublocks 0.0.2 Robotics",
         }),
     )
     .addPlugin(
@@ -182,7 +182,7 @@ const buildConfig = baseConfig
             chunks: ["guistandalone"],
             filename: "standalone.html",
             template: "src/playground/index.ejs",
-            title: "Cublocks 0.0.1 GUI: Standalone Mode",
+            title: "Cublocks 0.0.2 Robotics: Standalone Mode",
         }),
     )
     .addPlugin(
@@ -191,7 +191,7 @@ const buildConfig = baseConfig
             chunks: ["blocksonly"],
             filename: "blocks-only.html",
             template: "src/playground/index.ejs",
-            title: "Cublocks 0.0.1 GUI: Blocks Only Example",
+            title: "Cublocks 0.0.2 Robotics: Blocks Only Example",
         }),
     )
     .addPlugin(
@@ -200,7 +200,7 @@ const buildConfig = baseConfig
             chunks: ["compatibilitytesting"],
             filename: "compatibility-testing.html",
             template: "src/playground/index.ejs",
-            title: "Cublocks 0.0.1 GUI: Compatibility Testing",
+            title: "Cublocks 0.0.2 Robotics: Compatibility Testing",
         }),
     )
     .addPlugin(
@@ -209,7 +209,7 @@ const buildConfig = baseConfig
             chunks: ["player"],
             filename: "player.html",
             template: "src/playground/index.ejs",
-            title: "Cublocks 0.0.1 GUI: Player Example",
+            title: "Cublocks 0.0.2 Robotics: Player Example",
         }),
     )
     .addPlugin(
