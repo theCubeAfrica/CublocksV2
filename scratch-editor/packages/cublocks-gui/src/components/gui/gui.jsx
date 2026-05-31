@@ -863,9 +863,9 @@ const GUIComponent = (props) => {
                                                 onCodeChange={
                                                     handleAceCodeChange
                                                 }
-                                                generatedCode={
-                                                    generatedPythonCode
-                                                }
+                                                // generatedCode={
+                                                //     generatedPythonCode
+                                                // }//uncoment to disabble user from typing to the python editor
                                             />
                                         </TabPanel>
 
