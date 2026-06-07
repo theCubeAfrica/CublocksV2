@@ -236,7 +236,9 @@ const GUIComponent = (props) => {
     const showToast = (messageNode, duration = 3000) => {
         setToast({ message: messageNode, duration });
     };
+    //.......................................................
 
+    //................................................................
     const [generatedPythonCode, setGeneratedPythonCode] =
         useState("# Loading...");
     const blockListenerRef = useRef(null);
@@ -287,10 +289,105 @@ const GUIComponent = (props) => {
     }, [vm]);
 
     // Optional: preserve user edits (remove if you want always-fresh generated code)
-    const [aceCode, setAceCode] = useState(generatedPythonCode);
-    useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
 
-    const handleAceCodeChange = (newCode) => setAceCode(newCode);
+    //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+
+    const [workspaceFiles, setWorkspaceFiles] = useState([]);
+    const [workspaceHandle, setWorkspaceHandle] = useState(null);
+    const [openFiles, setOpenFiles] = useState([
+        {
+            id: "main.py",
+            name: "main.py",
+            content: generatedPythonCode,
+            source: "generated",
+            dirty: false,
+        },
+    ]);
+
+    const [activeFile, setActiveFile] = useState("main.py");
+    const currentFile =
+        openFiles.find((file) => file.id === activeFile) || openFiles[0];
+
+    useEffect(() => {
+        setOpenFiles((files) =>
+            files.map((file) =>
+                file.id === "main.py"
+                    ? {
+                          ...file,
+                          content: generatedPythonCode,
+                      }
+                    : file,
+            ),
+        );
+    }, [generatedPythonCode]);
+
+    const handleAceCodeChange = (newCode) => {
+        setOpenFiles((files) =>
+            files.map((file) =>
+                file.id === activeFile
+                    ? {
+                          ...file,
+                          content: newCode,
+                          dirty: true,
+                      }
+                    : file,
+            ),
+        );
+    };
+
+    const openWorkspace = async () => {
+        try {
+            const dirHandle = await window.showDirectoryPicker();
+
+            setWorkspaceHandle(dirHandle);
+
+            const files = [];
+
+            for await (const entry of dirHandle.values()) {
+                files.push({
+                    name: entry.name,
+                    kind: entry.kind,
+                    handle: entry,
+                });
+            }
+
+            setWorkspaceFiles(files);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const openWorkspaceFile = async (file) => {
+        if (file.kind !== "file") return;
+
+        const f = await file.handle.getFile();
+
+        const content = await f.text();
+
+        const existing = openFiles.find((item) => item.id === file.name);
+
+        if (!existing) {
+            setOpenFiles((files) => [
+                ...files,
+                {
+                    id: file.name,
+                    name: file.name,
+                    content,
+                    handle: file.handle,
+                    source: "local",
+                    dirty: false,
+                },
+            ]);
+        }
+
+        setActiveFile(file.name);
+    };
+
+    //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+
+    //useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
+
+    //const handleAceCodeChange = (newCode) => setAceCode(newCode);
 
     //serial
     // === Live Terminal Support ===
@@ -857,7 +954,72 @@ const GUIComponent = (props) => {
                                         <TabPanel
                                             className={tabClassNames.tabPanel}
                                         >
-                                            <AceTab
+                                            <div
+                                                style={{
+                                                    width: "250px",
+                                                    borderRight:
+                                                        "1px solid #ddd",
+                                                    padding: "10px",
+                                                }}
+                                            >
+                                                <button onClick={openWorkspace}>
+                                                    Open Folder
+                                                </button>
+
+                                                <h4>Workspace</h4>
+
+                                                {workspaceFiles.map((file) => (
+                                                    <div
+                                                        key={file.name}
+                                                        onClick={() =>
+                                                            openWorkspaceFile(
+                                                                file,
+                                                            )
+                                                        }
+                                                        style={{
+                                                            cursor: "pointer",
+                                                            padding: "4px",
+                                                        }}
+                                                    >
+                                                        {file.kind === "folder"
+                                                            ? "📁 "
+                                                            : "📄 "}
+                                                        {file.name}
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    borderBottom:
+                                                        "1px solid #ddd",
+                                                }}
+                                            >
+                                                {openFiles.map((file) => (
+                                                    <div
+                                                        key={file.id}
+                                                        onClick={() =>
+                                                            setActiveFile(
+                                                                file.id,
+                                                            )
+                                                        }
+                                                        style={{
+                                                            padding: "8px 12px",
+                                                            cursor: "pointer",
+                                                            background:
+                                                                file.id ===
+                                                                activeFile
+                                                                    ? "#fff"
+                                                                    : "#f3f3f3",
+                                                        }}
+                                                    >
+                                                        {file.name}
+                                                        {file.dirty ? " ●" : ""}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            {/* <AceTab
                                                 key={`python-tab-${activeTabIndex}`} // Changes every time tab index changes
                                                 initialCode={aceCode}
                                                 onCodeChange={
@@ -866,6 +1028,15 @@ const GUIComponent = (props) => {
                                                 // generatedCode={
                                                 //     generatedPythonCode
                                                 // }//uncoment to disabble user from typing to the python editor
+                                            /> */}
+                                            <AceTab
+                                                key={currentFile?.id}
+                                                initialCode={
+                                                    currentFile?.content || ""
+                                                }
+                                                onCodeChange={
+                                                    handleAceCodeChange
+                                                }
                                             />
                                         </TabPanel>
 
