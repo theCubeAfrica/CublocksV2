@@ -1033,6 +1033,10 @@ const GUIComponent = (props) => {
                                                             "1px solid #ddd",
                                                         minHeight: "35px",
                                                         flexShrink: 0,
+
+                                                        overflowX: "auto",
+                                                        overflowY: "hidden",
+                                                        whiteSpace: "nowrap",
                                                     }}
                                                 >
                                                     {openFiles.map((file) => (
