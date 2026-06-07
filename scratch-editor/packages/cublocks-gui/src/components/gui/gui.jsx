@@ -411,6 +411,124 @@ const GUIComponent = (props) => {
             }
         }
     };
+
+    const saveCurrentFile = async () => {
+        const file = openFiles.find((f) => f.id === activeFile);
+
+        if (!file?.handle) return;
+
+        try {
+            const writable = await file.handle.createWritable();
+
+            await writable.write(file.content);
+
+            await writable.close();
+
+            setOpenFiles((files) =>
+                files.map((f) =>
+                    f.id === activeFile
+                        ? {
+                              ...f,
+                              dirty: false,
+                          }
+                        : f,
+                ),
+            );
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    // const newFile = async () => {
+    //     const name =
+    //         prompt("File name");
+
+    //     if (!name) return;
+
+    //     const newFile = {
+    //         id: name,
+    //         name,
+    //         content: "",
+    //         source: "workspace",
+    //         dirty: true,
+    //     };
+
+    //     setOpenFiles(files => [
+    //         ...files,
+    //         newFile
+    //     ]);
+
+    //     setActiveFile(name);
+    // };
+
+    const newFile = async () => {
+        if (!workspaceHandle) return;
+
+        const name = prompt("File name");
+
+        if (!name) return;
+
+        const handle = await workspaceHandle.getFileHandle(name, {
+            create: true,
+        });
+
+        setWorkspaceFiles((files) => [
+            ...files,
+            {
+                name,
+                kind: "file",
+                handle,
+            },
+        ]);
+
+        openWorkspaceFile({
+            name,
+            kind: "file",
+            handle,
+        });
+    };
+
+    const newFolder = async () => {
+        if (!workspaceHandle) return;
+
+        const name = prompt("Folder name");
+
+        if (!name) return;
+
+        await workspaceHandle.getDirectoryHandle(name, { create: true });
+
+        const files = [];
+
+        for await (const entry of workspaceHandle.values()) {
+            files.push({
+                name: entry.name,
+                kind: entry.kind,
+                handle: entry,
+            });
+        }
+
+        setWorkspaceFiles(files);
+    };
+
+    const renameFile = async (file) => {
+        alert(
+            "Browser File System API does not support direct rename.\n\nUse copy + delete later.",
+        );
+    };
+
+    const deleteFile = async (file) => {
+        if (!workspaceHandle) return;
+
+        const confirmed = window.confirm(`Delete ${file.name}?`);
+
+        if (!confirmed) return;
+
+        await workspaceHandle.removeEntry(file.name);
+
+        setWorkspaceFiles((files) => files.filter((f) => f.name !== file.name));
+
+        setOpenFiles((files) => files.filter((f) => f.id !== file.name));
+    };
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
     //useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
@@ -993,7 +1111,27 @@ const GUIComponent = (props) => {
                                                 <button onClick={openWorkspace}>
                                                     Open Folder
                                                 </button>
-
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        gap: "5px",
+                                                        marginBottom: "10px",
+                                                    }}
+                                                >
+                                                    <button onClick={newFile}>
+                                                        New
+                                                    </button>
+                                                    <button onClick={newFolder}>
+                                                        Folder
+                                                    </button>
+                                                    <button
+                                                        onClick={
+                                                            saveCurrentFile
+                                                        }
+                                                    >
+                                                        Save
+                                                    </button>
+                                                </div>
                                                 <h4>Workspace</h4>
 
                                                 {workspaceFiles.map((file) => (
@@ -1004,6 +1142,32 @@ const GUIComponent = (props) => {
                                                                 file,
                                                             )
                                                         }
+                                                        onContextMenu={(e) => {
+                                                            e.preventDefault();
+
+                                                            const action =
+                                                                window.prompt(
+                                                                    `Action for ${file.name}\n\nrename | delete`,
+                                                                );
+
+                                                            if (
+                                                                action ===
+                                                                "delete"
+                                                            ) {
+                                                                deleteFile(
+                                                                    file,
+                                                                );
+                                                            }
+
+                                                            if (
+                                                                action ===
+                                                                "rename"
+                                                            ) {
+                                                                renameFile(
+                                                                    file,
+                                                                );
+                                                            }
+                                                        }}
                                                         style={{
                                                             cursor: "pointer",
                                                             padding: "4px",
