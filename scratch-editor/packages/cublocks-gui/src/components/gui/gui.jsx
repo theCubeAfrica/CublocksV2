@@ -383,6 +383,34 @@ const GUIComponent = (props) => {
         setActiveFile(file.name);
     };
 
+    // const closeTab = (fileId) => {
+    //     const remainingFiles = openFiles.filter((file) => file.id !== fileId);
+
+    //     setOpenFiles(remainingFiles);
+
+    //     if (activeFile === fileId) {
+    //         if (remainingFiles.length > 0) {
+    //             setActiveFile(remainingFiles[remainingFiles.length - 1].id);
+    //         } else {
+    //             setActiveFile("main.py");
+    //         }
+    //     }
+    // };
+    const closeTab = (fileId) => {
+        const index = openFiles.findIndex((f) => f.id === fileId);
+
+        const remainingFiles = openFiles.filter((f) => f.id !== fileId);
+
+        setOpenFiles(remainingFiles);
+
+        if (activeFile === fileId) {
+            const nextFile = remainingFiles[index - 1] || remainingFiles[0];
+
+            if (nextFile) {
+                setActiveFile(nextFile.id);
+            }
+        }
+    };
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
     //useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
@@ -1016,6 +1044,9 @@ const GUIComponent = (props) => {
                                                                 )
                                                             }
                                                             style={{
+                                                                display: "flex",
+                                                                alignItems:
+                                                                    "center",
                                                                 padding:
                                                                     "8px 12px",
                                                                 cursor: "pointer",
@@ -1024,12 +1055,39 @@ const GUIComponent = (props) => {
                                                                     activeFile
                                                                         ? "#fff"
                                                                         : "#f3f3f3",
+                                                                borderRight:
+                                                                    "1px solid #ddd",
                                                             }}
                                                         >
-                                                            {file.name}
-                                                            {file.dirty
-                                                                ? " ●"
-                                                                : ""}
+                                                            <span>
+                                                                {file.name}
+                                                                {file.dirty
+                                                                    ? " ●"
+                                                                    : ""}
+                                                            </span>
+
+                                                            {file.id !==
+                                                                "main.py" && (
+                                                                <span
+                                                                    onClick={(
+                                                                        e,
+                                                                    ) => {
+                                                                        e.stopPropagation();
+                                                                        closeTab(
+                                                                            file.id,
+                                                                        );
+                                                                    }}
+                                                                    style={{
+                                                                        marginLeft:
+                                                                            "8px",
+                                                                        fontWeight:
+                                                                            "bold",
+                                                                        cursor: "pointer",
+                                                                    }}
+                                                                >
+                                                                    ×
+                                                                </span>
+                                                            )}
                                                         </div>
                                                     ))}
                                                 </div>
