@@ -294,6 +294,8 @@ const GUIComponent = (props) => {
 
     const [workspaceFiles, setWorkspaceFiles] = useState([]);
     const [deviceFiles, setDeviceFiles] = useState([]);
+
+    const deviceResponseBuffer = useRef("");
     const [workspaceHandle, setWorkspaceHandle] = useState(null);
     const [openFiles, setOpenFiles] = useState([
         {
@@ -308,6 +310,7 @@ const GUIComponent = (props) => {
     const [activeFile, setActiveFile] = useState("main.py");
     const currentFile =
         openFiles.find((file) => file.id === activeFile) || openFiles[0];
+    const fileContentBuffer = useRef("");
 
     useEffect(() => {
         setOpenFiles((files) =>
@@ -536,18 +539,16 @@ const GUIComponent = (props) => {
 
         try {
             await sendCtrl("\x03");
+            await sleep(200);
 
             const writer = serialPort.writable.getWriter();
 
-            await writer.write(
-                new TextEncoder().encode(`
-import os
-print("FILELIST_START")
-for f in os.listdir():
-    print(f)
-print("FILELIST_END")
-`),
-            );
+            const command = `
+import os, json
+print("JSON_FILES:" + json.dumps(os.listdir()))
+`;
+
+            await writer.write(new TextEncoder().encode(command + "\r"));
 
             writer.releaseLock();
         } catch (err) {
@@ -557,7 +558,103 @@ print("FILELIST_END")
     const openDeviceFile = async (fileName) => {
         if (!serialPort) return;
 
-        // we'll implement next
+        try {
+            await sendCtrl("\x03");
+            await sleep(200);
+
+            const writer = serialPort.writable.getWriter();
+
+            const command = `
+print("FILE_START")
+print(open('${fileName}').read())
+print("FILE_END")
+`;
+
+            await writer.write(new TextEncoder().encode(command + "\r"));
+
+            writer.releaseLock();
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const uploadFileToDevice = async (fileName, content) => {
+        if (!serialPort) {
+            showToast(
+                <FormattedMessage {...messages.toastNotConnected} />,
+                3000,
+            );
+            return false;
+        }
+
+        setConnectionStatus(`Uploading ${fileName}...`);
+
+        try {
+            // Interrupt program
+            await sendCtrl("\x03");
+            await sleep(500);
+
+            // Enter raw REPL
+            await sendCtrl("\x01");
+            await sleep(200);
+
+            const writer = serialPort.writable.getWriter();
+
+            // Open target file
+            await writer.write(
+                new TextEncoder().encode(
+                    `f=open('${fileName}','wb')\nw=f.write\n`,
+                ),
+            );
+
+            // Convert content to bytes
+            const encoder = new TextEncoder();
+            const data = encoder.encode(content);
+
+            const chunkSize = 48;
+            let uploaded = 0;
+
+            for (let i = 0; i < data.length; i += chunkSize) {
+                const chunk = data.slice(i, i + chunkSize);
+
+                const cmd = `w(bytes(${JSON.stringify(Array.from(chunk))}))\n`;
+
+                await writer.write(new TextEncoder().encode(cmd));
+
+                uploaded += chunk.length;
+
+                const progress = Math.round((uploaded / data.length) * 100);
+
+                setConnectionStatus(`Uploading ${fileName}... ${progress}%`);
+            }
+
+            // Close file
+            await writer.write(
+                new TextEncoder().encode("f.close()\ndel f,w\n\x04"),
+            );
+
+            writer.releaseLock();
+
+            // Exit raw REPL
+            await sendCtrl("\x02");
+
+            await sleep(300);
+
+            // Restart only important files
+            if (fileName === "main.py" || fileName === "boot.py") {
+                await sendCtrl("\x04");
+            }
+
+            setConnectionStatus(`${fileName} uploaded`);
+
+            return true;
+        } catch (err) {
+            console.error(err);
+
+            setConnectionStatus(`Upload failed`);
+
+            return false;
+        }
     };
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
@@ -577,6 +674,7 @@ print("FILELIST_END")
 
     // === FULL ESP32 WebSerial Control (Connect, Run, Upload, Stop, Reset) ===
     const [serialPort, setSerialPort] = useState(null);
+
     const [connectionStatus, setConnectionStatus] = useState("Disconnected");
     const readerRef = useRef(null);
 
@@ -630,33 +728,102 @@ print("FILELIST_END")
                             // setTerminalOutput((prev) => prev + text);
                             setTerminalOutput((prev) => prev + text);
 
-                            if (text.includes("FILELIST_START")) {
-                                const lines = text.split("\n");
+                            // if (text.includes("FILELIST_START")) {
+                            //     const lines = text.split("\n");
 
-                                const files = [];
+                            //     const files = [];
 
-                                let capture = false;
+                            //     let capture = false;
 
-                                for (const line of lines) {
-                                    if (line.includes("FILELIST_START")) {
-                                        capture = true;
-                                        continue;
-                                    }
+                            //     for (const line of lines) {
+                            //         if (line.includes("FILELIST_START")) {
+                            //             capture = true;
+                            //             continue;
+                            //         }
 
-                                    if (line.includes("FILELIST_END")) {
-                                        capture = false;
-                                        continue;
-                                    }
+                            //         if (line.includes("FILELIST_END")) {
+                            //             capture = false;
+                            //             continue;
+                            //         }
 
-                                    if (capture && line.trim()) {
-                                        files.push({
-                                            name: line.trim(),
-                                            source: "device",
-                                        });
-                                    }
+                            //         if (capture && line.trim()) {
+                            //             files.push({
+                            //                 name: line.trim(),
+                            //                 source: "device",
+                            //             });
+                            //         }
+                            //     }
+
+                            //     setDeviceFiles(files);
+                            // }
+
+                            deviceResponseBuffer.current += text;
+
+                            const regex = /JSON_FILES:(\[.*?\])/s;
+
+                            const match =
+                                deviceResponseBuffer.current.match(regex);
+
+                            if (match) {
+                                try {
+                                    const fileNames = JSON.parse(match[1]);
+
+                                    const files = fileNames.map((name) => ({
+                                        name,
+                                        source: "device",
+                                    }));
+
+                                    setDeviceFiles(files);
+
+                                    deviceResponseBuffer.current = "";
+                                } catch (err) {
+                                    console.error(err);
                                 }
+                            }
+                            fileContentBuffer.current += text;
 
-                                setDeviceFiles(files);
+                            if (
+                                fileContentBuffer.current.includes(
+                                    "FILE_START",
+                                ) &&
+                                fileContentBuffer.current.includes("FILE_END")
+                            ) {
+                                try {
+                                    const content = fileContentBuffer.current
+                                        .split("FILE_START")[1]
+                                        .split("FILE_END")[0]
+                                        .trim();
+
+                                    const lines =
+                                        fileContentBuffer.current.split("\n");
+
+                                    let filename = "device_file.py";
+
+                                    const existing = openFiles.find(
+                                        (f) => f.content === content,
+                                    );
+
+                                    if (!existing) {
+                                        const newFile = {
+                                            id: Date.now().toString(),
+                                            name: filename,
+                                            content,
+                                            source: "device",
+                                            dirty: false,
+                                        };
+
+                                        setOpenFiles((files) => [
+                                            ...files,
+                                            newFile,
+                                        ]);
+
+                                        setActiveFile(newFile.id);
+                                    }
+
+                                    fileContentBuffer.current = "";
+                                } catch (err) {
+                                    console.error(err);
+                                }
                             }
                         }
                     }
@@ -797,7 +964,14 @@ print("FILELIST_END")
             return;
         }
 
-        setConnectionStatus("Uploading main.py...");
+        const currentFile = openFiles.find((f) => f.id === activeFile);
+
+        if (!currentFile) {
+            return;
+        }
+
+        // setConnectionStatus("Uploading main.py...");
+        setConnectionStatus(`Uploading ${currentFile.name}...`);
         // showToast("Uploading code to Microcontroller...", 4000);
         showToast(<FormattedMessage {...messages.toastUploading} />, 4000);
 
@@ -811,13 +985,19 @@ print("FILELIST_END")
             const writer = serialPort.writable.getWriter();
 
             // 2. Open file + get write handle
+            // await writer.write(
+            //     new TextEncoder().encode("f=open('main.py','wb')\nw=f.write\n"),
+            // );
             await writer.write(
-                new TextEncoder().encode("f=open('main.py','wb')\nw=f.write\n"),
+                new TextEncoder().encode(
+                    `f=open('${currentFile.name}','wb')\nw=f.write\n`,
+                ),
             );
 
             // 3. Send code in safe 48-byte chunks
             const encoder = new TextEncoder();
-            const data = encoder.encode(aceCode);
+            // const data = encoder.encode(aceCode);
+            const data = encoder.encode(currentFile.content);
             const chunkSize = 48;
             let uploaded = 0;
 
@@ -843,7 +1023,13 @@ print("FILELIST_END")
             await sleep(300);
 
             // 6. Soft reset to run new main.py
-            await sendCtrl("\x04");
+            // await sendCtrl("\x04");
+            if (
+                currentFile.name === "main.py" ||
+                currentFile.name === "boot.py"
+            ) {
+                await sendCtrl("\x04");
+            }
 
             setConnectionStatus("Uploaded & restarted");
             // showToast(
@@ -866,6 +1052,57 @@ print("FILELIST_END")
             );
         }
     };
+
+    //     const uploadToMainPy = async () => {
+    //     const currentFile =
+    //         openFiles.find(
+    //             f => f.id === activeFile
+    //         );
+
+    //     if (!currentFile) {
+    //         return;
+    //     }
+
+    //     showToast(
+    //         <FormattedMessage
+    //             {...messages.toastUploading}
+    //         />,
+    //         3000
+    //     );
+
+    //     const success =
+    //         await uploadFileToDevice(
+    //             currentFile.name,
+    //             currentFile.content
+    //         );
+
+    //     if (success) {
+    //         showToast(
+    //             <FormattedMessage
+    //                 {...messages.toastUploadedSuccess}
+    //             />,
+    //             4000
+    //         );
+
+    //         setOpenFiles(files =>
+    //             files.map(file =>
+    //                 file.id === currentFile.id
+    //                     ? {
+    //                           ...file,
+    //                           dirty: false,
+    //                       }
+    //                     : file
+    //             )
+    //         );
+    //     } else {
+    //         showToast(
+    //             <FormattedMessage
+    //                 {...messages.toastUploadFailed}
+    //             />,
+    //             4000
+    //         );
+    //     }
+    // };
     //...................................................................................
 
     useEffect(() => {
