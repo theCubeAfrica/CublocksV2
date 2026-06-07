@@ -293,6 +293,7 @@ const GUIComponent = (props) => {
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
     const [workspaceFiles, setWorkspaceFiles] = useState([]);
+    const [deviceFiles, setDeviceFiles] = useState([]);
     const [workspaceHandle, setWorkspaceHandle] = useState(null);
     const [openFiles, setOpenFiles] = useState([
         {
@@ -529,6 +530,35 @@ const GUIComponent = (props) => {
 
         setOpenFiles((files) => files.filter((f) => f.id !== file.name));
     };
+
+    const listDeviceFiles = async () => {
+        if (!serialPort) return;
+
+        try {
+            await sendCtrl("\x03");
+
+            const writer = serialPort.writable.getWriter();
+
+            await writer.write(
+                new TextEncoder().encode(`
+import os
+print("FILELIST_START")
+for f in os.listdir():
+    print(f)
+print("FILELIST_END")
+`),
+            );
+
+            writer.releaseLock();
+        } catch (err) {
+            console.error(err);
+        }
+    };
+    const openDeviceFile = async (fileName) => {
+        if (!serialPort) return;
+
+        // we'll implement next
+    };
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
     //useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
@@ -597,7 +627,37 @@ const GUIComponent = (props) => {
                             const text = decoder.decode(value, {
                                 stream: true,
                             });
+                            // setTerminalOutput((prev) => prev + text);
                             setTerminalOutput((prev) => prev + text);
+
+                            if (text.includes("FILELIST_START")) {
+                                const lines = text.split("\n");
+
+                                const files = [];
+
+                                let capture = false;
+
+                                for (const line of lines) {
+                                    if (line.includes("FILELIST_START")) {
+                                        capture = true;
+                                        continue;
+                                    }
+
+                                    if (line.includes("FILELIST_END")) {
+                                        capture = false;
+                                        continue;
+                                    }
+
+                                    if (capture && line.trim()) {
+                                        files.push({
+                                            name: line.trim(),
+                                            source: "device",
+                                        });
+                                    }
+                                }
+
+                                setDeviceFiles(files);
+                            }
                         }
                     }
                 } catch (e) {
@@ -1133,6 +1193,11 @@ const GUIComponent = (props) => {
                                                     </button>
                                                 </div>
                                                 <h4>Workspace</h4>
+                                                <button
+                                                    onClick={listDeviceFiles}
+                                                >
+                                                    Refresh Device
+                                                </button>
 
                                                 {workspaceFiles.map((file) => (
                                                     <div
@@ -1177,6 +1242,25 @@ const GUIComponent = (props) => {
                                                             ? "📁 "
                                                             : "📄 "}
                                                         {file.name}
+                                                    </div>
+                                                ))}
+
+                                                <h4>ESP32 Device</h4>
+
+                                                {deviceFiles.map((file) => (
+                                                    <div
+                                                        key={file.name}
+                                                        onClick={() =>
+                                                            openDeviceFile(
+                                                                file.name,
+                                                            )
+                                                        }
+                                                        style={{
+                                                            cursor: "pointer",
+                                                            padding: "4px",
+                                                        }}
+                                                    >
+                                                        📄 {file.name}
                                                     </div>
                                                 ))}
                                             </div>
