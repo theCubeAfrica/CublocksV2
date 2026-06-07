@@ -991,53 +991,68 @@ const GUIComponent = (props) => {
 
                                             <div
                                                 style={{
+                                                    flex: 1,
                                                     display: "flex",
-                                                    borderBottom:
-                                                        "1px solid #ddd",
+                                                    flexDirection: "column",
+                                                    height: "100%",
                                                 }}
                                             >
-                                                {openFiles.map((file) => (
-                                                    <div
-                                                        key={file.id}
-                                                        onClick={() =>
-                                                            setActiveFile(
-                                                                file.id,
-                                                            )
+                                                {/* Tabs */}
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        borderBottom:
+                                                            "1px solid #ddd",
+                                                        minHeight: "35px",
+                                                        flexShrink: 0,
+                                                    }}
+                                                >
+                                                    {openFiles.map((file) => (
+                                                        <div
+                                                            key={file.id}
+                                                            onClick={() =>
+                                                                setActiveFile(
+                                                                    file.id,
+                                                                )
+                                                            }
+                                                            style={{
+                                                                padding:
+                                                                    "8px 12px",
+                                                                cursor: "pointer",
+                                                                background:
+                                                                    file.id ===
+                                                                    activeFile
+                                                                        ? "#fff"
+                                                                        : "#f3f3f3",
+                                                            }}
+                                                        >
+                                                            {file.name}
+                                                            {file.dirty
+                                                                ? " ●"
+                                                                : ""}
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                {/* Editor */}
+                                                <div
+                                                    style={{
+                                                        flex: 1,
+                                                        minHeight: 0,
+                                                    }}
+                                                >
+                                                    <AceTab
+                                                        key={currentFile?.id}
+                                                        initialCode={
+                                                            currentFile?.content ||
+                                                            ""
                                                         }
-                                                        style={{
-                                                            padding: "8px 12px",
-                                                            cursor: "pointer",
-                                                            background:
-                                                                file.id ===
-                                                                activeFile
-                                                                    ? "#fff"
-                                                                    : "#f3f3f3",
-                                                        }}
-                                                    >
-                                                        {file.name}
-                                                        {file.dirty ? " ●" : ""}
-                                                    </div>
-                                                ))}
+                                                        onCodeChange={
+                                                            handleAceCodeChange
+                                                        }
+                                                    />
+                                                </div>
                                             </div>
-                                            {/* <AceTab
-                                                key={`python-tab-${activeTabIndex}`} // Changes every time tab index changes
-                                                initialCode={aceCode}
-                                                onCodeChange={
-                                                    handleAceCodeChange
-                                                }
-                                                // generatedCode={
-                                                //     generatedPythonCode
-                                                // }//uncoment to disabble user from typing to the python editor
-                                            /> */}
-                                            <AceTab
-                                                key={currentFile?.id}
-                                                initialCode={
-                                                    currentFile?.content || ""
-                                                }
-                                                onCodeChange={
-                                                    handleAceCodeChange
-                                                }
-                                            />
                                         </TabPanel>
 
                                         {/* ADD THIS NEW TABPANEL */}
