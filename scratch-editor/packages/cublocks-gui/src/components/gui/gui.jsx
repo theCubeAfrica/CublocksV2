@@ -795,23 +795,41 @@ print("JSON_FILE:" + json.dumps({
                                     const file = JSON.parse(fileMatch[1]);
 
                                     const existing = openFiles.find(
-                                        (f) => f.id === file.name,
+                                        (f) => f.name === file.name,
                                     );
 
-                                    if (!existing) {
+                                    if (existing) {
+                                        // overwrite existing tab content
+                                        setOpenFiles((files) =>
+                                            files.map((f) =>
+                                                f.id === existing.id
+                                                    ? {
+                                                          ...f,
+                                                          content: file.content,
+                                                          source: "device",
+                                                          dirty: false,
+                                                      }
+                                                    : f,
+                                            ),
+                                        );
+
+                                        setActiveFile(existing.id);
+                                    } else {
+                                        const newFile = {
+                                            id: file.name,
+                                            name: file.name,
+                                            content: file.content,
+                                            source: "device",
+                                            dirty: false,
+                                        };
+
                                         setOpenFiles((files) => [
                                             ...files,
-                                            {
-                                                id: file.name,
-                                                name: file.name,
-                                                content: file.content,
-                                                source: "device",
-                                                dirty: false,
-                                            },
+                                            newFile,
                                         ]);
-                                    }
 
-                                    setActiveFile(file.name);
+                                        setActiveFile(newFile.id);
+                                    }
 
                                     deviceFileBuffer.current = "";
                                 } catch (err) {
