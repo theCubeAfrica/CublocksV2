@@ -296,6 +296,7 @@ const GUIComponent = (props) => {
     const [deviceFiles, setDeviceFiles] = useState([]);
 
     const deviceResponseBuffer = useRef("");
+    const deviceFileBuffer = useRef("");
     const [workspaceHandle, setWorkspaceHandle] = useState(null);
     const [openFiles, setOpenFiles] = useState([
         {
@@ -565,9 +566,11 @@ print("JSON_FILES:" + json.dumps(os.listdir()))
             const writer = serialPort.writable.getWriter();
 
             const command = `
-print("FILE_START")
-print(open('${fileName}').read())
-print("FILE_END")
+import json
+print("JSON_FILE:" + json.dumps({
+    "name":"${fileName}",
+    "content":open("${fileName}").read()
+}))
 `;
 
             await writer.write(new TextEncoder().encode(command + "\r"));
@@ -767,6 +770,7 @@ print("FILE_END")
                             if (match) {
                                 try {
                                     const fileNames = JSON.parse(match[1]);
+                                    deviceFileBuffer.current += text;
 
                                     const files = fileNames.map((name) => ({
                                         name,
@@ -780,49 +784,38 @@ print("FILE_END")
                                     console.error(err);
                                 }
                             }
-                            fileContentBuffer.current += text;
+                            deviceFileBuffer.current += text;
 
-                            if (
-                                fileContentBuffer.current.includes(
-                                    "FILE_START",
-                                ) &&
-                                fileContentBuffer.current.includes("FILE_END")
-                            ) {
+                            const fileMatch = deviceFileBuffer.current.match(
+                                /JSON_FILE:(\{[\s\S]*?\})/,
+                            );
+
+                            if (fileMatch) {
                                 try {
-                                    const content = fileContentBuffer.current
-                                        .split("FILE_START")[1]
-                                        .split("FILE_END")[0]
-                                        .trim();
-
-                                    const lines =
-                                        fileContentBuffer.current.split("\n");
-
-                                    let filename = "device_file.py";
+                                    const file = JSON.parse(fileMatch[1]);
 
                                     const existing = openFiles.find(
-                                        (f) => f.content === content,
+                                        (f) => f.id === file.name,
                                     );
 
                                     if (!existing) {
-                                        const newFile = {
-                                            id: Date.now().toString(),
-                                            name: filename,
-                                            content,
-                                            source: "device",
-                                            dirty: false,
-                                        };
-
                                         setOpenFiles((files) => [
                                             ...files,
-                                            newFile,
+                                            {
+                                                id: file.name,
+                                                name: file.name,
+                                                content: file.content,
+                                                source: "device",
+                                                dirty: false,
+                                            },
                                         ]);
-
-                                        setActiveFile(newFile.id);
                                     }
 
-                                    fileContentBuffer.current = "";
+                                    setActiveFile(file.name);
+
+                                    deviceFileBuffer.current = "";
                                 } catch (err) {
-                                    console.error(err);
+                                    console.error("JSON_FILE parse error", err);
                                 }
                             }
                         }
