@@ -659,6 +659,39 @@ print("JSON_FILE:" + json.dumps({
             return false;
         }
     };
+
+    const openOrUpdateTab = (name, content, source = "workspace") => {
+        setOpenFiles((files) => {
+            const existing = files.find((f) => f.name === name);
+
+            if (existing) {
+                setActiveFile(existing.id);
+
+                return files.map((f) =>
+                    f.id === existing.id
+                        ? {
+                              ...f,
+                              content,
+                              source,
+                              dirty: false,
+                          }
+                        : f,
+                );
+            }
+
+            const newFile = {
+                id: name,
+                name,
+                content,
+                source,
+                dirty: false,
+            };
+
+            setActiveFile(newFile.id);
+
+            return [...files, newFile];
+        });
+    };
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
     //useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
@@ -792,44 +825,13 @@ print("JSON_FILE:" + json.dumps({
 
                             if (fileMatch) {
                                 try {
-                                    const file = JSON.parse(fileMatch[1]);
+                                    const fileData = JSON.parse(fileMatch[1]);
 
-                                    const existing = openFiles.find(
-                                        (f) => f.name === file.name,
+                                    openOrUpdateTab(
+                                        fileData.name,
+                                        fileData.content,
+                                        "device",
                                     );
-
-                                    if (existing) {
-                                        // overwrite existing tab content
-                                        setOpenFiles((files) =>
-                                            files.map((f) =>
-                                                f.id === existing.id
-                                                    ? {
-                                                          ...f,
-                                                          content: file.content,
-                                                          source: "device",
-                                                          dirty: false,
-                                                      }
-                                                    : f,
-                                            ),
-                                        );
-
-                                        setActiveFile(existing.id);
-                                    } else {
-                                        const newFile = {
-                                            id: file.name,
-                                            name: file.name,
-                                            content: file.content,
-                                            source: "device",
-                                            dirty: false,
-                                        };
-
-                                        setOpenFiles((files) => [
-                                            ...files,
-                                            newFile,
-                                        ]);
-
-                                        setActiveFile(newFile.id);
-                                    }
 
                                     deviceFileBuffer.current = "";
                                 } catch (err) {
