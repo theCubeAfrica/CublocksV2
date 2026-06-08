@@ -1628,8 +1628,7 @@ print("JSON_FILE:" + json.dumps({
                                                     }}
                                                 >
                                                     <AceTab
-                                                        key={currentFile?.id}
-                                                        initialCode={
+                                                        code={
                                                             currentFile?.content ||
                                                             ""
                                                         }
