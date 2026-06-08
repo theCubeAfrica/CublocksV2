@@ -1629,7 +1629,7 @@ print("JSON_FILE:" + json.dumps({
                                                     }}
                                                 >
                                                     <AceTab
-                                                    key={`${currentFile?.id}-${currentFile?.content?.length}`}
+                                                    key={`${currentFile?.id}-${currentFile?.dirty}-${currentFile?.content?.length}`}
                                                         code={
                                                             currentFile?.content ||
                                                             ""
