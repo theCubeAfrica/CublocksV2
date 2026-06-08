@@ -326,6 +326,7 @@ const GUIComponent = (props) => {
                     : file,
             ),
         );
+        setActiveFile("main.py");
     }, [generatedPythonCode]);
 
     const handleAceCodeChange = (newCode) => {
@@ -1628,6 +1629,7 @@ print("JSON_FILE:" + json.dumps({
                                                     }}
                                                 >
                                                     <AceTab
+                                                    key={`${currentFile?.id}-${currentFile?.content?.length}`}
                                                         code={
                                                             currentFile?.content ||
                                                             ""
