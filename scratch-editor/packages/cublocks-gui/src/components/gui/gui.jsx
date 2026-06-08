@@ -320,6 +320,8 @@ const GUIComponent = (props) => {
                     ? {
                           ...file,
                           content: generatedPythonCode,
+                          source: "generated",
+                          dirty: false,
                       }
                     : file,
             ),
@@ -1537,61 +1539,85 @@ print("JSON_FILE:" + json.dumps({
                                                         whiteSpace: "nowrap",
                                                     }}
                                                 >
-                                                    {openFiles.map((file) => (
-                                                        <div
-                                                            key={file.id}
-                                                            onClick={() =>
-                                                                setActiveFile(
-                                                                    file.id,
-                                                                )
-                                                            }
-                                                            style={{
-                                                                display: "flex",
-                                                                alignItems:
-                                                                    "center",
-                                                                padding:
-                                                                    "8px 12px",
-                                                                cursor: "pointer",
-                                                                background:
-                                                                    file.id ===
-                                                                    activeFile
-                                                                        ? "#fff"
-                                                                        : "#f3f3f3",
-                                                                borderRight:
-                                                                    "1px solid #ddd",
-                                                            }}
-                                                        >
-                                                            <span>
-                                                                {file.name}
-                                                                {file.dirty
-                                                                    ? " ●"
-                                                                    : ""}
-                                                            </span>
+                                                    {openFiles.map((file) => {
+                                                        const sourceIcon =
+                                                            file.source ===
+                                                            "device"
+                                                                ? "📟"
+                                                                : file.source ===
+                                                                    "workspace"
+                                                                  ? "📁"
+                                                                  : "⚙️";
 
-                                                            {file.id !==
-                                                                "main.py" && (
+                                                        return (
+                                                            <div
+                                                                key={file.id}
+                                                                onClick={() =>
+                                                                    setActiveFile(
+                                                                        file.id,
+                                                                    )
+                                                                }
+                                                                style={{
+                                                                    display:
+                                                                        "flex",
+                                                                    alignItems:
+                                                                        "center",
+                                                                    padding:
+                                                                        "8px 12px",
+                                                                    cursor: "pointer",
+                                                                    background:
+                                                                        file.id ===
+                                                                        activeFile
+                                                                            ? "#fff"
+                                                                            : "#f3f3f3",
+                                                                    borderRight:
+                                                                        "1px solid #ddd",
+                                                                }}
+                                                            >
                                                                 <span
-                                                                    onClick={(
-                                                                        e,
-                                                                    ) => {
-                                                                        e.stopPropagation();
-                                                                        closeTab(
-                                                                            file.id,
-                                                                        );
-                                                                    }}
                                                                     style={{
-                                                                        marginLeft:
-                                                                            "8px",
-                                                                        fontWeight:
-                                                                            "bold",
-                                                                        cursor: "pointer",
+                                                                        marginRight:
+                                                                            "6px",
                                                                     }}
                                                                 >
-                                                                    ×
+                                                                    {sourceIcon}
                                                                 </span>
-                                                            )}
-                                                        </div>
-                                                    ))}
+                                                                <span
+                                                                    style={{
+                                                                        flex: 1,
+                                                                    }}
+                                                                >
+                                                                    {file.name}
+                                                                    {file.dirty
+                                                                        ? " ●"
+                                                                        : ""}
+                                                                </span>
+                                                                {file.id !==
+                                                                    "main.py" && (
+                                                                    <button
+                                                                        onClick={(
+                                                                            e,
+                                                                        ) => {
+                                                                            e.stopPropagation();
+                                                                            closeTab(
+                                                                                file.id,
+                                                                            );
+                                                                        }}
+                                                                        style={{
+                                                                            border: "none",
+                                                                            background:
+                                                                                "transparent",
+                                                                            cursor: "pointer",
+                                                                            marginLeft:
+                                                                                "8px",
+                                                                        }}
+                                                                    >
+                                                                        ×
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
                                                 </div>
 
                                                 {/* Editor */}
