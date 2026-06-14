@@ -300,7 +300,7 @@ const GUIComponent = (props) => {
     const [workspaceHandle, setWorkspaceHandle] = useState(null);
     const [openFiles, setOpenFiles] = useState([
         {
-            id: "main.py",
+            id: "generated:main.py",
             name: "main.py",
             content: generatedPythonCode,
             source: "generated",
@@ -308,7 +308,7 @@ const GUIComponent = (props) => {
         },
     ]);
 
-    const [activeFile, setActiveFile] = useState("main.py");
+    const [activeFile, setActiveFile] = useState("generated:main.py");
     const currentFile =
         openFiles.find((file) => file.id === activeFile) || openFiles[0];
     const fileContentBuffer = useRef("");
@@ -316,7 +316,7 @@ const GUIComponent = (props) => {
     useEffect(() => {
         setOpenFiles((files) =>
             files.map((file) =>
-                file.id === "main.py"
+                file.id === "generated:main.py"
                     ? {
                           ...file,
                           content: generatedPythonCode,
@@ -326,7 +326,7 @@ const GUIComponent = (props) => {
                     : file,
             ),
         );
-        setActiveFile("main.py");
+        setActiveFile("generated:main.py");
     }, [generatedPythonCode]);
 
     const handleAceCodeChange = (newCode) => {
@@ -710,19 +710,26 @@ print("JSON_FILE:" + json.dumps({
         if (!file) return;
         await uploadFileToDevice(file.name, file.content);
     };
-    const openOrUpdateTab = (name, content, source = "workspace") => {
+    const openOrUpdateTab = (
+        name,
+        content,
+        source = "workspace",
+        handle = null,
+    ) => {
+        const id = `${source}:${name}`;
+
         setOpenFiles((files) => {
-            const existing = files.find((f) => f.id === name);
+            const existing = files.find((f) => f.id === id);
 
             if (existing) {
-                setActiveFile(existing.id);
+                setActiveFile(id);
 
                 return files.map((f) =>
-                    f.id === existing.id
+                    f.id === id
                         ? {
                               ...f,
                               content,
-                              source,
+                              handle: handle ?? f.handle,
                               dirty: false,
                           }
                         : f,
@@ -730,14 +737,15 @@ print("JSON_FILE:" + json.dumps({
             }
 
             const newFile = {
-                id: name,
+                id,
                 name,
                 content,
                 source,
+                handle,
                 dirty: false,
             };
 
-            setActiveFile(newFile.id);
+            setActiveFile(id);
 
             return [...files, newFile];
         });
@@ -1648,7 +1656,7 @@ print("JSON_FILE:" + json.dumps({
                                                                         : ""}
                                                                 </span>
                                                                 {file.id !==
-                                                                    "main.py" && (
+                                                                    "generated:main.py" && (
                                                                     <button
                                                                         onClick={(
                                                                             e,
