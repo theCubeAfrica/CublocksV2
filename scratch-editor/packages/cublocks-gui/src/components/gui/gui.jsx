@@ -382,7 +382,7 @@ const GUIComponent = (props) => {
                     name: file.name,
                     content,
                     handle: file.handle,
-                    source: "local",
+                    source: "workspace",
                     dirty: false,
                 },
             ]);
@@ -398,7 +398,7 @@ const GUIComponent = (props) => {
 
     //     if (activeFile === fileId) {
     //         if (remainingFiles.length > 0) {
-    //             setActiveFile(remainingFiles[remainingFiles.length - 1].id);
+    //             setActiveFile(remainingFiles[remainingFiles.saveCurrentFilelength - 1].id);
     //         } else {
     //             setActiveFile("main.py");
     //         }
@@ -420,10 +420,32 @@ const GUIComponent = (props) => {
         }
     };
 
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+                e.preventDefault();
+                saveCurrentFile();
+            }
+        };
+
+        document.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, []);
+
     const saveCurrentFile = async () => {
         const file = openFiles.find((f) => f.id === activeFile);
 
         if (!file?.handle) return;
+
+        if (file.source === "device") {
+            await uploadFileToDevice(file.name, file.content);
+            showToast("Uploaded to Device");
+
+            return;
+        }
 
         try {
             const writable = await file.handle.createWritable();
@@ -533,7 +555,7 @@ const GUIComponent = (props) => {
 
         await workspaceHandle.removeEntry(file.name);
 
-        setWorkspaceFiles((files) => files.filter((f) => f.name !== file.name));
+        setWorkspaceFiles((files) => files.filter((f) => f.id !== file.name));
 
         setOpenFiles((files) => files.filter((f) => f.id !== file.name));
     };
@@ -652,20 +674,45 @@ print("JSON_FILE:" + json.dumps({
             }
 
             setConnectionStatus(`${fileName} uploaded`);
+            setOpenFiles((files) =>
+                files.map((f) =>
+                    f.id === activeFile
+                        ? {
+                              ...f,
+                              dirty: false,
+                          }
+                        : f,
+                ),
+            );
+            listDeviceFiles();
 
             return true;
         } catch (err) {
             console.error(err);
 
             setConnectionStatus(`Upload failed`);
-
+            setOpenFiles((files) =>
+                files.map((f) =>
+                    f.id === activeFile
+                        ? {
+                              ...f,
+                              dirty: true,
+                          }
+                        : f,
+                ),
+            );
+            listDeviceFiles();
             return false;
         }
     };
-
+    const uploadCurrentTab = async () => {
+        const file = openFiles.find((f) => f.id === activeFile);
+        if (!file) return;
+        await uploadFileToDevice(file.name, file.content);
+    };
     const openOrUpdateTab = (name, content, source = "workspace") => {
         setOpenFiles((files) => {
-            const existing = files.find((f) => f.name === name);
+            const existing = files.find((f) => f.id === name);
 
             if (existing) {
                 setActiveFile(existing.id);
@@ -695,6 +742,7 @@ print("JSON_FILE:" + json.dumps({
             return [...files, newFile];
         });
     };
+
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
     //useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
@@ -1421,9 +1469,6 @@ print("JSON_FILE:" + json.dumps({
                                                     padding: "10px",
                                                 }}
                                             >
-                                                <button onClick={openWorkspace}>
-                                                    Open Folder
-                                                </button>
                                                 <div
                                                     style={{
                                                         display: "flex",
@@ -1444,14 +1489,19 @@ print("JSON_FILE:" + json.dumps({
                                                     >
                                                         Save
                                                     </button>
+                                                    <button
+                                                        onClick={
+                                                            uploadCurrentTab
+                                                        }
+                                                    >
+                                                        {" "}
+                                                        Upload to Device{" "}
+                                                    </button>
                                                 </div>
                                                 <h4>Workspace</h4>
-                                                <button
-                                                    onClick={listDeviceFiles}
-                                                >
-                                                    Refresh Device
+                                                <button onClick={openWorkspace}>
+                                                    Open Workspace
                                                 </button>
-
                                                 {workspaceFiles.map((file) => (
                                                     <div
                                                         key={file.name}
@@ -1499,7 +1549,11 @@ print("JSON_FILE:" + json.dumps({
                                                 ))}
 
                                                 <h4>ESP32 Device</h4>
-
+                                                <button
+                                                    onClick={listDeviceFiles}
+                                                >
+                                                    Refresh Device
+                                                </button>
                                                 {deviceFiles.map((file) => (
                                                     <div
                                                         key={file.name}
@@ -1628,8 +1682,18 @@ print("JSON_FILE:" + json.dumps({
                                                         minHeight: 0,
                                                     }}
                                                 >
+                                                    {/* <AceTab
+                                                        key={`${currentFile?.id}-${currentFile?.dirty}-${currentFile?.content?.length}`}
+                                                        code={
+                                                            currentFile?.content ||
+                                                            ""
+                                                        }
+                                                        onCodeChange={
+                                                            handleAceCodeChange
+                                                        }
+                                                    /> */}
                                                     <AceTab
-                                                    key={`${currentFile?.id}-${currentFile?.dirty}-${currentFile?.content?.length}`}
+                                                        key={currentFile?.id}
                                                         code={
                                                             currentFile?.content ||
                                                             ""

@@ -236,7 +236,9 @@ const GUIComponent = (props) => {
     const showToast = (messageNode, duration = 3000) => {
         setToast({ message: messageNode, duration });
     };
+    //.......................................................
 
+    //................................................................
     const [generatedPythonCode, setGeneratedPythonCode] =
         useState("# Loading...");
     const blockListenerRef = useRef(null);
@@ -287,10 +289,427 @@ const GUIComponent = (props) => {
     }, [vm]);
 
     // Optional: preserve user edits (remove if you want always-fresh generated code)
-    const [aceCode, setAceCode] = useState(generatedPythonCode);
-    useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
 
-    const handleAceCodeChange = (newCode) => setAceCode(newCode);
+    //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+
+    const [workspaceFiles, setWorkspaceFiles] = useState([]);
+    const [deviceFiles, setDeviceFiles] = useState([]);
+
+    const deviceResponseBuffer = useRef("");
+    const deviceFileBuffer = useRef("");
+    const [workspaceHandle, setWorkspaceHandle] = useState(null);
+    const [openFiles, setOpenFiles] = useState([
+        {
+            id: "main.py",
+            name: "main.py",
+            content: generatedPythonCode,
+            source: "generated",
+            dirty: false,
+        },
+    ]);
+
+    const [activeFile, setActiveFile] = useState("main.py");
+    const currentFile =
+        openFiles.find((file) => file.id === activeFile) || openFiles[0];
+    const fileContentBuffer = useRef("");
+
+    useEffect(() => {
+        setOpenFiles((files) =>
+            files.map((file) =>
+                file.id === "main.py"
+                    ? {
+                          ...file,
+                          content: generatedPythonCode,
+                          source: "generated",
+                          dirty: false,
+                      }
+                    : file,
+            ),
+        );
+        setActiveFile("main.py");
+    }, [generatedPythonCode]);
+
+    const handleAceCodeChange = (newCode) => {
+        setOpenFiles((files) =>
+            files.map((file) =>
+                file.id === activeFile
+                    ? {
+                          ...file,
+                          content: newCode,
+                          dirty: true,
+                      }
+                    : file,
+            ),
+        );
+    };
+
+    const openWorkspace = async () => {
+        try {
+            const dirHandle = await window.showDirectoryPicker();
+
+            setWorkspaceHandle(dirHandle);
+
+            const files = [];
+
+            for await (const entry of dirHandle.values()) {
+                files.push({
+                    name: entry.name,
+                    kind: entry.kind,
+                    handle: entry,
+                });
+            }
+
+            setWorkspaceFiles(files);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const openWorkspaceFile = async (file) => {
+        if (file.kind !== "file") return;
+
+        const f = await file.handle.getFile();
+
+        const content = await f.text();
+
+        const existing = openFiles.find((item) => item.id === file.name);
+
+        if (!existing) {
+            setOpenFiles((files) => [
+                ...files,
+                {
+                    id: file.name,
+                    name: file.name,
+                    content,
+                    handle: file.handle,
+                    source: "local",
+                    dirty: false,
+                },
+            ]);
+        }
+
+        setActiveFile(file.name);
+    };
+
+    // const closeTab = (fileId) => {
+    //     const remainingFiles = openFiles.filter((file) => file.id !== fileId);
+
+    //     setOpenFiles(remainingFiles);
+
+    //     if (activeFile === fileId) {
+    //         if (remainingFiles.length > 0) {
+    //             setActiveFile(remainingFiles[remainingFiles.length - 1].id);
+    //         } else {
+    //             setActiveFile("main.py");
+    //         }
+    //     }
+    // };
+    const closeTab = (fileId) => {
+        const index = openFiles.findIndex((f) => f.id === fileId);
+
+        const remainingFiles = openFiles.filter((f) => f.id !== fileId);
+
+        setOpenFiles(remainingFiles);
+
+        if (activeFile === fileId) {
+            const nextFile = remainingFiles[index - 1] || remainingFiles[0];
+
+            if (nextFile) {
+                setActiveFile(nextFile.id);
+            }
+        }
+    };
+
+    const saveCurrentFile = async () => {
+        const file = openFiles.find((f) => f.id === activeFile);
+
+        if (!file?.handle) return;
+
+        if (file.source === "device") {
+            await uploadFileToDevice(file.name, file.content);
+             showToast("Uploaded to Device");
+            return;
+        }
+
+        try {
+            const writable = await file.handle.createWritable();
+
+            await writable.write(file.content);
+
+            await writable.close();
+
+            setOpenFiles((files) =>
+                files.map((f) =>
+                    f.id === activeFile
+                        ? {
+                              ...f,
+                              dirty: false,
+                          }
+                        : f,
+                ),
+            );
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    // const newFile = async () => {
+    //     const name =
+    //         prompt("File name");
+
+    //     if (!name) return;
+
+    //     const newFile = {
+    //         id: name,
+    //         name,
+    //         content: "",
+    //         source: "workspace",
+    //         dirty: true,
+    //     };
+
+    //     setOpenFiles(files => [
+    //         ...files,
+    //         newFile
+    //     ]);
+
+    //     setActiveFile(name);
+    // };
+
+    const newFile = async () => {
+        if (!workspaceHandle) return;
+
+        const name = prompt("File name");
+
+        if (!name) return;
+
+        const handle = await workspaceHandle.getFileHandle(name, {
+            create: true,
+        });
+
+        setWorkspaceFiles((files) => [
+            ...files,
+            {
+                name,
+                kind: "file",
+                handle,
+            },
+        ]);
+
+        openWorkspaceFile({
+            name,
+            kind: "file",
+            handle,
+        });
+    };
+
+    const newFolder = async () => {
+        if (!workspaceHandle) return;
+
+        const name = prompt("Folder name");
+
+        if (!name) return;
+
+        await workspaceHandle.getDirectoryHandle(name, { create: true });
+
+        const files = [];
+
+        for await (const entry of workspaceHandle.values()) {
+            files.push({
+                name: entry.name,
+                kind: entry.kind,
+                handle: entry,
+            });
+        }
+
+        setWorkspaceFiles(files);
+    };
+
+    const renameFile = async (file) => {
+        alert(
+            "Browser File System API does not support direct rename.\n\nUse copy + delete later.",
+        );
+    };
+
+    const deleteFile = async (file) => {
+        if (!workspaceHandle) return;
+
+        const confirmed = window.confirm(`Delete ${file.name}?`);
+
+        if (!confirmed) return;
+
+        await workspaceHandle.removeEntry(file.name);
+
+        setWorkspaceFiles((files) => files.filter((f) => f.id !== file.name));
+
+        setOpenFiles((files) => files.filter((f) => f.id !== file.name));
+    };
+
+    const listDeviceFiles = async () => {
+        if (!serialPort) return;
+
+        try {
+            await sendCtrl("\x03");
+            await sleep(200);
+
+            const writer = serialPort.writable.getWriter();
+
+            const command = `
+import os, json
+print("JSON_FILES:" + json.dumps(os.listdir()))
+`;
+
+            await writer.write(new TextEncoder().encode(command + "\r"));
+
+            writer.releaseLock();
+        } catch (err) {
+            console.error(err);
+        }
+    };
+    const openDeviceFile = async (fileName) => {
+        if (!serialPort) return;
+
+        try {
+            await sendCtrl("\x03");
+            await sleep(200);
+
+            const writer = serialPort.writable.getWriter();
+
+            const command = `
+import json
+print("JSON_FILE:" + json.dumps({
+    "name":"${fileName}",
+    "content":open("${fileName}").read()
+}))
+`;
+
+            await writer.write(new TextEncoder().encode(command + "\r"));
+
+            writer.releaseLock();
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const uploadFileToDevice = async (fileName, content) => {
+        if (!serialPort) {
+            showToast(
+                <FormattedMessage {...messages.toastNotConnected} />,
+                3000,
+            );
+            return false;
+        }
+
+        setConnectionStatus(`Uploading ${fileName}...`);
+
+        try {
+            // Interrupt program
+            await sendCtrl("\x03");
+            await sleep(500);
+
+            // Enter raw REPL
+            await sendCtrl("\x01");
+            await sleep(200);
+
+            const writer = serialPort.writable.getWriter();
+
+            // Open target file
+            await writer.write(
+                new TextEncoder().encode(
+                    `f=open('${fileName}','wb')\nw=f.write\n`,
+                ),
+            );
+
+            // Convert content to bytes
+            const encoder = new TextEncoder();
+            const data = encoder.encode(content);
+
+            const chunkSize = 48;
+            let uploaded = 0;
+
+            for (let i = 0; i < data.length; i += chunkSize) {
+                const chunk = data.slice(i, i + chunkSize);
+
+                const cmd = `w(bytes(${JSON.stringify(Array.from(chunk))}))\n`;
+
+                await writer.write(new TextEncoder().encode(cmd));
+
+                uploaded += chunk.length;
+
+                const progress = Math.round((uploaded / data.length) * 100);
+
+                setConnectionStatus(`Uploading ${fileName}... ${progress}%`);
+            }
+
+            // Close file
+            await writer.write(
+                new TextEncoder().encode("f.close()\ndel f,w\n\x04"),
+            );
+
+            writer.releaseLock();
+
+            // Exit raw REPL
+            await sendCtrl("\x02");
+
+            await sleep(300);
+
+            // Restart only important files
+            if (fileName === "main.py" || fileName === "boot.py") {
+                await sendCtrl("\x04");
+            }
+
+            setConnectionStatus(`${fileName} uploaded`);
+
+            return true;
+        } catch (err) {
+            console.error(err);
+
+            setConnectionStatus(`Upload failed`);
+
+            return false;
+        }
+    };
+    const uploadCurrentTab = async () => {
+        const file = openFiles.find((f) => f.id === activeFile);
+        if (!file) return;
+        await uploadFileToDevice(file.name, file.content);
+    };
+    const openOrUpdateTab = (name, content, source = "workspace") => {
+        setOpenFiles((files) => {
+            const existing = files.find((f) => f.id === name);
+
+            if (existing) {
+                setActiveFile(existing.id);
+
+                return files.map((f) =>
+                    f.id === existing.id
+                        ? {
+                              ...f,
+                              content,
+                              source,
+                              dirty: false,
+                          }
+                        : f,
+                );
+            }
+
+            const newFile = {
+                id: name,
+                name,
+                content,
+                source,
+                dirty: false,
+            };
+
+            setActiveFile(newFile.id);
+
+            return [...files, newFile];
+        });
+    };
+    //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+
+    //useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
+
+    //const handleAceCodeChange = (newCode) => setAceCode(newCode);
 
     //serial
     // === Live Terminal Support ===
@@ -304,6 +723,7 @@ const GUIComponent = (props) => {
 
     // === FULL ESP32 WebSerial Control (Connect, Run, Upload, Stop, Reset) ===
     const [serialPort, setSerialPort] = useState(null);
+
     const [connectionStatus, setConnectionStatus] = useState("Disconnected");
     const readerRef = useRef(null);
 
@@ -354,7 +774,83 @@ const GUIComponent = (props) => {
                             const text = decoder.decode(value, {
                                 stream: true,
                             });
+                            // setTerminalOutput((prev) => prev + text);
                             setTerminalOutput((prev) => prev + text);
+
+                            // if (text.includes("FILELIST_START")) {
+                            //     const lines = text.split("\n");
+
+                            //     const files = [];
+
+                            //     let capture = false;
+
+                            //     for (const line of lines) {
+                            //         if (line.includes("FILELIST_START")) {
+                            //             capture = true;
+                            //             continue;
+                            //         }
+
+                            //         if (line.includes("FILELIST_END")) {
+                            //             capture = false;
+                            //             continue;
+                            //         }
+
+                            //         if (capture && line.trim()) {
+                            //             files.push({
+                            //                 name: line.trim(),
+                            //                 source: "device",
+                            //             });
+                            //         }
+                            //     }
+
+                            //     setDeviceFiles(files);
+                            // }
+
+                            deviceResponseBuffer.current += text;
+
+                            const regex = /JSON_FILES:(\[.*?\])/s;
+
+                            const match =
+                                deviceResponseBuffer.current.match(regex);
+
+                            if (match) {
+                                try {
+                                    const fileNames = JSON.parse(match[1]);
+                                    deviceFileBuffer.current += text;
+
+                                    const files = fileNames.map((name) => ({
+                                        name,
+                                        source: "device",
+                                    }));
+
+                                    setDeviceFiles(files);
+
+                                    deviceResponseBuffer.current = "";
+                                } catch (err) {
+                                    console.error(err);
+                                }
+                            }
+                            deviceFileBuffer.current += text;
+
+                            const fileMatch = deviceFileBuffer.current.match(
+                                /JSON_FILE:(\{[\s\S]*?\})/,
+                            );
+
+                            if (fileMatch) {
+                                try {
+                                    const fileData = JSON.parse(fileMatch[1]);
+
+                                    openOrUpdateTab(
+                                        fileData.name,
+                                        fileData.content,
+                                        "device",
+                                    );
+
+                                    deviceFileBuffer.current = "";
+                                } catch (err) {
+                                    console.error("JSON_FILE parse error", err);
+                                }
+                            }
                         }
                     }
                 } catch (e) {
@@ -494,7 +990,14 @@ const GUIComponent = (props) => {
             return;
         }
 
-        setConnectionStatus("Uploading main.py...");
+        const currentFile = openFiles.find((f) => f.id === activeFile);
+
+        if (!currentFile) {
+            return;
+        }
+
+        // setConnectionStatus("Uploading main.py...");
+        setConnectionStatus(`Uploading ${currentFile.name}...`);
         // showToast("Uploading code to Microcontroller...", 4000);
         showToast(<FormattedMessage {...messages.toastUploading} />, 4000);
 
@@ -508,13 +1011,19 @@ const GUIComponent = (props) => {
             const writer = serialPort.writable.getWriter();
 
             // 2. Open file + get write handle
+            // await writer.write(
+            //     new TextEncoder().encode("f=open('main.py','wb')\nw=f.write\n"),
+            // );
             await writer.write(
-                new TextEncoder().encode("f=open('main.py','wb')\nw=f.write\n"),
+                new TextEncoder().encode(
+                    `f=open('${currentFile.name}','wb')\nw=f.write\n`,
+                ),
             );
 
             // 3. Send code in safe 48-byte chunks
             const encoder = new TextEncoder();
-            const data = encoder.encode(aceCode);
+            // const data = encoder.encode(aceCode);
+            const data = encoder.encode(currentFile.content);
             const chunkSize = 48;
             let uploaded = 0;
 
@@ -540,7 +1049,13 @@ const GUIComponent = (props) => {
             await sleep(300);
 
             // 6. Soft reset to run new main.py
-            await sendCtrl("\x04");
+            // await sendCtrl("\x04");
+            if (
+                currentFile.name === "main.py" ||
+                currentFile.name === "boot.py"
+            ) {
+                await sendCtrl("\x04");
+            }
 
             setConnectionStatus("Uploaded & restarted");
             // showToast(
@@ -563,6 +1078,57 @@ const GUIComponent = (props) => {
             );
         }
     };
+
+    //     const uploadToMainPy = async () => {
+    //     const currentFile =
+    //         openFiles.find(
+    //             f => f.id === activeFile
+    //         );
+
+    //     if (!currentFile) {
+    //         return;
+    //     }
+
+    //     showToast(
+    //         <FormattedMessage
+    //             {...messages.toastUploading}
+    //         />,
+    //         3000
+    //     );
+
+    //     const success =
+    //         await uploadFileToDevice(
+    //             currentFile.name,
+    //             currentFile.content
+    //         );
+
+    //     if (success) {
+    //         showToast(
+    //             <FormattedMessage
+    //                 {...messages.toastUploadedSuccess}
+    //             />,
+    //             4000
+    //         );
+
+    //         setOpenFiles(files =>
+    //             files.map(file =>
+    //                 file.id === currentFile.id
+    //                     ? {
+    //                           ...file,
+    //                           dirty: false,
+    //                       }
+    //                     : file
+    //             )
+    //         );
+    //     } else {
+    //         showToast(
+    //             <FormattedMessage
+    //                 {...messages.toastUploadFailed}
+    //             />,
+    //             4000
+    //         );
+    //     }
+    // };
     //...................................................................................
 
     useEffect(() => {
@@ -857,16 +1423,241 @@ const GUIComponent = (props) => {
                                         <TabPanel
                                             className={tabClassNames.tabPanel}
                                         >
-                                            <AceTab
-                                                key={`python-tab-${activeTabIndex}`} // Changes every time tab index changes
-                                                initialCode={aceCode}
-                                                onCodeChange={
-                                                    handleAceCodeChange
-                                                }
-                                                // generatedCode={
-                                                //     generatedPythonCode
-                                                // }//uncoment to disabble user from typing to the python editor
-                                            />
+                                            <div
+                                                style={{
+                                                    width: "250px",
+                                                    borderRight:
+                                                        "1px solid #ddd",
+                                                    padding: "10px",
+                                                }}
+                                            >
+                                                <button onClick={openWorkspace}>
+                                                    Open Folder
+                                                </button>
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        gap: "5px",
+                                                        marginBottom: "10px",
+                                                    }}
+                                                >
+                                                    <button onClick={newFile}>
+                                                        New
+                                                    </button>
+                                                    <button onClick={newFolder}>
+                                                        Folder
+                                                    </button>
+                                                    <button
+                                                        onClick={
+                                                            saveCurrentFile
+                                                        }
+                                                    >
+                                                        Save
+                                                    </button>
+                                                    <button
+                                                        onClick={
+                                                            uploadCurrentTab
+                                                        }
+                                                    >
+                                                        {" "}
+                                                        Upload to Device{" "}
+                                                    </button>
+                                                </div>
+                                                <h4>Workspace</h4>
+                                                <button
+                                                    onClick={listDeviceFiles}
+                                                >
+                                                    Refresh Device
+                                                </button>
+
+                                                {workspaceFiles.map((file) => (
+                                                    <div
+                                                        key={file.name}
+                                                        onClick={() =>
+                                                            openWorkspaceFile(
+                                                                file,
+                                                            )
+                                                        }
+                                                        onContextMenu={(e) => {
+                                                            e.preventDefault();
+
+                                                            const action =
+                                                                window.prompt(
+                                                                    `Action for ${file.name}\n\nrename | delete`,
+                                                                );
+
+                                                            if (
+                                                                action ===
+                                                                "delete"
+                                                            ) {
+                                                                deleteFile(
+                                                                    file,
+                                                                );
+                                                            }
+
+                                                            if (
+                                                                action ===
+                                                                "rename"
+                                                            ) {
+                                                                renameFile(
+                                                                    file,
+                                                                );
+                                                            }
+                                                        }}
+                                                        style={{
+                                                            cursor: "pointer",
+                                                            padding: "4px",
+                                                        }}
+                                                    >
+                                                        {file.kind === "folder"
+                                                            ? "📁 "
+                                                            : "📄 "}
+                                                        {file.name}
+                                                    </div>
+                                                ))}
+
+                                                <h4>ESP32 Device</h4>
+
+                                                {deviceFiles.map((file) => (
+                                                    <div
+                                                        key={file.name}
+                                                        onClick={() =>
+                                                            openDeviceFile(
+                                                                file.name,
+                                                            )
+                                                        }
+                                                        style={{
+                                                            cursor: "pointer",
+                                                            padding: "4px",
+                                                        }}
+                                                    >
+                                                        📄 {file.name}
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div
+                                                style={{
+                                                    flex: 1,
+                                                    display: "flex",
+                                                    flexDirection: "column",
+                                                    height: "100%",
+                                                }}
+                                            >
+                                                {/* Tabs */}
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        borderBottom:
+                                                            "1px solid #ddd",
+                                                        minHeight: "35px",
+                                                        flexShrink: 0,
+
+                                                        overflowX: "auto",
+                                                        overflowY: "hidden",
+                                                        whiteSpace: "nowrap",
+                                                    }}
+                                                >
+                                                    {openFiles.map((file) => {
+                                                        const sourceIcon =
+                                                            file.source ===
+                                                            "device"
+                                                                ? "📟"
+                                                                : file.source ===
+                                                                    "workspace"
+                                                                  ? "📁"
+                                                                  : "⚙️";
+
+                                                        return (
+                                                            <div
+                                                                key={file.id}
+                                                                onClick={() =>
+                                                                    setActiveFile(
+                                                                        file.id,
+                                                                    )
+                                                                }
+                                                                style={{
+                                                                    display:
+                                                                        "flex",
+                                                                    alignItems:
+                                                                        "center",
+                                                                    padding:
+                                                                        "8px 12px",
+                                                                    cursor: "pointer",
+                                                                    background:
+                                                                        file.id ===
+                                                                        activeFile
+                                                                            ? "#fff"
+                                                                            : "#f3f3f3",
+                                                                    borderRight:
+                                                                        "1px solid #ddd",
+                                                                }}
+                                                            >
+                                                                <span
+                                                                    style={{
+                                                                        marginRight:
+                                                                            "6px",
+                                                                    }}
+                                                                >
+                                                                    {sourceIcon}
+                                                                </span>
+                                                                <span
+                                                                    style={{
+                                                                        flex: 1,
+                                                                    }}
+                                                                >
+                                                                    {file.name}
+                                                                    {file.dirty
+                                                                        ? " ●"
+                                                                        : ""}
+                                                                </span>
+                                                                {file.id !==
+                                                                    "main.py" && (
+                                                                    <button
+                                                                        onClick={(
+                                                                            e,
+                                                                        ) => {
+                                                                            e.stopPropagation();
+                                                                            closeTab(
+                                                                                file.id,
+                                                                            );
+                                                                        }}
+                                                                        style={{
+                                                                            border: "none",
+                                                                            background:
+                                                                                "transparent",
+                                                                            cursor: "pointer",
+                                                                            marginLeft:
+                                                                                "8px",
+                                                                        }}
+                                                                    >
+                                                                        ×
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                {/* Editor */}
+                                                <div
+                                                    style={{
+                                                        flex: 1,
+                                                        minHeight: 0,
+                                                    }}
+                                                >
+                                                    <AceTab
+                                                        key={`${currentFile?.id}-${currentFile?.dirty}-${currentFile?.content?.length}`}
+                                                        code={
+                                                            currentFile?.content ||
+                                                            ""
+                                                        }
+                                                        onCodeChange={
+                                                            handleAceCodeChange
+                                                        }
+                                                    />
+                                                </div>
+                                            </div>
                                         </TabPanel>
 
                                         {/* ADD THIS NEW TABPANEL */}

@@ -5,6 +5,7 @@ import "ace-builds/src-noconflict/mode-python";
 import "ace-builds/src-noconflict/theme-chrome";
 
 export default function AceTab({ code, onCodeChange }) {
+    ;
     return (
         <div
             style={{
