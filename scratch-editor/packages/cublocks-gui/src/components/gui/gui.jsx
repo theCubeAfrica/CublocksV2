@@ -132,6 +132,91 @@ const messages = defineMessages({
 // Assume that it doesn't change for a session.
 let isRendererSupported = null;
 
+const buildTree = (files) => {
+    const root = {};
+
+    files.forEach((file) => {
+        const parts = file.path.split("/");
+
+        let current = root;
+
+        parts.forEach((part, index) => {
+            const isFile = index === parts.length - 1;
+
+            if (isFile) {
+                current[part] = file;
+            } else {
+                current[part] = current[part] || {};
+
+                current = current[part];
+            }
+        });
+    });
+
+    return root;
+};
+
+const TreeNode = ({ name, node, onOpen, onRename, onDelete }) => {
+    const [expanded, setExpanded] = useState(true);
+
+    const isFile = node.path !== undefined;
+
+    if (isFile) {
+        return (
+            <div
+                style={{
+                    paddingLeft: "16px",
+                    cursor: "pointer",
+                }}
+                onClick={() => onOpen(node)}
+                onContextMenu={(e) => {
+                    e.preventDefault();
+
+                    const action = window.prompt(
+                        `Action for ${name}\n\nrename | delete`,
+                    );
+
+                    if (action === "rename") {
+                        onRename(node);
+                    }
+
+                    if (action === "delete") {
+                        onDelete(node);
+                    }
+                }}
+            >
+                📄 {name}
+            </div>
+        );
+    }
+
+    return (
+        <div>
+            <div
+                style={{
+                    cursor: "pointer",
+                    fontWeight: "bold",
+                }}
+                onClick={() => setExpanded(!expanded)}
+            >
+                {expanded ? "📂" : "📁"} {name}
+            </div>
+
+            {expanded &&
+                Object.entries(node).map(([childName, childNode]) => (
+                    <TreeNode
+                        key={childName}
+                        name={childName}
+                        node={childNode}
+                        onOpen={onOpen}
+                        onRename={onRename}
+                        onDelete={onDelete}
+                    />
+                ))}
+        </div>
+    );
+};
+
 const GUIComponent = (props) => {
     const {
         accountMenuOptions,
@@ -343,6 +428,77 @@ const GUIComponent = (props) => {
         );
     };
 
+    // const buildTree = (files) => {
+    //     const root = {};
+
+    //     files.forEach((file) => {
+    //         const parts = file.path.split("/");
+
+    //         let current = root;
+
+    //         parts.forEach((part, index) => {
+    //             const isFile = index === parts.length - 1;
+
+    //             if (isFile) {
+    //                 current[part] = file;
+    //             } else {
+    //                 current[part] = current[part] || {};
+
+    //                 current = current[part];
+    //             }
+    //         });
+    //     });
+
+    //     return root;
+    // };
+
+    // const TreeNode = ({ name, node, onOpen }) => {
+    //     const [expanded, setExpanded] = useState(true);
+
+    //     const isFile = node.path !== undefined;
+
+    //     if (isFile) {
+    //         return (
+    //             <div
+    //                 style={{
+    //                     paddingLeft: 20,
+    //                     cursor: "pointer",
+    //                 }}
+    //                 onClick={() => onOpen(node)}
+    //             >
+    //                 📄 {name}
+    //             </div>
+    //         );
+    //     }
+
+    //     return (
+    //         <div>
+    //             <div
+    //                 style={{
+    //                     cursor: "pointer",
+    //                 }}
+    //                 onClick={() => setExpanded(!expanded)}
+    //             >
+    //                 {expanded ? "📂" : "📁"} {name}
+    //             </div>
+
+    //             {expanded &&
+    //                 Object.entries(node).map(([childName, childNode]) => (
+    //                     <TreeNode
+    //                         key={childName}
+    //                         name={childName}
+    //                         node={childNode}
+    //                         onOpen={onOpen}
+    //                     />
+    //                 ))}
+    //         </div>
+    //     );
+    // };
+
+    const workspaceTree = buildTree(
+        workspaceFiles.filter((item) => item.kind === "file"),
+    );
+
     const openWorkspace = async () => {
         try {
             const dirHandle = await window.showDirectoryPicker();
@@ -351,13 +507,26 @@ const GUIComponent = (props) => {
 
             const files = [];
 
-            for await (const entry of dirHandle.values()) {
-                files.push({
-                    name: entry.name,
-                    kind: entry.kind,
-                    handle: entry,
-                });
-            }
+            const scanDirectory = async (directoryHandle, currentPath = "") => {
+                for await (const entry of directoryHandle.values()) {
+                    const path = currentPath
+                        ? `${currentPath}/${entry.name}`
+                        : entry.name;
+
+                    files.push({
+                        name: entry.name,
+                        path,
+                        kind: entry.kind,
+                        handle: entry,
+                    });
+
+                    if (entry.kind === "directory") {
+                        await scanDirectory(entry, path);
+                    }
+                }
+            };
+
+            await scanDirectory(dirHandle);
 
             setWorkspaceFiles(files);
         } catch (err) {
@@ -372,14 +541,17 @@ const GUIComponent = (props) => {
 
         const content = await f.text();
 
-        const existing = openFiles.find((item) => item.id === file.name);
+        const existing = openFiles.find(
+            (item) => item.id === `workspace:${file.path}`,
+        );
 
         if (!existing) {
             setOpenFiles((files) => [
                 ...files,
                 {
-                    id: file.name,
+                    id: `workspace:${file.path}`,
                     name: file.name,
+                    path: file.path,
                     content,
                     handle: file.handle,
                     source: "workspace",
@@ -388,7 +560,7 @@ const GUIComponent = (props) => {
             ]);
         }
 
-        setActiveFile(file.name);
+        setActiveFile(`workspace:${file.path}`);
     };
 
     // const closeTab = (fileId) => {
@@ -506,6 +678,7 @@ const GUIComponent = (props) => {
             ...files,
             {
                 name,
+                path,
                 kind: "file",
                 handle,
             },
@@ -513,6 +686,7 @@ const GUIComponent = (props) => {
 
         openWorkspaceFile({
             name,
+            path,
             kind: "file",
             handle,
         });
@@ -532,6 +706,7 @@ const GUIComponent = (props) => {
         for await (const entry of workspaceHandle.values()) {
             files.push({
                 name: entry.name,
+                path: entry.path,
                 kind: entry.kind,
                 handle: entry,
             });
@@ -1510,50 +1685,19 @@ print("JSON_FILE:" + json.dumps({
                                                 <button onClick={openWorkspace}>
                                                     Open Workspace
                                                 </button>
-                                                {workspaceFiles.map((file) => (
-                                                    <div
-                                                        key={file.name}
-                                                        onClick={() =>
-                                                            openWorkspaceFile(
-                                                                file,
-                                                            )
+                                                {Object.entries(
+                                                    workspaceTree,
+                                                ).map(([name, node]) => (
+                                                    <TreeNode
+                                                        key={name}
+                                                        name={name}
+                                                        node={node}
+                                                        onOpen={
+                                                            openWorkspaceFile
                                                         }
-                                                        onContextMenu={(e) => {
-                                                            e.preventDefault();
-
-                                                            const action =
-                                                                window.prompt(
-                                                                    `Action for ${file.name}\n\nrename | delete`,
-                                                                );
-
-                                                            if (
-                                                                action ===
-                                                                "delete"
-                                                            ) {
-                                                                deleteFile(
-                                                                    file,
-                                                                );
-                                                            }
-
-                                                            if (
-                                                                action ===
-                                                                "rename"
-                                                            ) {
-                                                                renameFile(
-                                                                    file,
-                                                                );
-                                                            }
-                                                        }}
-                                                        style={{
-                                                            cursor: "pointer",
-                                                            padding: "4px",
-                                                        }}
-                                                    >
-                                                        {file.kind === "folder"
-                                                            ? "📁 "
-                                                            : "📄 "}
-                                                        {file.name}
-                                                    </div>
+                                                        onRename={renameFile}
+                                                        onDelete={deleteFile}
+                                                    />
                                                 ))}
 
                                                 <h4>ESP32 Device</h4>
