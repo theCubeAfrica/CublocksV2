@@ -428,72 +428,7 @@ const GUIComponent = (props) => {
         );
     };
 
-    // const buildTree = (files) => {
-    //     const root = {};
-
-    //     files.forEach((file) => {
-    //         const parts = file.path.split("/");
-
-    //         let current = root;
-
-    //         parts.forEach((part, index) => {
-    //             const isFile = index === parts.length - 1;
-
-    //             if (isFile) {
-    //                 current[part] = file;
-    //             } else {
-    //                 current[part] = current[part] || {};
-
-    //                 current = current[part];
-    //             }
-    //         });
-    //     });
-
-    //     return root;
-    // };
-
-    // const TreeNode = ({ name, node, onOpen }) => {
-    //     const [expanded, setExpanded] = useState(true);
-
-    //     const isFile = node.path !== undefined;
-
-    //     if (isFile) {
-    //         return (
-    //             <div
-    //                 style={{
-    //                     paddingLeft: 20,
-    //                     cursor: "pointer",
-    //                 }}
-    //                 onClick={() => onOpen(node)}
-    //             >
-    //                 📄 {name}
-    //             </div>
-    //         );
-    //     }
-
-    //     return (
-    //         <div>
-    //             <div
-    //                 style={{
-    //                     cursor: "pointer",
-    //                 }}
-    //                 onClick={() => setExpanded(!expanded)}
-    //             >
-    //                 {expanded ? "📂" : "📁"} {name}
-    //             </div>
-
-    //             {expanded &&
-    //                 Object.entries(node).map(([childName, childNode]) => (
-    //                     <TreeNode
-    //                         key={childName}
-    //                         name={childName}
-    //                         node={childNode}
-    //                         onOpen={onOpen}
-    //                     />
-    //                 ))}
-    //         </div>
-    //     );
-    // };
+    
 
     const workspaceTree = buildTree(
         workspaceFiles.filter((item) => item.kind === "file"),
@@ -563,19 +498,6 @@ const GUIComponent = (props) => {
         setActiveFile(`workspace:${file.path}`);
     };
 
-    // const closeTab = (fileId) => {
-    //     const remainingFiles = openFiles.filter((file) => file.id !== fileId);
-
-    //     setOpenFiles(remainingFiles);
-
-    //     if (activeFile === fileId) {
-    //         if (remainingFiles.length > 0) {
-    //             setActiveFile(remainingFiles[remainingFiles.saveCurrentFilelength - 1].id);
-    //         } else {
-    //             setActiveFile("main.py");
-    //         }
-    //     }
-    // };
     const closeTab = (fileId) => {
         const index = openFiles.findIndex((f) => f.id === fileId);
 
@@ -641,27 +563,7 @@ const GUIComponent = (props) => {
         }
     };
 
-    // const newFile = async () => {
-    //     const name =
-    //         prompt("File name");
-
-    //     if (!name) return;
-
-    //     const newFile = {
-    //         id: name,
-    //         name,
-    //         content: "",
-    //         source: "workspace",
-    //         dirty: true,
-    //     };
-
-    //     setOpenFiles(files => [
-    //         ...files,
-    //         newFile
-    //     ]);
-
-    //     setActiveFile(name);
-    // };
+   
 
     const newFile = async () => {
         if (!workspaceHandle) return;
@@ -928,9 +830,6 @@ print("JSON_FILE:" + json.dumps({
 
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
-    //useEffect(() => setAceCode(generatedPythonCode), [generatedPythonCode]);
-
-    //const handleAceCodeChange = (newCode) => setAceCode(newCode);
 
     //serial
     // === Live Terminal Support ===
@@ -966,7 +865,7 @@ print("JSON_FILE:" + json.dumps({
                 <FormattedMessage {...messages.toastDisconnected} />,
                 3000,
             );
-            // showToast("Disconnected from Microcontroller", 3000);
+           
             return;
         }
 
@@ -998,34 +897,7 @@ print("JSON_FILE:" + json.dumps({
                             // setTerminalOutput((prev) => prev + text);
                             setTerminalOutput((prev) => prev + text);
 
-                            // if (text.includes("FILELIST_START")) {
-                            //     const lines = text.split("\n");
-
-                            //     const files = [];
-
-                            //     let capture = false;
-
-                            //     for (const line of lines) {
-                            //         if (line.includes("FILELIST_START")) {
-                            //             capture = true;
-                            //             continue;
-                            //         }
-
-                            //         if (line.includes("FILELIST_END")) {
-                            //             capture = false;
-                            //             continue;
-                            //         }
-
-                            //         if (capture && line.trim()) {
-                            //             files.push({
-                            //                 name: line.trim(),
-                            //                 source: "device",
-                            //             });
-                            //         }
-                            //     }
-
-                            //     setDeviceFiles(files);
-                            // }
+                            
 
                             deviceResponseBuffer.current += text;
 
@@ -1153,7 +1025,7 @@ print("JSON_FILE:" + json.dumps({
         await new Promise((r) => setTimeout(r, 300));
         await sendCtrl("\x01");
         const writer = serialPort.writable.getWriter();
-        await writer.write(new TextEncoder().encode(aceCode + "\x04"));
+        await writer.write(new TextEncoder().encode(currentFile.content + "\x04"));
         writer.releaseLock();
         await sendCtrl("\x02");
         setConnectionStatus("Run complete");
@@ -1162,46 +1034,6 @@ print("JSON_FILE:" + json.dumps({
         setTimeout(() => setConnectionStatus("Connected"), 2000);
     };
 
-    // const uploadToMainPy = async () => {
-    //     if (!serialPort) {
-    //         setConnectionStatus("Not connected");
-    //         showToast("Cannot upload: Microcontroller not connected", 3000);
-    //         return;
-    //     }
-    //     setConnectionStatus("Uploading...");
-    //     showToast("Uploading code to Microcontroller...", 3000);
-
-    //     await sendCtrl("\x03");
-    //     await new Promise((r) => setTimeout(r, 500));
-    //     await sendCtrl("\x01");
-
-    //     const writer = serialPort.writable.getWriter();
-    //     await writer.write(
-    //         new TextEncoder().encode("f = open('main.py','w')\n"),
-    //     );
-
-    //     for (let line of aceCode.split("\n")) {
-    //         const escaped = line.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-    //         await writer.write(
-    //             new TextEncoder().encode(`f.write('${escaped}\\n')\n`),
-    //         );
-    //     }
-
-    //     await writer.write(new TextEncoder().encode("f.close()\x04"));
-    //     writer.releaseLock();
-
-    //     await sendCtrl("\x02");
-    //     await new Promise((r) => setTimeout(r, 300));
-    //     await sendCtrl("\x04"); // soft reset
-    //     setConnectionStatus("Uploaded & restarted");
-    //     showToast("Code uploaded and Microcontroller restarted", 3000);
-    // };
-
-    //serial
-
-    // ... rest of the component remains the same ...
-
-    // -------------------------------
 
     // NEW & IMPROVED: Large file upload using raw REPL + binary chunks
     const uploadToMainPy = async () => {
@@ -1300,56 +1132,7 @@ print("JSON_FILE:" + json.dumps({
         }
     };
 
-    //     const uploadToMainPy = async () => {
-    //     const currentFile =
-    //         openFiles.find(
-    //             f => f.id === activeFile
-    //         );
-
-    //     if (!currentFile) {
-    //         return;
-    //     }
-
-    //     showToast(
-    //         <FormattedMessage
-    //             {...messages.toastUploading}
-    //         />,
-    //         3000
-    //     );
-
-    //     const success =
-    //         await uploadFileToDevice(
-    //             currentFile.name,
-    //             currentFile.content
-    //         );
-
-    //     if (success) {
-    //         showToast(
-    //             <FormattedMessage
-    //                 {...messages.toastUploadedSuccess}
-    //             />,
-    //             4000
-    //         );
-
-    //         setOpenFiles(files =>
-    //             files.map(file =>
-    //                 file.id === currentFile.id
-    //                     ? {
-    //                           ...file,
-    //                           dirty: false,
-    //                       }
-    //                     : file
-    //             )
-    //         );
-    //     } else {
-    //         showToast(
-    //             <FormattedMessage
-    //                 {...messages.toastUploadFailed}
-    //             />,
-    //             4000
-    //         );
-    //     }
-    // };
+    
     //...................................................................................
 
     useEffect(() => {
@@ -1834,16 +1617,7 @@ print("JSON_FILE:" + json.dumps({
                                                         minHeight: 0,
                                                     }}
                                                 >
-                                                    {/* <AceTab
-                                                        key={`${currentFile?.id}-${currentFile?.dirty}-${currentFile?.content?.length}`}
-                                                        code={
-                                                            currentFile?.content ||
-                                                            ""
-                                                        }
-                                                        onCodeChange={
-                                                            handleAceCodeChange
-                                                        }
-                                                    /> */}
+                                                   
                                                     <AceTab
                                                         key={currentFile?.id}
                                                         code={
