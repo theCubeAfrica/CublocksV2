@@ -55,8 +55,16 @@ import AceTab from "../AceTab/AceTab.jsx";
 import { blocksToPython } from "../blocks-to-python/blocks-to-python.js"; // Add this import!
 import Toast from "../Toast/Toast.jsx"; // import it
 
-// Helper: simple sleep
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+import useWorkspaceManager from "./workspace/useWorkspaceManager.js";
+import WorkspacePanel from "./workspace/WorkspacePanel";
+
+import useTabManager from "./hooks/useTabManager";
+
+import useDeviceManager from "./hooks/useDeviceManager";
+import useSerialManager from "./hooks/useSerialManager";
+import PythonEditorPanel from "../python/PythonEditorPanel";
+
+import TerminalPanel from "../python/TerminalPanel";
 
 const messages = defineMessages({
     addExtension: {
@@ -131,91 +139,6 @@ const messages = defineMessages({
 // Cache this value to only retrieve it once the first time.
 // Assume that it doesn't change for a session.
 let isRendererSupported = null;
-
-const buildTree = (files) => {
-    const root = {};
-
-    files.forEach((file) => {
-        const parts = file.path.split("/");
-
-        let current = root;
-
-        parts.forEach((part, index) => {
-            const isFile = index === parts.length - 1;
-
-            if (isFile) {
-                current[part] = file;
-            } else {
-                current[part] = current[part] || {};
-
-                current = current[part];
-            }
-        });
-    });
-
-    return root;
-};
-
-const TreeNode = ({ name, node, onOpen, onRename, onDelete }) => {
-    const [expanded, setExpanded] = useState(true);
-
-    const isFile = node.path !== undefined;
-
-    if (isFile) {
-        return (
-            <div
-                style={{
-                    paddingLeft: "16px",
-                    cursor: "pointer",
-                }}
-                onClick={() => onOpen(node)}
-                onContextMenu={(e) => {
-                    e.preventDefault();
-
-                    const action = window.prompt(
-                        `Action for ${name}\n\nrename | delete`,
-                    );
-
-                    if (action === "rename") {
-                        onRename(node);
-                    }
-
-                    if (action === "delete") {
-                        onDelete(node);
-                    }
-                }}
-            >
-                📄 {name}
-            </div>
-        );
-    }
-
-    return (
-        <div>
-            <div
-                style={{
-                    cursor: "pointer",
-                    fontWeight: "bold",
-                }}
-                onClick={() => setExpanded(!expanded)}
-            >
-                {expanded ? "📂" : "📁"} {name}
-            </div>
-
-            {expanded &&
-                Object.entries(node).map(([childName, childNode]) => (
-                    <TreeNode
-                        key={childName}
-                        name={childName}
-                        node={childNode}
-                        onOpen={onOpen}
-                        onRename={onRename}
-                        onDelete={onDelete}
-                    />
-                ))}
-        </div>
-    );
-};
 
 const GUIComponent = (props) => {
     const {
@@ -377,142 +300,88 @@ const GUIComponent = (props) => {
 
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
-    const [workspaceFiles, setWorkspaceFiles] = useState([]);
-    const [deviceFiles, setDeviceFiles] = useState([]);
+    const {
+        openFiles,
+        activeFile,
+        currentFile,
+        setActiveFile,
+        openOrUpdateTab,
+        closeTab,
+        handleAceCodeChange,
+        updateGeneratedCode,
+        setOpenFiles,
+    } = useTabManager(generatedPythonCode);
 
-    const deviceResponseBuffer = useRef("");
-    const deviceFileBuffer = useRef("");
-    const [workspaceHandle, setWorkspaceHandle] = useState(null);
-    const [openFiles, setOpenFiles] = useState([
-        {
-            id: "generated:main.py",
-            name: "main.py",
-            content: generatedPythonCode,
-            source: "generated",
-            dirty: false,
-        },
-    ]);
+    const {
+        workspaceTree,
+        openWorkspace,
+        createFile,
+        createFolder,
+        openWorkspaceFile,
+        renameFile,
+        deleteFile,
+    } = useWorkspaceManager(openOrUpdateTab);
 
-    const [activeFile, setActiveFile] = useState("generated:main.py");
-    const currentFile =
-        openFiles.find((file) => file.id === activeFile) || openFiles[0];
-    const fileContentBuffer = useRef("");
+    const newFile = async () => {
+        const name = prompt("File name");
+        if (!name) return;
+
+        const file = await createFile(name);
+
+        if (file) {
+            openWorkspaceFile(file);
+        }
+    };
+
+    const newFolder = async () => {
+        const name = prompt("Folder name");
+        if (!name) return;
+
+        await createFolder(name);
+    };
+
+    const {
+        terminalOutput,
+        terminalEndRef,
+        serialPort,
+        connectionStatus,
+        setConnectionStatus,
+        sendCtrl,
+        connectSerial,
+        sendTerminalCommand,
+        stopExecution,
+        softReset,
+        runCode,
+        lastSerialChunk,
+    } = useSerialManager({
+        currentFile,
+        showToast,
+        messages,
+    });
+
+    const {
+        deviceFiles,
+        listDeviceFiles,
+        openDeviceFile,
+        uploadFileToDevice,
+        handleIncomingSerialData,
+    } = useDeviceManager({
+        serialPort,
+        sendCtrl,
+        setConnectionStatus,
+        openOrUpdateTab,
+        setOpenFiles,
+        activeFile,
+    });
 
     useEffect(() => {
-        setOpenFiles((files) =>
-            files.map((file) =>
-                file.id === "generated:main.py"
-                    ? {
-                          ...file,
-                          content: generatedPythonCode,
-                          source: "generated",
-                          dirty: false,
-                      }
-                    : file,
-            ),
-        );
-        setActiveFile("generated:main.py");
+        if (!lastSerialChunk) return;
+        handleIncomingSerialData(lastSerialChunk);
+    }, [lastSerialChunk, handleIncomingSerialData]);
+
+    useEffect(() => {
+        updateGeneratedCode(generatedPythonCode);
     }, [generatedPythonCode]);
-
-    const handleAceCodeChange = (newCode) => {
-        setOpenFiles((files) =>
-            files.map((file) =>
-                file.id === activeFile
-                    ? {
-                          ...file,
-                          content: newCode,
-                          dirty: true,
-                      }
-                    : file,
-            ),
-        );
-    };
-
-    
-
-    const workspaceTree = buildTree(
-        workspaceFiles.filter((item) => item.kind === "file"),
-    );
-
-    const openWorkspace = async () => {
-        try {
-            const dirHandle = await window.showDirectoryPicker();
-
-            setWorkspaceHandle(dirHandle);
-
-            const files = [];
-
-            const scanDirectory = async (directoryHandle, currentPath = "") => {
-                for await (const entry of directoryHandle.values()) {
-                    const path = currentPath
-                        ? `${currentPath}/${entry.name}`
-                        : entry.name;
-
-                    files.push({
-                        name: entry.name,
-                        path,
-                        kind: entry.kind,
-                        handle: entry,
-                    });
-
-                    if (entry.kind === "directory") {
-                        await scanDirectory(entry, path);
-                    }
-                }
-            };
-
-            await scanDirectory(dirHandle);
-
-            setWorkspaceFiles(files);
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    const openWorkspaceFile = async (file) => {
-        if (file.kind !== "file") return;
-
-        const f = await file.handle.getFile();
-
-        const content = await f.text();
-
-        const existing = openFiles.find(
-            (item) => item.id === `workspace:${file.path}`,
-        );
-
-        if (!existing) {
-            setOpenFiles((files) => [
-                ...files,
-                {
-                    id: `workspace:${file.path}`,
-                    name: file.name,
-                    path: file.path,
-                    content,
-                    handle: file.handle,
-                    source: "workspace",
-                    dirty: false,
-                },
-            ]);
-        }
-
-        setActiveFile(`workspace:${file.path}`);
-    };
-
-    const closeTab = (fileId) => {
-        const index = openFiles.findIndex((f) => f.id === fileId);
-
-        const remainingFiles = openFiles.filter((f) => f.id !== fileId);
-
-        setOpenFiles(remainingFiles);
-
-        if (activeFile === fileId) {
-            const nextFile = remainingFiles[index - 1] || remainingFiles[0];
-
-            if (nextFile) {
-                setActiveFile(nextFile.id);
-            }
-        }
-    };
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -531,31 +400,27 @@ const GUIComponent = (props) => {
 
     const saveCurrentFile = async () => {
         const file = openFiles.find((f) => f.id === activeFile);
-
-        if (!file?.handle) return;
+        if (!file) return;
 
         if (file.source === "device") {
             await uploadFileToDevice(file.name, file.content);
-            showToast("Uploaded to Device");
-
+            showToast(
+                <FormattedMessage {...messages.toastUploadedSuccess} />,
+                3000,
+            );
             return;
         }
 
+        if (!file.handle) return;
+
         try {
             const writable = await file.handle.createWritable();
-
             await writable.write(file.content);
-
             await writable.close();
 
             setOpenFiles((files) =>
                 files.map((f) =>
-                    f.id === activeFile
-                        ? {
-                              ...f,
-                              dirty: false,
-                          }
-                        : f,
+                    f.id === activeFile ? { ...f, dirty: false } : f,
                 ),
             );
         } catch (err) {
@@ -563,576 +428,19 @@ const GUIComponent = (props) => {
         }
     };
 
-   
-
-    const newFile = async () => {
-        if (!workspaceHandle) return;
-
-        const name = prompt("File name");
-
-        if (!name) return;
-
-        const handle = await workspaceHandle.getFileHandle(name, {
-            create: true,
-        });
-
-        setWorkspaceFiles((files) => [
-            ...files,
-            {
-                name,
-                path,
-                kind: "file",
-                handle,
-            },
-        ]);
-
-        openWorkspaceFile({
-            name,
-            path,
-            kind: "file",
-            handle,
-        });
-    };
-
-    const newFolder = async () => {
-        if (!workspaceHandle) return;
-
-        const name = prompt("Folder name");
-
-        if (!name) return;
-
-        await workspaceHandle.getDirectoryHandle(name, { create: true });
-
-        const files = [];
-
-        for await (const entry of workspaceHandle.values()) {
-            files.push({
-                name: entry.name,
-                path: entry.path,
-                kind: entry.kind,
-                handle: entry,
-            });
-        }
-
-        setWorkspaceFiles(files);
-    };
-
-    const renameFile = async (file) => {
-        alert(
-            "Browser File System API does not support direct rename.\n\nUse copy + delete later.",
-        );
-    };
-
-    const deleteFile = async (file) => {
-        if (!workspaceHandle) return;
-
-        const confirmed = window.confirm(`Delete ${file.name}?`);
-
-        if (!confirmed) return;
-
-        await workspaceHandle.removeEntry(file.name);
-
-        setWorkspaceFiles((files) => files.filter((f) => f.id !== file.name));
-
-        setOpenFiles((files) => files.filter((f) => f.id !== file.name));
-    };
-
-    const listDeviceFiles = async () => {
-        if (!serialPort) return;
-
-        try {
-            await sendCtrl("\x03");
-            await sleep(200);
-
-            const writer = serialPort.writable.getWriter();
-
-            const command = `
-import os, json
-print("JSON_FILES:" + json.dumps(os.listdir()))
-`;
-
-            await writer.write(new TextEncoder().encode(command + "\r"));
-
-            writer.releaseLock();
-        } catch (err) {
-            console.error(err);
-        }
-    };
-    const openDeviceFile = async (fileName) => {
-        if (!serialPort) return;
-
-        try {
-            await sendCtrl("\x03");
-            await sleep(200);
-
-            const writer = serialPort.writable.getWriter();
-
-            const command = `
-import json
-print("JSON_FILE:" + json.dumps({
-    "name":"${fileName}",
-    "content":open("${fileName}").read()
-}))
-`;
-
-            await writer.write(new TextEncoder().encode(command + "\r"));
-
-            writer.releaseLock();
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    const uploadFileToDevice = async (fileName, content) => {
-        if (!serialPort) {
-            showToast(
-                <FormattedMessage {...messages.toastNotConnected} />,
-                3000,
-            );
-            return false;
-        }
-
-        setConnectionStatus(`Uploading ${fileName}...`);
-
-        try {
-            // Interrupt program
-            await sendCtrl("\x03");
-            await sleep(500);
-
-            // Enter raw REPL
-            await sendCtrl("\x01");
-            await sleep(200);
-
-            const writer = serialPort.writable.getWriter();
-
-            // Open target file
-            await writer.write(
-                new TextEncoder().encode(
-                    `f=open('${fileName}','wb')\nw=f.write\n`,
-                ),
-            );
-
-            // Convert content to bytes
-            const encoder = new TextEncoder();
-            const data = encoder.encode(content);
-
-            const chunkSize = 48;
-            let uploaded = 0;
-
-            for (let i = 0; i < data.length; i += chunkSize) {
-                const chunk = data.slice(i, i + chunkSize);
-
-                const cmd = `w(bytes(${JSON.stringify(Array.from(chunk))}))\n`;
-
-                await writer.write(new TextEncoder().encode(cmd));
-
-                uploaded += chunk.length;
-
-                const progress = Math.round((uploaded / data.length) * 100);
-
-                setConnectionStatus(`Uploading ${fileName}... ${progress}%`);
-            }
-
-            // Close file
-            await writer.write(
-                new TextEncoder().encode("f.close()\ndel f,w\n\x04"),
-            );
-
-            writer.releaseLock();
-
-            // Exit raw REPL
-            await sendCtrl("\x02");
-
-            await sleep(300);
-
-            // Restart only important files
-            if (fileName === "main.py" || fileName === "boot.py") {
-                await sendCtrl("\x04");
-            }
-
-            setConnectionStatus(`${fileName} uploaded`);
-            setOpenFiles((files) =>
-                files.map((f) =>
-                    f.id === activeFile
-                        ? {
-                              ...f,
-                              dirty: false,
-                          }
-                        : f,
-                ),
-            );
-            listDeviceFiles();
-
-            return true;
-        } catch (err) {
-            console.error(err);
-
-            setConnectionStatus(`Upload failed`);
-            setOpenFiles((files) =>
-                files.map((f) =>
-                    f.id === activeFile
-                        ? {
-                              ...f,
-                              dirty: true,
-                          }
-                        : f,
-                ),
-            );
-            listDeviceFiles();
-            return false;
-        }
-    };
     const uploadCurrentTab = async () => {
         const file = openFiles.find((f) => f.id === activeFile);
         if (!file) return;
         await uploadFileToDevice(file.name, file.content);
     };
-    const openOrUpdateTab = (
-        name,
-        content,
-        source = "workspace",
-        handle = null,
-    ) => {
-        const id = `${source}:${name}`;
-
-        setOpenFiles((files) => {
-            const existing = files.find((f) => f.id === id);
-
-            if (existing) {
-                setActiveFile(id);
-
-                return files.map((f) =>
-                    f.id === id
-                        ? {
-                              ...f,
-                              content,
-                              handle: handle ?? f.handle,
-                              dirty: false,
-                          }
-                        : f,
-                );
-            }
-
-            const newFile = {
-                id,
-                name,
-                content,
-                source,
-                handle,
-                dirty: false,
-            };
-
-            setActiveFile(id);
-
-            return [...files, newFile];
-        });
-    };
 
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
-
     //serial
     // === Live Terminal Support ===
-    const [terminalOutput, setTerminalOutput] = useState("");
-    const terminalEndRef = useRef(null);
-
-    // Auto-scroll terminal
-    useEffect(() => {
-        terminalEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [terminalOutput]);
 
     // === FULL ESP32 WebSerial Control (Connect, Run, Upload, Stop, Reset) ===
-    const [serialPort, setSerialPort] = useState(null);
 
-    const [connectionStatus, setConnectionStatus] = useState("Disconnected");
-    const readerRef = useRef(null);
-
-    const connectSerial = async () => {
-        if (serialPort) {
-            // Disconnect
-            try {
-                if (readerRef.current) await readerRef.current.cancel();
-                await serialPort.close();
-                // showToast("Connected to ESP32!", 3000);
-            } catch (e) {
-                // showToast("Connected to ESP32!", 3000);
-            }
-            setSerialPort(null);
-            setConnectionStatus("Disconnected");
-            setTerminalOutput(""); // clear terminal
-            // Disconnect
-            showToast(
-                <FormattedMessage {...messages.toastDisconnected} />,
-                3000,
-            );
-           
-            return;
-        }
-
-        try {
-            const port = await navigator.serial.requestPort();
-            await port.open({ baudRate: 115200 });
-
-            const reader = port.readable.getReader();
-            const decoder = new TextDecoder();
-            readerRef.current = reader;
-
-            setSerialPort(port);
-            setConnectionStatus("Connected");
-            setTerminalOutput((prev) => prev + "Connected to ESP32!\n");
-            // showToast("Connected to Microcontroller", 3000);
-            // Successful connect
-            showToast(<FormattedMessage {...messages.toastConnected} />, 3000);
-
-            // Live reading loop
-            (async () => {
-                try {
-                    while (true) {
-                        const { value, done } = await reader.read();
-                        if (done) break;
-                        if (value) {
-                            const text = decoder.decode(value, {
-                                stream: true,
-                            });
-                            // setTerminalOutput((prev) => prev + text);
-                            setTerminalOutput((prev) => prev + text);
-
-                            
-
-                            deviceResponseBuffer.current += text;
-
-                            const regex = /JSON_FILES:(\[.*?\])/s;
-
-                            const match =
-                                deviceResponseBuffer.current.match(regex);
-
-                            if (match) {
-                                try {
-                                    const fileNames = JSON.parse(match[1]);
-                                    deviceFileBuffer.current += text;
-
-                                    const files = fileNames.map((name) => ({
-                                        name,
-                                        source: "device",
-                                    }));
-
-                                    setDeviceFiles(files);
-
-                                    deviceResponseBuffer.current = "";
-                                } catch (err) {
-                                    console.error(err);
-                                }
-                            }
-                            deviceFileBuffer.current += text;
-
-                            const fileMatch = deviceFileBuffer.current.match(
-                                /JSON_FILE:(\{[\s\S]*?\})/,
-                            );
-
-                            if (fileMatch) {
-                                try {
-                                    const fileData = JSON.parse(fileMatch[1]);
-
-                                    openOrUpdateTab(
-                                        fileData.name,
-                                        fileData.content,
-                                        "device",
-                                    );
-
-                                    deviceFileBuffer.current = "";
-                                } catch (err) {
-                                    console.error("JSON_FILE parse error", err);
-                                }
-                            }
-                        }
-                    }
-                } catch (e) {
-                    setTerminalOutput((prev) => prev + "\n[Disconnected]\n");
-                    // showToast(
-                    //     "Microcontroller disconnected unexpectedly",
-                    //     3000,
-                    // );
-                    // Unexpected disconnect in reader loop
-                    showToast(
-                        <FormattedMessage
-                            {...messages.toastUnexpectedDisconnect}
-                        />,
-                        3000,
-                    );
-                } finally {
-                    readerRef.current = null;
-                    setSerialPort(null);
-                    setConnectionStatus("Disconnected");
-                }
-            })();
-        } catch (err) {
-            setConnectionStatus("Access denied");
-            // showToast("Access denied to Microcontroller", 3000);
-            // Access denied
-            showToast(
-                <FormattedMessage {...messages.toastAccessDenied} />,
-                3000,
-            );
-        }
-    };
-    const sendTerminalCommand = async (command) => {
-        if (!serialPort?.writable) return;
-        const writer = serialPort.writable.getWriter();
-        await writer.write(new TextEncoder().encode(command + "\r"));
-        writer.releaseLock();
-        setTerminalOutput((prev) => prev + ">>> " + command + "\n");
-    };
-
-    const sendCtrl = async (char) => {
-        if (!serialPort?.writable) return;
-        const writer = serialPort.writable.getWriter();
-        await writer.write(new TextEncoder().encode(char));
-        writer.releaseLock();
-    };
-
-    const stopExecution = async () => {
-        if (!serialPort) return;
-        await sendCtrl("\x03"); // Ctrl-C
-        setConnectionStatus("Stopped (Ctrl-C)");
-        // showToast("Execution stopped (Ctrl-C)", 2000);
-        showToast(<FormattedMessage {...messages.toastStopped} />, 2000);
-        setTimeout(() => setConnectionStatus("Connected"), 1500);
-    };
-
-    const softReset = async () => {
-        if (!serialPort) return;
-        await sendCtrl("\x04"); // Ctrl-D
-        setConnectionStatus("Soft reset sent");
-        // showToast("Soft reset sent to Microntroller", 2000);
-        showToast(<FormattedMessage {...messages.toastReset} />, 2000);
-        setTimeout(() => setConnectionStatus("Connected"), 2000);
-    };
-
-    const runCode = async () => {
-        if (!serialPort) {
-            setConnectionStatus("Not connected");
-            // showToast("Cannot run code: Microcontroller not connected", 3000);
-            showToast(
-                <FormattedMessage {...messages.toastNotConnected} />,
-                3000,
-            );
-            return;
-        }
-        setConnectionStatus("Running...");
-        // showToast("Running code on Microcontroller...", 2000);
-        showToast(<FormattedMessage {...messages.toastRunning} />, 2000);
-        await sendCtrl("\x03");
-        await new Promise((r) => setTimeout(r, 300));
-        await sendCtrl("\x01");
-        const writer = serialPort.writable.getWriter();
-        await writer.write(new TextEncoder().encode(currentFile.content + "\x04"));
-        writer.releaseLock();
-        await sendCtrl("\x02");
-        setConnectionStatus("Run complete");
-        // showToast("Code is running", 2000);
-        showToast(<FormattedMessage {...messages.toastRunComplete} />, 2000);
-        setTimeout(() => setConnectionStatus("Connected"), 2000);
-    };
-
-
-    // NEW & IMPROVED: Large file upload using raw REPL + binary chunks
-    const uploadToMainPy = async () => {
-        if (!serialPort) {
-            // showToast("Not connected to Microcontroller", 3000);
-
-            return;
-        }
-
-        const currentFile = openFiles.find((f) => f.id === activeFile);
-
-        if (!currentFile) {
-            return;
-        }
-
-        // setConnectionStatus("Uploading main.py...");
-        setConnectionStatus(`Uploading ${currentFile.name}...`);
-        // showToast("Uploading code to Microcontroller...", 4000);
-        showToast(<FormattedMessage {...messages.toastUploading} />, 4000);
-
-        try {
-            // 1. Interrupt + enter raw REPL
-            await sendCtrl("\x03");
-            await sleep(500);
-            await sendCtrl("\x01");
-            await sleep(200);
-
-            const writer = serialPort.writable.getWriter();
-
-            // 2. Open file + get write handle
-            // await writer.write(
-            //     new TextEncoder().encode("f=open('main.py','wb')\nw=f.write\n"),
-            // );
-            await writer.write(
-                new TextEncoder().encode(
-                    `f=open('${currentFile.name}','wb')\nw=f.write\n`,
-                ),
-            );
-
-            // 3. Send code in safe 48-byte chunks
-            const encoder = new TextEncoder();
-            // const data = encoder.encode(aceCode);
-            const data = encoder.encode(currentFile.content);
-            const chunkSize = 48;
-            let uploaded = 0;
-
-            for (let i = 0; i < data.length; i += chunkSize) {
-                const chunk = data.slice(i, i + chunkSize);
-                const chunkArray = Array.from(chunk);
-                const cmd = `w(bytes(${JSON.stringify(chunkArray)}))\n`;
-                await writer.write(new TextEncoder().encode(cmd));
-
-                uploaded += chunk.length;
-                const progress = Math.round((uploaded / data.length) * 100);
-                setConnectionStatus(`Uploading... ${progress}%`);
-            }
-
-            // 4. Close file + end raw REPL input
-            await writer.write(
-                new TextEncoder().encode("f.close()\ndel f,w\n\x04"),
-            );
-            writer.releaseLock();
-
-            // 5. Exit raw REPL
-            await sendCtrl("\x02");
-            await sleep(300);
-
-            // 6. Soft reset to run new main.py
-            // await sendCtrl("\x04");
-            if (
-                currentFile.name === "main.py" ||
-                currentFile.name === "boot.py"
-            ) {
-                await sendCtrl("\x04");
-            }
-
-            setConnectionStatus("Uploaded & restarted");
-            // showToast(
-            //     "Code uploaded successfully and Microcontroller restarted!",
-            //     4000,
-            // );
-            // Success
-            showToast(
-                <FormattedMessage {...messages.toastUploadedSuccess} />,
-                4000,
-            );
-        } catch (err) {
-            console.error("Upload failed:", err);
-            setConnectionStatus("Upload failed");
-            // showToast("Upload failed — try reconnecting", 5000);
-            // Error catch block
-            showToast(
-                <FormattedMessage {...messages.toastUploadFailed} />,
-                5000,
-            );
-        }
-    };
-
-    
     //...................................................................................
 
     useEffect(() => {
@@ -1287,7 +595,7 @@ print("JSON_FILE:" + json.dumps({
                             esp32Status={connectionStatus}
                             esp32Port={serialPort}
                             esp32Run={runCode}
-                            esp32Upload={uploadToMainPy}
+                            esp32Upload={uploadCurrentTab}
                             esp32Stop={stopExecution}
                             esp32Reset={softReset}
                             esp32SendCommand={sendTerminalCommand}
@@ -1427,209 +735,36 @@ print("JSON_FILE:" + json.dumps({
                                         <TabPanel
                                             className={tabClassNames.tabPanel}
                                         >
-                                            <div
-                                                style={{
-                                                    width: "250px",
-                                                    borderRight:
-                                                        "1px solid #ddd",
-                                                    padding: "10px",
-                                                }}
-                                            >
-                                                <div
-                                                    style={{
-                                                        display: "flex",
-                                                        gap: "5px",
-                                                        marginBottom: "10px",
-                                                    }}
-                                                >
-                                                    <button onClick={newFile}>
-                                                        New
-                                                    </button>
-                                                    <button onClick={newFolder}>
-                                                        Folder
-                                                    </button>
-                                                    <button
-                                                        onClick={
-                                                            saveCurrentFile
-                                                        }
-                                                    >
-                                                        Save
-                                                    </button>
-                                                    <button
-                                                        onClick={
-                                                            uploadCurrentTab
-                                                        }
-                                                    >
-                                                        {" "}
-                                                        Upload to Device{" "}
-                                                    </button>
-                                                </div>
-                                                <h4>Workspace</h4>
-                                                <button onClick={openWorkspace}>
-                                                    Open Workspace
-                                                </button>
-                                                {Object.entries(
-                                                    workspaceTree,
-                                                ).map(([name, node]) => (
-                                                    <TreeNode
-                                                        key={name}
-                                                        name={name}
-                                                        node={node}
-                                                        onOpen={
-                                                            openWorkspaceFile
-                                                        }
-                                                        onRename={renameFile}
-                                                        onDelete={deleteFile}
-                                                    />
-                                                ))}
-
-                                                <h4>ESP32 Device</h4>
-                                                <button
-                                                    onClick={listDeviceFiles}
-                                                >
-                                                    Refresh Device
-                                                </button>
-                                                {deviceFiles.map((file) => (
-                                                    <div
-                                                        key={file.name}
-                                                        onClick={() =>
-                                                            openDeviceFile(
-                                                                file.name,
-                                                            )
-                                                        }
-                                                        style={{
-                                                            cursor: "pointer",
-                                                            padding: "4px",
-                                                        }}
-                                                    >
-                                                        📄 {file.name}
-                                                    </div>
-                                                ))}
-                                            </div>
-
-                                            <div
-                                                style={{
-                                                    flex: 1,
-                                                    display: "flex",
-                                                    flexDirection: "column",
-                                                    height: "100%",
-                                                }}
-                                            >
-                                                {/* Tabs */}
-                                                <div
-                                                    style={{
-                                                        display: "flex",
-                                                        borderBottom:
-                                                            "1px solid #ddd",
-                                                        minHeight: "35px",
-                                                        flexShrink: 0,
-
-                                                        overflowX: "auto",
-                                                        overflowY: "hidden",
-                                                        whiteSpace: "nowrap",
-                                                    }}
-                                                >
-                                                    {openFiles.map((file) => {
-                                                        const sourceIcon =
-                                                            file.source ===
-                                                            "device"
-                                                                ? "📟"
-                                                                : file.source ===
-                                                                    "workspace"
-                                                                  ? "📁"
-                                                                  : "⚙️";
-
-                                                        return (
-                                                            <div
-                                                                key={file.id}
-                                                                onClick={() =>
-                                                                    setActiveFile(
-                                                                        file.id,
-                                                                    )
-                                                                }
-                                                                style={{
-                                                                    display:
-                                                                        "flex",
-                                                                    alignItems:
-                                                                        "center",
-                                                                    padding:
-                                                                        "8px 12px",
-                                                                    cursor: "pointer",
-                                                                    background:
-                                                                        file.id ===
-                                                                        activeFile
-                                                                            ? "#fff"
-                                                                            : "#f3f3f3",
-                                                                    borderRight:
-                                                                        "1px solid #ddd",
-                                                                }}
-                                                            >
-                                                                <span
-                                                                    style={{
-                                                                        marginRight:
-                                                                            "6px",
-                                                                    }}
-                                                                >
-                                                                    {sourceIcon}
-                                                                </span>
-                                                                <span
-                                                                    style={{
-                                                                        flex: 1,
-                                                                    }}
-                                                                >
-                                                                    {file.name}
-                                                                    {file.dirty
-                                                                        ? " ●"
-                                                                        : ""}
-                                                                </span>
-                                                                {file.id !==
-                                                                    "generated:main.py" && (
-                                                                    <button
-                                                                        onClick={(
-                                                                            e,
-                                                                        ) => {
-                                                                            e.stopPropagation();
-                                                                            closeTab(
-                                                                                file.id,
-                                                                            );
-                                                                        }}
-                                                                        style={{
-                                                                            border: "none",
-                                                                            background:
-                                                                                "transparent",
-                                                                            cursor: "pointer",
-                                                                            marginLeft:
-                                                                                "8px",
-                                                                        }}
-                                                                    >
-                                                                        ×
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
-
-                                                {/* Editor */}
-                                                <div
-                                                    style={{
-                                                        flex: 1,
-                                                        minHeight: 0,
-                                                    }}
-                                                >
-                                                   
-                                                    <AceTab
-                                                        key={currentFile?.id}
-                                                        code={
-                                                            currentFile?.content ||
-                                                            ""
-                                                        }
-                                                        onCodeChange={
-                                                            handleAceCodeChange
-                                                        }
-                                                    />
-                                                </div>
-                                            </div>
+                                            <PythonEditorPanel
+                                                workspaceTree={workspaceTree}
+                                                openWorkspace={openWorkspace}
+                                                newFile={newFile}
+                                                newFolder={newFolder}
+                                                saveCurrentFile={
+                                                    saveCurrentFile
+                                                }
+                                                uploadCurrentTab={
+                                                    uploadCurrentTab
+                                                }
+                                                openWorkspaceFile={
+                                                    openWorkspaceFile
+                                                }
+                                                renameFile={renameFile}
+                                                deleteFile={deleteFile}
+                                                deviceFiles={deviceFiles}
+                                                listDeviceFiles={
+                                                    listDeviceFiles
+                                                }
+                                                openDeviceFile={openDeviceFile}
+                                                openFiles={openFiles}
+                                                activeFile={activeFile}
+                                                setActiveFile={setActiveFile}
+                                                closeTab={closeTab}
+                                                currentFile={currentFile}
+                                                handleAceCodeChange={
+                                                    handleAceCodeChange
+                                                }
+                                            />
                                         </TabPanel>
 
                                         {/* ADD THIS NEW TABPANEL */}
@@ -1641,103 +776,17 @@ print("JSON_FILE:" + json.dumps({
                                                     styles.terminalWrapper
                                                 }
                                             >
-                                                <div
-                                                    style={{
-                                                        display: "flex",
-                                                        flexDirection: "column",
-                                                        height: "84vh", // terminal height
-                                                        background: "#1e1e1e",
-                                                        borderTop:
-                                                            "1px solid #333",
-                                                        borderRadius: "12px",
-                                                        padding: "8px",
-                                                        boxSizing: "border-box",
-                                                        fontFamily:
-                                                            "Consolas, monospace",
-                                                    }}
-                                                >
-                                                    {/* ------ TERMINAL OUTPUT ------ */}
-                                                    <div
-                                                        style={{
-                                                            flex: 1,
-                                                            background:
-                                                                "#0c0c0c",
-                                                            color: "#cccccc",
-                                                            padding: "10px",
-                                                            borderRadius: "4px",
-                                                            border: "1px solid #3c3c3c",
-                                                            overflowY: "auto", // <--- scrolling inside
-                                                            whiteSpace:
-                                                                "pre-wrap",
-                                                            wordBreak:
-                                                                "break-word",
-                                                            fontSize: "13px",
-                                                            lineHeight: "1.4",
-                                                        }}
-                                                    >
-                                                        {terminalOutput}
-                                                        <div
-                                                            ref={terminalEndRef}
-                                                        ></div>
-                                                    </div>
-
-                                                    {/* ------ TERMINAL INPUT BAR ------ */}
-                                                    <div
-                                                        style={{
-                                                            display: "flex",
-                                                            alignItems:
-                                                                "center",
-                                                            marginTop: "8px",
-                                                            padding: "6px 10px",
-                                                            background:
-                                                                "#1e1e1e",
-                                                            borderRadius: "4px",
-                                                            border: "1px solid #3c3c3c",
-                                                        }}
-                                                    >
-                                                        <span
-                                                            style={{
-                                                                color: "#4ec9b0",
-                                                                marginRight:
-                                                                    "6px",
-                                                            }}
-                                                        >
-                                                            ▶
-                                                        </span>
-
-                                                        <input
-                                                            type="text"
-                                                            placeholder="Type a command…"
-                                                            style={{
-                                                                flex: 1,
-                                                                background:
-                                                                    "transparent",
-                                                                border: "none",
-                                                                outline: "none",
-                                                                color: "#dcdcaa",
-                                                                fontFamily:
-                                                                    "Consolas, monospace",
-                                                                fontSize:
-                                                                    "13px",
-                                                            }}
-                                                            onKeyDown={(e) => {
-                                                                if (
-                                                                    e.key ===
-                                                                    "Enter"
-                                                                ) {
-                                                                    const cmd =
-                                                                        e.target
-                                                                            .value;
-                                                                    sendTerminalCommand(
-                                                                        cmd,
-                                                                    );
-                                                                    e.target.value =
-                                                                        "";
-                                                                }
-                                                            }}
-                                                        />
-                                                    </div>
-                                                </div>
+                                                <TerminalPanel
+                                                    terminalOutput={
+                                                        terminalOutput
+                                                    }
+                                                    terminalEndRef={
+                                                        terminalEndRef
+                                                    }
+                                                    sendTerminalCommand={
+                                                        sendTerminalCommand
+                                                    }
+                                                />
                                             </Box>
                                         </TabPanel>
                                     </Tabs>

@@ -1,0 +1,173 @@
+import { useMemo, useState } from "react";
+
+const buildTree = (files) => {
+    const root = {};
+
+    files.forEach((file) => {
+        const parts = file.path.split("/");
+        let current = root;
+
+        parts.forEach((part, index) => {
+            const isFile = index === parts.length - 1;
+
+            if (isFile) {
+                current[part] = file;
+            } else {
+                current[part] = current[part] || {};
+                current = current[part];
+            }
+        });
+    });
+
+    return root;
+};
+
+export default function useWorkspaceManager(openOrUpdateTab) {
+    const [workspaceHandle, setWorkspaceHandle] = useState(null);
+    const [workspaceFiles, setWorkspaceFiles] = useState([]);
+
+    const scanWorkspace = async (dirHandle) => {
+        const files = [];
+
+        const scan = async (directoryHandle, currentPath = "") => {
+            for await (const entry of directoryHandle.values()) {
+                const path = currentPath
+                    ? `${currentPath}/${entry.name}`
+                    : entry.name;
+
+                files.push({
+                    name: entry.name,
+                    path,
+                    kind: entry.kind,
+                    handle: entry,
+                });
+
+                if (entry.kind === "directory") {
+                    await scan(entry, path);
+                }
+            }
+        };
+
+        await scan(dirHandle);
+
+        return files;
+    };
+
+    const openWorkspace = async () => {
+        try {
+            const dirHandle = await window.showDirectoryPicker();
+
+            setWorkspaceHandle(dirHandle);
+
+            const files = await scanWorkspace(dirHandle);
+            setWorkspaceFiles(files);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const refreshWorkspace = async () => {
+        if (!workspaceHandle) return;
+
+        const files = await scanWorkspace(workspaceHandle);
+        setWorkspaceFiles(files);
+    };
+
+    const createFile = async (name) => {
+        if (!workspaceHandle) return null;
+
+        const handle = await workspaceHandle.getFileHandle(name, {
+            create: true,
+        });
+
+        await refreshWorkspace();
+
+        return {
+            name,
+            path: name,
+            kind: "file",
+            handle,
+        };
+    };
+
+    const createFolder = async (name) => {
+        if (!workspaceHandle) return;
+
+        await workspaceHandle.getDirectoryHandle(name, {
+            create: true,
+        });
+
+        await refreshWorkspace();
+    };
+
+    const openWorkspaceFile = async (file) => {
+        if (file.kind !== "file") return;
+
+        try {
+            const f = await file.handle.getFile();
+            const content = await f.text();
+
+            if (openOrUpdateTab) {
+                openOrUpdateTab(file.path, content, "workspace", file.handle);
+            }
+        } catch (err) {
+            console.error("Open file failed:", err);
+        }
+    };
+
+    const renameFile = async (file) => {
+        const newName = window.prompt("Rename file", file.name);
+
+        if (!newName || newName === file.name) return;
+
+        try {
+            const oldFile = await file.handle.getFile();
+            const content = await oldFile.text();
+
+            const newHandle = await workspaceHandle.getFileHandle(newName, {
+                create: true,
+            });
+
+            const writable = await newHandle.createWritable();
+            await writable.write(content);
+            await writable.close();
+
+            await workspaceHandle.removeEntry(file.name);
+
+            await refreshWorkspace();
+        } catch (err) {
+            console.error("Rename failed:", err);
+        }
+    };
+
+    const deleteFile = async (file) => {
+        const confirmDelete = window.confirm(`Delete ${file.name}?`);
+
+        if (!confirmDelete) return;
+
+        try {
+            await workspaceHandle.removeEntry(file.name);
+            await refreshWorkspace();
+        } catch (err) {
+            console.error("Delete failed:", err);
+        }
+    };
+
+    const workspaceTree = useMemo(
+        () => buildTree(workspaceFiles.filter((f) => f.kind === "file")),
+        [workspaceFiles],
+    );
+
+    return {
+        workspaceFiles,
+        workspaceTree,
+        workspaceHandle,
+        openWorkspace,
+        refreshWorkspace,
+        createFile,
+        createFolder,
+        openWorkspaceFile,
+        renameFile,
+        deleteFile,
+    };
+}

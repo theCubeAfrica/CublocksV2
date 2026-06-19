@@ -1,0 +1,46 @@
+.container {
+    width: 280px;
+    min-width: 280px;
+    max-width: 280px;
+    border-right: 1px solid #ddd;
+    padding: 10px;
+    overflow-y: auto;
+    background: #fafafa;
+}
+
+.buttonRow {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.button {
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    background: white;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.button:hover {
+    background: #f3f3f3;
+}
+
+.sectionTitle {
+    margin-top: 15px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.deviceFile {
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+
+.deviceFile:hover {
+    background: #efefef;
+}
