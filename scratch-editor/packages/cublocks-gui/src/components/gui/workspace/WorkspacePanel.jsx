@@ -10,8 +10,8 @@ export default function WorkspacePanel({
     saveCurrentFile,
     uploadCurrentTab,
     openWorkspaceFile,
-    renameFile,
-    deleteFile,
+    renameNode,
+    deleteNode,
     deviceFiles,
     listDeviceFiles,
     openDeviceFile,
@@ -48,8 +48,8 @@ export default function WorkspacePanel({
                     name={name}
                     node={node}
                     onOpen={openWorkspaceFile}
-                    onRename={renameFile}
-                    onDelete={deleteFile}
+                    onRename={renameNode}
+                    onDelete={deleteNode}
                 />
             ))}
 

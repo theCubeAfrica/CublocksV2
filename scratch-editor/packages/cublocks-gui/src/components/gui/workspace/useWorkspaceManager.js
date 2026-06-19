@@ -1,26 +1,6 @@
 import { useMemo, useState } from "react";
 
-const buildTree = (files) => {
-    const root = {};
-
-    files.forEach((file) => {
-        const parts = file.path.split("/");
-        let current = root;
-
-        parts.forEach((part, index) => {
-            const isFile = index === parts.length - 1;
-
-            if (isFile) {
-                current[part] = file;
-            } else {
-                current[part] = current[part] || {};
-                current = current[part];
-            }
-        });
-    });
-
-    return root;
-};
+import { buildTree } from "./workspace-utils";
 
 export default function useWorkspaceManager(openOrUpdateTab) {
     const [workspaceHandle, setWorkspaceHandle] = useState(null);
@@ -117,6 +97,10 @@ export default function useWorkspaceManager(openOrUpdateTab) {
 
     const renameFile = async (file) => {
         const newName = window.prompt("Rename file", file.name);
+        if (file.path.includes("/")) {
+            alert("Nested file rename not supported yet");
+            return;
+        }
 
         if (!newName || newName === file.name) return;
 
@@ -142,6 +126,10 @@ export default function useWorkspaceManager(openOrUpdateTab) {
 
     const deleteFile = async (file) => {
         const confirmDelete = window.confirm(`Delete ${file.name}?`);
+        if (file.path.includes("/")) {
+            alert("Nested file delete not supported yet");
+            return;
+        }
 
         if (!confirmDelete) return;
 
@@ -153,8 +141,53 @@ export default function useWorkspaceManager(openOrUpdateTab) {
         }
     };
 
+    const renameFolder = async (folder) => {
+        alert("Folder rename not implemented yet");
+    };
+
+    const renameNode = async (node) => {
+        if (node.kind === "file") {
+            return renameFile(node);
+        }
+
+        if (node.kind === "directory") {
+            return renameFolder(node);
+        }
+    };
+
+    const deleteFolder = async (folder) => {
+        if (folder.path.includes("/")) {
+            alert("Nested folder delete not supported yet");
+            return;
+        }
+
+        const confirmDelete = window.confirm(`Delete folder ${folder.name}?`);
+
+        if (!confirmDelete) return;
+
+        try {
+            await workspaceHandle.removeEntry(folder.name, {
+                recursive: true,
+            });
+
+            await refreshWorkspace();
+        } catch (err) {
+            console.error("Delete folder failed:", err);
+        }
+    };
+
+    const deleteNode = async (node) => {
+        if (node.kind === "file") {
+            return deleteFile(node);
+        }
+
+        if (node.kind === "directory") {
+            return deleteFolder(node);
+        }
+    };
+
     const workspaceTree = useMemo(
-        () => buildTree(workspaceFiles.filter((f) => f.kind === "file")),
+        () => buildTree(workspaceFiles),
         [workspaceFiles],
     );
 
@@ -167,7 +200,7 @@ export default function useWorkspaceManager(openOrUpdateTab) {
         createFile,
         createFolder,
         openWorkspaceFile,
-        renameFile,
-        deleteFile,
+        renameNode,
+        deleteNode,
     };
 }

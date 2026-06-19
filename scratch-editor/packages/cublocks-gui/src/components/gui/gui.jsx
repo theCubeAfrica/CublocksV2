@@ -318,8 +318,8 @@ const GUIComponent = (props) => {
         createFile,
         createFolder,
         openWorkspaceFile,
-        renameFile,
-        deleteFile,
+        renameNode,
+        deleteNode,
     } = useWorkspaceManager(openOrUpdateTab);
 
     const newFile = async () => {
@@ -749,8 +749,8 @@ const GUIComponent = (props) => {
                                                 openWorkspaceFile={
                                                     openWorkspaceFile
                                                 }
-                                                renameFile={renameFile}
-                                                deleteFile={deleteFile}
+                                                renameNode={renameNode}
+                                                deleteNode={deleteNode}
                                                 deviceFiles={deviceFiles}
                                                 listDeviceFiles={
                                                     listDeviceFiles

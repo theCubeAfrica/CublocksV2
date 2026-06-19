@@ -14,8 +14,8 @@ export default function PythonEditorPanel({
     saveCurrentFile,
     uploadCurrentTab,
     openWorkspaceFile,
-    renameFile,
-    deleteFile,
+    renameNode,
+    deleteNode,
 
     deviceFiles,
     listDeviceFiles,
@@ -38,8 +38,8 @@ export default function PythonEditorPanel({
                 saveCurrentFile={saveCurrentFile}
                 uploadCurrentTab={uploadCurrentTab}
                 openWorkspaceFile={openWorkspaceFile}
-                renameFile={renameFile}
-                deleteFile={deleteFile}
+                renameNode={renameNode}
+                deleteNode={deleteNode}
                 deviceFiles={deviceFiles}
                 listDeviceFiles={listDeviceFiles}
                 openDeviceFile={openDeviceFile}

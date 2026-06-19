@@ -6,13 +6,22 @@ export const buildTree = (files) => {
         let current = root;
 
         parts.forEach((part, index) => {
-            const isFile = index === parts.length - 1;
+            const isLast = index === parts.length - 1;
+            const currentPath = parts.slice(0, index + 1).join("/");
 
-            if (isFile) {
+            if (isLast && file.kind === "file") {
                 current[part] = file;
             } else {
-                current[part] = current[part] || {};
-                current = current[part];
+                if (!current[part]) {
+                    current[part] = {
+                        kind: "directory",
+                        name: part,
+                        path: currentPath,
+                        children: {},
+                    };
+                }
+
+                current = current[part].children;
             }
         });
     });
