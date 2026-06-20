@@ -15,6 +15,8 @@ export default function WorkspacePanel({
     deviceFiles,
     listDeviceFiles,
     openDeviceFile,
+    createFileInFolder,
+    createFolderInFolder,
 }) {
     return (
         <div className={styles.container}>
@@ -50,6 +52,8 @@ export default function WorkspacePanel({
                     onOpen={openWorkspaceFile}
                     onRename={renameNode}
                     onDelete={deleteNode}
+                    onCreateFile={createFileInFolder}
+                    onCreateFolder={createFolderInFolder}
                 />
             ))}
 

@@ -5,6 +5,10 @@ export default function ContextMenu({
     visible,
     x,
     y,
+    type = "file",
+    onOpen,
+    onNewFile,
+    onNewFolder,
     onRename,
     onDelete,
     onClose,
@@ -21,10 +25,46 @@ export default function ContextMenu({
                 }}
                 onClick={(e) => e.stopPropagation()}
             >
+                {type === "file" && (
+                    <div
+                        className={styles.item}
+                        onClick={() => {
+                            onOpen?.();
+                            onClose();
+                        }}
+                    >
+                        Open
+                    </div>
+                )}
+
+                {type === "folder" && (
+                    <>
+                        <div
+                            className={styles.item}
+                            onClick={() => {
+                                onNewFile?.();
+                                onClose();
+                            }}
+                        >
+                            New File
+                        </div>
+
+                        <div
+                            className={styles.item}
+                            onClick={() => {
+                                onNewFolder?.();
+                                onClose();
+                            }}
+                        >
+                            New Folder
+                        </div>
+                    </>
+                )}
+
                 <div
                     className={styles.item}
                     onClick={() => {
-                        onRename();
+                        onRename?.();
                         onClose();
                     }}
                 >
@@ -34,7 +74,7 @@ export default function ContextMenu({
                 <div
                     className={styles.deleteItem}
                     onClick={() => {
-                        onDelete();
+                        onDelete?.();
                         onClose();
                     }}
                 >

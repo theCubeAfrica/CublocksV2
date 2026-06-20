@@ -80,6 +80,57 @@ export default function useWorkspaceManager(openOrUpdateTab) {
         await refreshWorkspace();
     };
 
+    const getDirectoryHandleFromPath = async (path) => {
+        if (!workspaceHandle) return null;
+
+        const parts = path.split("/");
+        let currentHandle = workspaceHandle;
+
+        for (const part of parts) {
+            currentHandle = await currentHandle.getDirectoryHandle(part);
+        }
+
+        return currentHandle;
+    };
+
+    const createFileInFolder = async (folder) => {
+        const fileName = window.prompt("Enter file name");
+
+        if (!fileName) return;
+
+        try {
+            const dirHandle = await getDirectoryHandleFromPath(folder.path);
+
+            const fileHandle = await dirHandle.getFileHandle(fileName, {
+                create: true,
+            });
+
+            await refreshWorkspace();
+
+            openOrUpdateTab(fileName, "", "workspace", fileHandle);
+        } catch (err) {
+            console.error("Create file failed:", err);
+        }
+    };
+
+    const createFolderInFolder = async (folder) => {
+        const folderName = window.prompt("Enter folder name");
+
+        if (!folderName) return;
+
+        try {
+            const dirHandle = await getDirectoryHandleFromPath(folder.path);
+
+            await dirHandle.getDirectoryHandle(folderName, {
+                create: true,
+            });
+
+            await refreshWorkspace();
+        } catch (err) {
+            console.error("Create folder failed:", err);
+        }
+    };
+
     const openWorkspaceFile = async (file) => {
         if (file.kind !== "file") return;
 
@@ -199,8 +250,11 @@ export default function useWorkspaceManager(openOrUpdateTab) {
         refreshWorkspace,
         createFile,
         createFolder,
+        createFileInFolder,
+        createFolderInFolder,
         openWorkspaceFile,
         renameNode,
         deleteNode,
+        
     };
 }

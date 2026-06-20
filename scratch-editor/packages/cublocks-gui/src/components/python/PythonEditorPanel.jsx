@@ -27,6 +27,8 @@ export default function PythonEditorPanel({
     closeTab,
     currentFile,
     handleAceCodeChange,
+    createFileInFolder,
+    createFolderInFolder,
 }) {
     return (
         <div className={styles.container}>
@@ -43,6 +45,8 @@ export default function PythonEditorPanel({
                 deviceFiles={deviceFiles}
                 listDeviceFiles={listDeviceFiles}
                 openDeviceFile={openDeviceFile}
+                createFileInFolder={createFileInFolder}
+                createFolderInFolder={createFolderInFolder}
             />
 
             <div className={styles.editorContainer}>

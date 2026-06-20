@@ -317,6 +317,8 @@ const GUIComponent = (props) => {
         openWorkspace,
         createFile,
         createFolder,
+        createFileInFolder,
+        createFolderInFolder,
         openWorkspaceFile,
         renameNode,
         deleteNode,
@@ -751,6 +753,12 @@ const GUIComponent = (props) => {
                                                 }
                                                 renameNode={renameNode}
                                                 deleteNode={deleteNode}
+                                                createFileInFolder={
+                                                    createFileInFolder
+                                                }
+                                                createFolderInFolder={
+                                                    createFolderInFolder
+                                                }
                                                 deviceFiles={deviceFiles}
                                                 listDeviceFiles={
                                                     listDeviceFiles

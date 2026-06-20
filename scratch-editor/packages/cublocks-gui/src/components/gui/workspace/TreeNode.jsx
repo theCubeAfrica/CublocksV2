@@ -35,7 +35,15 @@ const getFileIcon = (name, isFolder = false) => {
     }
 };
 
-export default function TreeNode({ name, node, onOpen, onRename, onDelete }) {
+export default function TreeNode({
+    name,
+    node,
+    onOpen,
+    onRename,
+    onDelete,
+    onCreateFile,
+    onCreateFolder,
+}) {
     const [expanded, setExpanded] = useState(true);
 
     const [menu, setMenu] = useState({
@@ -51,6 +59,14 @@ export default function TreeNode({ name, node, onOpen, onRename, onDelete }) {
             visible: true,
             x: e.clientX,
             y: e.clientY,
+        });
+    };
+
+    const closeMenu = () => {
+        setMenu({
+            visible: false,
+            x: 0,
+            y: 0,
         });
     };
 
@@ -71,15 +87,11 @@ export default function TreeNode({ name, node, onOpen, onRename, onDelete }) {
                     visible={menu.visible}
                     x={menu.x}
                     y={menu.y}
+                    type="file"
+                    onOpen={() => onOpen(node)}
                     onRename={() => onRename(node)}
                     onDelete={() => onDelete(node)}
-                    onClose={() =>
-                        setMenu({
-                            visible: false,
-                            x: 0,
-                            y: 0,
-                        })
-                    }
+                    onClose={closeMenu}
                 />
             </>
         );
@@ -107,6 +119,8 @@ export default function TreeNode({ name, node, onOpen, onRename, onDelete }) {
                                     onOpen={onOpen}
                                     onRename={onRename}
                                     onDelete={onDelete}
+                                    onCreateFile={onCreateFile}
+                                    onCreateFolder={onCreateFolder}
                                 />
                             ),
                         )}
@@ -118,15 +132,18 @@ export default function TreeNode({ name, node, onOpen, onRename, onDelete }) {
                 visible={menu.visible}
                 x={menu.x}
                 y={menu.y}
+                type="folder"
+                onNewFile={() => {
+                    console.log("TREE NODE -> NEW FILE", node);
+                    onCreateFile?.(node);
+                }}
+                onNewFolder={() => {
+                    console.log("TREE NODE -> NEW FOLDER", node);
+                    onCreateFolder?.(node);
+                }}
                 onRename={() => onRename(node)}
                 onDelete={() => onDelete(node)}
-                onClose={() =>
-                    setMenu({
-                        visible: false,
-                        x: 0,
-                        y: 0,
-                    })
-                }
+                onClose={closeMenu}
             />
         </>
     );
