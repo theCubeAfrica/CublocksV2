@@ -1,35 +1,43 @@
-export const runDiagnostics = (monaco, model) => {
-    console.log("runDiagnostics called");
+export const runCublocksDiagnostics = async (monaco, model) => {
     const code = model.getValue();
     const lines = code.split("\n");
 
     const markers = [];
 
+    const knownApis = [
+        "motor_forward",
+        "motor_backward",
+        "motor_stop",
+        "servo_move",
+        "led_on",
+        "led_off",
+        "buzzer_on",
+        "buzzer_off",
+    ];
+
     lines.forEach((line, index) => {
         const lineNumber = index + 1;
 
-        // Rule 1: Missing closing parenthesis
         const openParens = (line.match(/\(/g) || []).length;
         const closeParens = (line.match(/\)/g) || []).length;
 
         if (openParens > closeParens) {
             markers.push({
                 startLineNumber: lineNumber,
-                startColumn: line.length,
+                startColumn: line.length || 1,
                 endLineNumber: lineNumber,
-                endColumn: line.length + 1,
+                endColumn: (line.length || 1) + 1,
                 message: "Missing closing bracket ')'",
                 severity: monaco.MarkerSeverity.Error,
             });
         }
 
-        // Rule 2: servo_move(angle)
-        const servoMatch = line.match(/servo_move\((\d+)\)/);
+        const servoMatch = line.match(/servo_move\(([^)]+)\)/);
 
         if (servoMatch) {
             const angle = Number(servoMatch[1]);
 
-            if (angle < 0 || angle > 180) {
+            if (!Number.isNaN(angle) && (angle < 0 || angle > 180)) {
                 markers.push({
                     startLineNumber: lineNumber,
                     startColumn: 1,
@@ -41,7 +49,6 @@ export const runDiagnostics = (monaco, model) => {
             }
         }
 
-        // Rule 3: sleep(-x)
         const sleepMatch = line.match(/sleep\((-?\d+)\)/);
 
         if (sleepMatch) {
@@ -58,8 +65,31 @@ export const runDiagnostics = (monaco, model) => {
                 });
             }
         }
+
+        const apiMatch = line.match(/^([a-zA-Z_]\w*)\(/);
+
+        if (apiMatch) {
+            const functionName = apiMatch[1];
+
+            if (
+                functionName.startsWith("motor_") ||
+                functionName.startsWith("servo_") ||
+                functionName.startsWith("led_") ||
+                functionName.startsWith("buzzer_")
+            ) {
+                if (!knownApis.includes(functionName)) {
+                    markers.push({
+                        startLineNumber: lineNumber,
+                        startColumn: 1,
+                        endLineNumber: lineNumber,
+                        endColumn: line.length + 1,
+                        message: `Unknown Cublocks API: ${functionName}`,
+                        severity: monaco.MarkerSeverity.Warning,
+                    });
+                }
+            }
+        }
     });
 
-    monaco.editor.setModelMarkers(model, "cublocks", markers);
     return markers;
 };

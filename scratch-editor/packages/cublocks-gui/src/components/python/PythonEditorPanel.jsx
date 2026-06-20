@@ -6,6 +6,7 @@ import MonacoTab from "../MonacoTab/MonacoTab.jsx";
 import ErrorPanel from "../ErrorPanel/ErrorPanel";
 
 import styles from "./PythonEditorPanel.css";
+import OutputConsole from "./OutputConsole";
 
 export default function PythonEditorPanel({
     workspaceTree,
@@ -121,6 +122,25 @@ export default function PythonEditorPanel({
         };
     }, [saveCurrentFile, uploadCurrentTab, closeTab, currentFile]);
 
+    const [output, setOutput] = useState([]);
+    const handleRun = () => {
+        setOutput(["Running Python...", "Hello World"]);
+        setBottomTab("output");
+    };
+
+    const [bottomTab, setBottomTab] = useState("output");
+    React.useEffect(() => {
+        if (diagnostics.length > 0) {
+            setBottomTab("problems");
+        }
+    }, [diagnostics]);
+
+    React.useEffect(() => {
+        if (output.length > 0) {
+            setBottomTab("output");
+        }
+    }, [output]);
+
     return (
         <div className={styles.container}>
             <div
@@ -225,7 +245,60 @@ export default function PythonEditorPanel({
                         />
                     </div>
 
-                    <ErrorPanel diagnostics={diagnostics} />
+                    {(diagnostics.length > 0 || output.length > 0) && (
+                        <div className={styles.bottomPanel}>
+                            <div className={styles.bottomTabs}>
+                                <button
+                                    className={
+                                        bottomTab === "problems"
+                                            ? styles.activeBottomTab
+                                            : styles.bottomTab
+                                    }
+                                    onClick={() => setBottomTab("problems")}
+                                >
+                                    Problems ({diagnostics.length})
+                                </button>
+
+                                <button
+                                    className={
+                                        bottomTab === "output"
+                                            ? styles.activeBottomTab
+                                            : styles.bottomTab
+                                    }
+                                    onClick={() => setBottomTab("output")}
+                                >
+                                    Output
+                                </button>
+
+                                <button
+                                    className={
+                                        bottomTab === "terminal"
+                                            ? styles.activeBottomTab
+                                            : styles.bottomTab
+                                    }
+                                    onClick={() => setBottomTab("terminal")}
+                                >
+                                    Terminal
+                                </button>
+                            </div>
+
+                            <div className={styles.bottomContent}>
+                                {bottomTab === "problems" && (
+                                    <ErrorPanel diagnostics={diagnostics} />
+                                )}
+
+                                {bottomTab === "output" && (
+                                    <OutputConsole output={output} />
+                                )}
+
+                                {bottomTab === "terminal" && (
+                                    <div className={styles.terminalPlaceholder}>
+                                        Terminal coming soon...
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div className={styles.statusBar}>
@@ -239,6 +312,8 @@ export default function PythonEditorPanel({
                             <span className={styles.unsaved}>Unsaved</span>
                         )}
                     </div>
+
+                    <button onClick={handleRun}>▶ Run</button>
 
                     <div className={styles.statusRight}>
                         <span

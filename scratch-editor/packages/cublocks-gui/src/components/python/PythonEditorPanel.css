@@ -11,6 +11,8 @@
     flex-direction: column;
     height: 100%;
     min-width: 0;
+    min-height: 0; /* IMPORTANT */
+    overflow: hidden; /* IMPORTANT */
 }
 
 .tabsBar {
@@ -60,9 +62,71 @@
     color: red;
 }
 
+.mainContent {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden; /* IMPORTANT */
+}
+
 .editor {
     flex: 1;
     min-height: 0;
+    overflow: hidden; /* IMPORTANT */
+}
+
+.bottomPanel {
+    height: 180px;
+    min-height: 120px;
+    max-height: 250px;
+    border-top: 1px solid #ccc;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.bottomTabs {
+    display: flex;
+    background: #f3f3f3;
+    border-bottom: 1px solid #ccc;
+    flex-shrink: 0;
+}
+
+.bottomTab,
+.activeBottomTab {
+    padding: 8px 14px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.bottomTab:hover {
+    background: #e8e8e8;
+}
+
+.activeBottomTab {
+    background: #fff;
+    font-weight: bold;
+    border-bottom: 2px solid #4a90e2;
+}
+
+.bottomContent {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.terminalPlaceholder {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1e1e1e;
+    color: #888;
+    font-family: monospace;
 }
 
 .statusBar {
@@ -95,11 +159,4 @@
 
 .disconnected {
     color: #ffb3b3;
-}
-
-.mainContent {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
 }

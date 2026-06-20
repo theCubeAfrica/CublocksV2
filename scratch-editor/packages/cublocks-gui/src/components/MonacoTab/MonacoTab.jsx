@@ -6,7 +6,7 @@ import {
     registerMicroPythonHover,
 } from "./micropythonCompletions";
 
-import { runDiagnostics } from "./diagnostics";
+import { runDiagnostics } from "./diagnostics/index.js";
 
 export default function MonacoTab({
     code,
@@ -39,31 +39,28 @@ export default function MonacoTab({
         initializedRef.current = true;
     }, [monaco]);
 
-    React.useEffect(() => {
-    if (!monaco || !editorRef.current) return;
-
-    const model = editorRef.current.getModel();
-
-    if (model) {
-        const markers = runDiagnostics(monaco, model);
-        onDiagnosticsChange?.(markers);
-    }
-}, [monaco, code]);
-
-    const handleChange = (value) => {
-        console.log("handleChange fired");
-        const updatedCode = value || "";
-
-        onCodeChange(updatedCode);
-
+    const runEditorDiagnostics = React.useCallback(async () => {
         if (!monaco || !editorRef.current) return;
 
         const model = editorRef.current.getModel();
 
-        if (model) {
-            const markers = runDiagnostics(monaco, model);
-            onDiagnosticsChange?.(markers);
-        }
+        if (!model) return;
+
+        const markers = await runDiagnostics(monaco, model);
+
+        onDiagnosticsChange?.(markers);
+    }, [monaco, onDiagnosticsChange]);
+
+    React.useEffect(() => {
+        runEditorDiagnostics();
+    }, [code, runEditorDiagnostics]);
+
+    const handleChange = async (value) => {
+        const updatedCode = value || "";
+
+        onCodeChange(updatedCode);
+
+        await runEditorDiagnostics();
     };
 
     return (
