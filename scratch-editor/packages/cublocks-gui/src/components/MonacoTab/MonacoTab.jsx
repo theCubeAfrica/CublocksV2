@@ -1,12 +1,27 @@
 import React from "react";
 import Editor, { useMonaco } from "@monaco-editor/react";
+
 import {
     registerMicroPythonCompletions,
     registerMicroPythonHover,
 } from "./micropythonCompletions";
 
-export default function MonacoTab({ code, onCodeChange, onCursorChange }) {
+import { runDiagnostics } from "./diagnostics";
+
+export default function MonacoTab({
+    code,
+    onCodeChange,
+    onCursorChange,
+    onDiagnosticsChange,
+}) {
+    const monaco = useMonaco();
+
+    const initializedRef = React.useRef(false);
+    const editorRef = React.useRef(null);
+
     const handleEditorDidMount = (editor) => {
+        editorRef.current = editor;
+
         editor.onDidChangeCursorPosition((e) => {
             onCursorChange?.({
                 line: e.position.lineNumber,
@@ -15,14 +30,41 @@ export default function MonacoTab({ code, onCodeChange, onCursorChange }) {
         });
     };
 
-    const monaco = useMonaco();
-
     React.useEffect(() => {
-        if (!monaco) return;
+        if (!monaco || initializedRef.current) return;
 
         registerMicroPythonCompletions(monaco);
         registerMicroPythonHover(monaco);
+
+        initializedRef.current = true;
     }, [monaco]);
+
+    React.useEffect(() => {
+    if (!monaco || !editorRef.current) return;
+
+    const model = editorRef.current.getModel();
+
+    if (model) {
+        const markers = runDiagnostics(monaco, model);
+        onDiagnosticsChange?.(markers);
+    }
+}, [monaco, code]);
+
+    const handleChange = (value) => {
+        console.log("handleChange fired");
+        const updatedCode = value || "";
+
+        onCodeChange(updatedCode);
+
+        if (!monaco || !editorRef.current) return;
+
+        const model = editorRef.current.getModel();
+
+        if (model) {
+            const markers = runDiagnostics(monaco, model);
+            onDiagnosticsChange?.(markers);
+        }
+    };
 
     return (
         <div
@@ -35,7 +77,7 @@ export default function MonacoTab({ code, onCodeChange, onCursorChange }) {
                 height="100%"
                 defaultLanguage="python"
                 value={code}
-                onChange={(value) => onCodeChange(value || "")}
+                onChange={handleChange}
                 onMount={handleEditorDidMount}
                 theme="vs"
                 options={{
@@ -45,10 +87,13 @@ export default function MonacoTab({ code, onCodeChange, onCursorChange }) {
                     wordWrap: "on",
                     scrollBeyondLastLine: false,
                     tabSize: 4,
+
                     autoClosingBrackets: "always",
                     autoClosingQuotes: "always",
+
                     formatOnPaste: true,
                     formatOnType: true,
+
                     mouseWheelZoom: true,
                     smoothScrolling: true,
                     cursorBlinking: "smooth",

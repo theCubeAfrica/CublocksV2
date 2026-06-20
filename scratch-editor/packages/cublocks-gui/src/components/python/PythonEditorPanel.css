@@ -96,3 +96,10 @@
 .disconnected {
     color: #ffb3b3;
 }
+
+.mainContent {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}

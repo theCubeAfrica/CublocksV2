@@ -3,6 +3,7 @@ import classNames from "classnames";
 
 import WorkspacePanel from "../gui/workspace/WorkspacePanel.jsx";
 import MonacoTab from "../MonacoTab/MonacoTab.jsx";
+import ErrorPanel from "../ErrorPanel/ErrorPanel";
 
 import styles from "./PythonEditorPanel.css";
 
@@ -34,7 +35,16 @@ export default function PythonEditorPanel({
         const saved = localStorage.getItem("python-sidebar-width");
         return saved ? Number(saved) : 280;
     });
+
     const [isDragging, setIsDragging] = useState(false);
+    const [isHoveringDivider, setIsHoveringDivider] = useState(false);
+
+    const [cursorPosition, setCursorPosition] = useState({
+        line: 1,
+        column: 1,
+    });
+
+    const [diagnostics, setDiagnostics] = useState([]);
 
     const handleMouseDown = () => {
         setIsDragging(true);
@@ -64,18 +74,15 @@ export default function PythonEditorPanel({
             window.removeEventListener("mousemove", handleMouseMove);
             window.removeEventListener("mouseup", handleMouseUp);
         };
-    }, [isDragging]);
+    }, [handleMouseMove, handleMouseUp]);
 
     React.useEffect(() => {
         localStorage.setItem("python-sidebar-width", sidebarWidth);
     }, [sidebarWidth]);
 
-    const [isHoveringDivider, setIsHoveringDivider] = useState(false);
-
-    const [cursorPosition, setCursorPosition] = useState({
-        line: 1,
-        column: 1,
-    });
+    React.useEffect(() => {
+        setDiagnostics([]);
+    }, [activeFile]);
 
     const sourceLabel =
         currentFile?.source === "device"
@@ -84,7 +91,8 @@ export default function PythonEditorPanel({
               ? "Workspace"
               : "Generated";
 
-    const connectionStatus = "Connected"; // later dynamic from serial manager
+    const connectionStatus = "Connected";
+
     React.useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.ctrlKey && e.key === "s") {
@@ -162,7 +170,6 @@ export default function PythonEditorPanel({
             </div>
 
             <div className={styles.editorContainer}>
-                {/* Tabs */}
                 <div className={styles.tabsBar}>
                     {openFiles.map((file) => {
                         const sourceIcon =
@@ -208,15 +215,19 @@ export default function PythonEditorPanel({
                     })}
                 </div>
 
-                {/* Editor */}
-                <div className={styles.editor}>
-                    <MonacoTab
-                        key={currentFile?.id}
-                        code={currentFile?.content || ""}
-                        onCodeChange={handleAceCodeChange}
-                        onCursorChange={setCursorPosition}
-                    />
+                <div className={styles.mainContent}>
+                    <div className={styles.editor}>
+                        <MonacoTab
+                            code={currentFile?.content || ""}
+                            onCodeChange={handleAceCodeChange}
+                            onCursorChange={setCursorPosition}
+                            onDiagnosticsChange={setDiagnostics}
+                        />
+                    </div>
+
+                    <ErrorPanel diagnostics={diagnostics} />
                 </div>
+
                 <div className={styles.statusBar}>
                     <div className={styles.statusLeft}>
                         <span>{currentFile?.name || "No File"}</span>
