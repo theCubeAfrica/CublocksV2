@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import classNames from "classnames";
 
 import WorkspacePanel from "../gui/workspace/WorkspacePanel.jsx";
-import AceTab from "../AceTab/AceTab.jsx";
+import MonacoTab from "../MonacoTab/MonacoTab.jsx";
 
 import styles from "./PythonEditorPanel.css";
 
@@ -169,7 +169,7 @@ export default function PythonEditorPanel({
 
                 {/* Editor */}
                 <div className={styles.editor}>
-                    <AceTab
+                    <MonacoTab
                         key={currentFile?.id}
                         code={currentFile?.content || ""}
                         onCodeChange={handleAceCodeChange}
