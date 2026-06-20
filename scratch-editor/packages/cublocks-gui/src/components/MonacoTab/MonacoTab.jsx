@@ -1,5 +1,9 @@
 import React from "react";
-import Editor from "@monaco-editor/react";
+import Editor, { useMonaco } from "@monaco-editor/react";
+import {
+    registerMicroPythonCompletions,
+    registerMicroPythonHover,
+} from "./micropythonCompletions";
 
 export default function MonacoTab({ code, onCodeChange, onCursorChange }) {
     const handleEditorDidMount = (editor) => {
@@ -10,6 +14,15 @@ export default function MonacoTab({ code, onCodeChange, onCursorChange }) {
             });
         });
     };
+
+    const monaco = useMonaco();
+
+    React.useEffect(() => {
+        if (!monaco) return;
+
+        registerMicroPythonCompletions(monaco);
+        registerMicroPythonHover(monaco);
+    }, [monaco]);
 
     return (
         <div
@@ -40,6 +53,12 @@ export default function MonacoTab({ code, onCodeChange, onCursorChange }) {
                     smoothScrolling: true,
                     cursorBlinking: "smooth",
                     renderLineHighlight: "all",
+
+                    quickSuggestions: true,
+                    suggestOnTriggerCharacters: true,
+                    acceptSuggestionOnEnter: "on",
+                    tabCompletion: "on",
+
                     padding: {
                         top: 10,
                     },
