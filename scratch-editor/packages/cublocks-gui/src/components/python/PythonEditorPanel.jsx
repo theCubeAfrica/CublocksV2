@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import classNames from "classnames";
 
 import WorkspacePanel from "../gui/workspace/WorkspacePanel.jsx";
@@ -30,24 +30,95 @@ export default function PythonEditorPanel({
     createFileInFolder,
     createFolderInFolder,
 }) {
+    const [sidebarWidth, setSidebarWidth] = useState(() => {
+        const saved = localStorage.getItem("python-sidebar-width");
+        return saved ? Number(saved) : 280;
+    });
+    const [isDragging, setIsDragging] = useState(false);
+
+    const handleMouseDown = () => {
+        setIsDragging(true);
+        document.body.style.userSelect = "none";
+    };
+
+    const handleMouseMove = React.useCallback(
+        (e) => {
+            if (!isDragging) return;
+
+            const newWidth = Math.max(180, Math.min(500, e.clientX));
+            setSidebarWidth(newWidth);
+        },
+        [isDragging],
+    );
+
+    const handleMouseUp = React.useCallback(() => {
+        setIsDragging(false);
+        document.body.style.userSelect = "";
+    }, []);
+
+    React.useEffect(() => {
+        window.addEventListener("mousemove", handleMouseMove);
+        window.addEventListener("mouseup", handleMouseUp);
+
+        return () => {
+            window.removeEventListener("mousemove", handleMouseMove);
+            window.removeEventListener("mouseup", handleMouseUp);
+        };
+    }, [isDragging]);
+
+    React.useEffect(() => {
+        localStorage.setItem("python-sidebar-width", sidebarWidth);
+    }, [sidebarWidth]);
+
+    const [isHoveringDivider, setIsHoveringDivider] = useState(false);
+
     return (
         <div className={styles.container}>
-            <WorkspacePanel
-                workspaceTree={workspaceTree}
-                openWorkspace={openWorkspace}
-                newFile={newFile}
-                newFolder={newFolder}
-                saveCurrentFile={saveCurrentFile}
-                uploadCurrentTab={uploadCurrentTab}
-                openWorkspaceFile={openWorkspaceFile}
-                renameNode={renameNode}
-                deleteNode={deleteNode}
-                deviceFiles={deviceFiles}
-                listDeviceFiles={listDeviceFiles}
-                openDeviceFile={openDeviceFile}
-                createFileInFolder={createFileInFolder}
-                createFolderInFolder={createFolderInFolder}
-            />
+            <div
+                style={{
+                    width: sidebarWidth,
+                    minWidth: sidebarWidth,
+                    maxWidth: sidebarWidth,
+                    display: "flex",
+                    position: "relative",
+                }}
+            >
+                <WorkspacePanel
+                    workspaceTree={workspaceTree}
+                    openWorkspace={openWorkspace}
+                    newFile={newFile}
+                    newFolder={newFolder}
+                    saveCurrentFile={saveCurrentFile}
+                    uploadCurrentTab={uploadCurrentTab}
+                    openWorkspaceFile={openWorkspaceFile}
+                    renameNode={renameNode}
+                    deleteNode={deleteNode}
+                    deviceFiles={deviceFiles}
+                    listDeviceFiles={listDeviceFiles}
+                    openDeviceFile={openDeviceFile}
+                    createFileInFolder={createFileInFolder}
+                    createFolderInFolder={createFolderInFolder}
+                />
+
+                <div
+                    onMouseDown={handleMouseDown}
+                    onMouseEnter={() => setIsHoveringDivider(true)}
+                    onMouseLeave={() => setIsHoveringDivider(false)}
+                    style={{
+                        width: "8px",
+                        cursor: "col-resize",
+                        position: "absolute",
+                        top: 0,
+                        right: -4,
+                        bottom: 0,
+                        zIndex: 10,
+                        background:
+                            isDragging || isHoveringDivider
+                                ? "#4a90e2"
+                                : "transparent",
+                    }}
+                />
+            </div>
 
             <div className={styles.editorContainer}>
                 {/* Tabs */}
@@ -58,7 +129,7 @@ export default function PythonEditorPanel({
                                 ? "📟"
                                 : file.source === "workspace"
                                   ? "📁"
-                                  : "⚙️";
+                                  : "🐍";
 
                         return (
                             <div

@@ -57,7 +57,7 @@ export default function WorkspacePanel({
                 />
             ))}
 
-            <div className={styles.sectionTitle}>ESP32 Device</div>
+            <div className={styles.sectionTitle}>Micropython Device</div>
 
             <button className={styles.button} onClick={listDeviceFiles}>
                 Refresh Device

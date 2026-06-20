@@ -438,10 +438,9 @@ const GUIComponent = (props) => {
 
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
-    //serial
-    // === Live Terminal Support ===
+   
 
-    // === FULL ESP32 WebSerial Control (Connect, Run, Upload, Stop, Reset) ===
+  
 
     //...................................................................................
 

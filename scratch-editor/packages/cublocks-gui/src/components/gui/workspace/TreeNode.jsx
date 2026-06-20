@@ -10,26 +10,19 @@ const getFileIcon = (name, isFolder = false) => {
     switch (ext) {
         case "py":
             return "🐍";
-
         case "json":
             return "⚙️";
-
         case "txt":
             return "📄";
-
         case "js":
         case "jsx":
             return "🟨";
-
         case "css":
             return "🎨";
-
         case "html":
             return "🌐";
-
         case "md":
             return "📝";
-
         default:
             return "📄";
     }
@@ -45,16 +38,19 @@ export default function TreeNode({
     onCreateFolder,
 }) {
     const [expanded, setExpanded] = useState(true);
-
     const [menu, setMenu] = useState({
         visible: false,
         x: 0,
         y: 0,
     });
 
+    const [isRenaming, setIsRenaming] = useState(false);
+    const [renameValue, setRenameValue] = useState(name);
+
+    const isFile = node.kind === "file";
+
     const openContextMenu = (e) => {
         e.preventDefault();
-
         setMenu({
             visible: true,
             x: e.clientX,
@@ -70,17 +66,63 @@ export default function TreeNode({
         });
     };
 
-    const isFile = node.kind === "file";
+    const startRename = () => {
+        setRenameValue(name);
+        setIsRenaming(true);
+    };
+
+    const cancelRename = () => {
+        setRenameValue(name);
+        setIsRenaming(false);
+    };
+
+    const handleRename = () => {
+        if (!renameValue.trim()) {
+            cancelRename();
+            return;
+        }
+
+        const newName = renameValue.trim();
+
+        setIsRenaming(false); // close BEFORE async
+        onRename(node, newName);
+    };
 
     if (isFile) {
         return (
             <>
                 <div
                     className={styles.file}
-                    onClick={() => onOpen(node)}
+                    onClick={() => {
+                        if (!isRenaming) onOpen(node);
+                    }}
                     onContextMenu={openContextMenu}
                 >
-                    {getFileIcon(name)} {name}
+                    <>
+                        <span className={styles.arrow}></span>
+
+                        <span className={styles.icon}>{getFileIcon(name)}</span>
+
+                        <span className={styles.name}>
+                            {isRenaming ? (
+                                <input
+                                    autoFocus
+                                    value={renameValue}
+                                    onChange={(e) =>
+                                        setRenameValue(e.target.value)
+                                    }
+                                    onBlur={cancelRename}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") handleRename();
+                                        if (e.key === "Escape") cancelRename();
+                                    }}
+                                />
+                            ) : (
+                                name
+                            )}
+                        </span>
+                    </>
                 </div>
 
                 <ContextMenu
@@ -89,7 +131,7 @@ export default function TreeNode({
                     y={menu.y}
                     type="file"
                     onOpen={() => onOpen(node)}
-                    onRename={() => onRename(node)}
+                    onRename={startRename}
                     onDelete={() => onDelete(node)}
                     onClose={closeMenu}
                 />
@@ -102,10 +144,44 @@ export default function TreeNode({
             <div>
                 <div
                     className={styles.folder}
-                    onClick={() => setExpanded(!expanded)}
+                    onClick={() => {
+                        if (!isRenaming) {
+                            setExpanded(!expanded);
+                        }
+                    }}
                     onContextMenu={openContextMenu}
                 >
-                    {expanded ? "📂" : getFileIcon(name, true)} {name}
+                    <>
+                        <span
+                            className={`${styles.arrow} ${expanded ? styles.arrowOpen : ""}`}
+                        >
+                            ▶
+                        </span>
+
+                        <span className={styles.icon}>
+                            {expanded ? "📂" : "📁"}
+                        </span>
+
+                        <span className={styles.name}>
+                            {isRenaming ? (
+                                <input
+                                    autoFocus
+                                    value={renameValue}
+                                    onChange={(e) =>
+                                        setRenameValue(e.target.value)
+                                    }
+                                    onBlur={cancelRename}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") handleRename();
+                                        if (e.key === "Escape") cancelRename();
+                                    }}
+                                />
+                            ) : (
+                                name
+                            )}
+                        </span>
+                    </>
                 </div>
 
                 {expanded && (
@@ -133,15 +209,9 @@ export default function TreeNode({
                 x={menu.x}
                 y={menu.y}
                 type="folder"
-                onNewFile={() => {
-                    console.log("TREE NODE -> NEW FILE", node);
-                    onCreateFile?.(node);
-                }}
-                onNewFolder={() => {
-                    console.log("TREE NODE -> NEW FOLDER", node);
-                    onCreateFolder?.(node);
-                }}
-                onRename={() => onRename(node)}
+                onNewFile={() => onCreateFile?.(node)}
+                onNewFolder={() => onCreateFolder?.(node)}
+                onRename={startRename}
                 onDelete={() => onDelete(node)}
                 onClose={closeMenu}
             />

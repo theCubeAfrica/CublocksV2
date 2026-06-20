@@ -146,20 +146,24 @@ export default function useWorkspaceManager(openOrUpdateTab) {
         }
     };
 
-    const renameFile = async (file) => {
-        const newName = window.prompt("Rename file", file.name);
-        if (file.path.includes("/")) {
-            alert("Nested file rename not supported yet");
-            return;
-        }
-
+    const renameFile = async (file, newName) => {
         if (!newName || newName === file.name) return;
 
         try {
+            const parts = file.path.split("/");
+            const oldName = parts.pop();
+            const parentPath = parts.join("/");
+
+            let parentHandle = workspaceHandle;
+
+            if (parentPath) {
+                parentHandle = await getDirectoryHandleFromPath(parentPath);
+            }
+
             const oldFile = await file.handle.getFile();
             const content = await oldFile.text();
 
-            const newHandle = await workspaceHandle.getFileHandle(newName, {
+            const newHandle = await parentHandle.getFileHandle(newName, {
                 create: true,
             });
 
@@ -167,7 +171,7 @@ export default function useWorkspaceManager(openOrUpdateTab) {
             await writable.write(content);
             await writable.close();
 
-            await workspaceHandle.removeEntry(file.name);
+            await parentHandle.removeEntry(oldName);
 
             await refreshWorkspace();
         } catch (err) {
@@ -177,47 +181,58 @@ export default function useWorkspaceManager(openOrUpdateTab) {
 
     const deleteFile = async (file) => {
         const confirmDelete = window.confirm(`Delete ${file.name}?`);
-        if (file.path.includes("/")) {
-            alert("Nested file delete not supported yet");
-            return;
-        }
-
         if (!confirmDelete) return;
 
         try {
-            await workspaceHandle.removeEntry(file.name);
+            const parts = file.path.split("/");
+            const fileName = parts.pop();
+            const parentPath = parts.join("/");
+
+            let parentHandle = workspaceHandle;
+
+            if (parentPath) {
+                parentHandle = await getDirectoryHandleFromPath(parentPath);
+            }
+
+            await parentHandle.removeEntry(fileName);
+
             await refreshWorkspace();
         } catch (err) {
             console.error("Delete failed:", err);
         }
     };
 
-    const renameFolder = async (folder) => {
+    const renameFolder = async (folder, newName) => {
         alert("Folder rename not implemented yet");
     };
 
-    const renameNode = async (node) => {
+    const renameNode = async (node, newName) => {
         if (node.kind === "file") {
-            return renameFile(node);
+            return renameFile(node, newName);
         }
 
         if (node.kind === "directory") {
-            return renameFolder(node);
+            return renameFolder(node, newName);
         }
     };
 
     const deleteFolder = async (folder) => {
-        if (folder.path.includes("/")) {
-            alert("Nested folder delete not supported yet");
-            return;
-        }
-
         const confirmDelete = window.confirm(`Delete folder ${folder.name}?`);
 
         if (!confirmDelete) return;
 
         try {
-            await workspaceHandle.removeEntry(folder.name, {
+            const parts = folder.path.split("/");
+            const folderName = parts.pop();
+            const parentPath = parts.join("/");
+
+            let parentHandle = workspaceHandle;
+
+            if (parentPath) {
+                parentHandle = await getDirectoryHandleFromPath(parentPath);
+            }
+
+            await parentHandle.removeEntry(folderName, {
                 recursive: true,
             });
 
@@ -255,6 +270,5 @@ export default function useWorkspaceManager(openOrUpdateTab) {
         openWorkspaceFile,
         renameNode,
         deleteNode,
-        
     };
 }
