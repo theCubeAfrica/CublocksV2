@@ -64,3 +64,35 @@
     flex: 1;
     min-height: 0;
 }
+
+.statusBar {
+    height: 26px;
+    background: #f3f3f3;
+    color: #333;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.statusLeft,
+.statusRight {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.unsaved {
+    color: #ffd166;
+    font-weight: bold;
+}
+
+.connected {
+    color: #90ee90;
+}
+
+.disconnected {
+    color: #ffb3b3;
+}

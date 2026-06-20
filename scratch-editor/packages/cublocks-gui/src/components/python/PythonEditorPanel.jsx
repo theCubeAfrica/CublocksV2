@@ -72,6 +72,47 @@ export default function PythonEditorPanel({
 
     const [isHoveringDivider, setIsHoveringDivider] = useState(false);
 
+    const [cursorPosition, setCursorPosition] = useState({
+        line: 1,
+        column: 1,
+    });
+
+    const sourceLabel =
+        currentFile?.source === "device"
+            ? "Device"
+            : currentFile?.source === "workspace"
+              ? "Workspace"
+              : "Generated";
+
+    const connectionStatus = "Connected"; // later dynamic from serial manager
+    React.useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.ctrlKey && e.key === "s") {
+                e.preventDefault();
+                saveCurrentFile();
+            }
+
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "s") {
+                e.preventDefault();
+                uploadCurrentTab();
+            }
+
+            if (e.ctrlKey && e.key.toLowerCase() === "w") {
+                e.preventDefault();
+
+                if (currentFile?.id !== "generated:main.py") {
+                    closeTab(currentFile.id);
+                }
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [saveCurrentFile, uploadCurrentTab, closeTab, currentFile]);
+
     return (
         <div className={styles.container}>
             <div
@@ -173,7 +214,39 @@ export default function PythonEditorPanel({
                         key={currentFile?.id}
                         code={currentFile?.content || ""}
                         onCodeChange={handleAceCodeChange}
+                        onCursorChange={setCursorPosition}
                     />
+                </div>
+                <div className={styles.statusBar}>
+                    <div className={styles.statusLeft}>
+                        <span>{currentFile?.name || "No File"}</span>
+                        <span>Python</span>
+                        <span>{sourceLabel}</span>
+                        <span>UTF-8</span>
+
+                        {currentFile?.dirty && (
+                            <span className={styles.unsaved}>Unsaved</span>
+                        )}
+                    </div>
+
+                    <div className={styles.statusRight}>
+                        <span
+                            className={
+                                connectionStatus === "Connected"
+                                    ? styles.connected
+                                    : styles.disconnected
+                            }
+                        >
+                            {connectionStatus === "Connected"
+                                ? "🟢 Connected"
+                                : "🔴 Disconnected"}
+                        </span>
+
+                        <span>
+                            Ln {cursorPosition.line}, Col{" "}
+                            {cursorPosition.column}
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>

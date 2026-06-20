@@ -1,7 +1,16 @@
 import React from "react";
 import Editor from "@monaco-editor/react";
 
-export default function MonacoTab({ code, onCodeChange }) {
+export default function MonacoTab({ code, onCodeChange, onCursorChange }) {
+    const handleEditorDidMount = (editor) => {
+        editor.onDidChangeCursorPosition((e) => {
+            onCursorChange?.({
+                line: e.position.lineNumber,
+                column: e.position.column,
+            });
+        });
+    };
+
     return (
         <div
             style={{
@@ -14,16 +23,26 @@ export default function MonacoTab({ code, onCodeChange }) {
                 defaultLanguage="python"
                 value={code}
                 onChange={(value) => onCodeChange(value || "")}
+                onMount={handleEditorDidMount}
                 theme="vs"
                 options={{
-                    minimap: {
-                        enabled: false,
-                    },
+                    minimap: { enabled: false },
                     fontSize: 14,
                     automaticLayout: true,
                     wordWrap: "on",
                     scrollBeyondLastLine: false,
                     tabSize: 4,
+                    autoClosingBrackets: "always",
+                    autoClosingQuotes: "always",
+                    formatOnPaste: true,
+                    formatOnType: true,
+                    mouseWheelZoom: true,
+                    smoothScrolling: true,
+                    cursorBlinking: "smooth",
+                    renderLineHighlight: "all",
+                    padding: {
+                        top: 10,
+                    },
                 }}
             />
         </div>
