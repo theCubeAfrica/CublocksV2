@@ -1,9 +1,13 @@
 let pyodide = null;
+let isLoading = false;
 
 const loadPyodideRuntime = async () => {
     if (pyodide) return pyodide;
+    if (isLoading) return;
 
-    console.log("Loading Pyodide in module worker...");
+    isLoading = true;
+
+    console.log("Loading Pyodide in worker...");
 
     const { loadPyodide } = await import("/static/pyodide/pyodide.mjs");
 
@@ -12,6 +16,8 @@ const loadPyodideRuntime = async () => {
     });
 
     console.log("Pyodide loaded in worker");
+
+    isLoading = false;
 
     return pyodide;
 };
@@ -49,3 +55,6 @@ self.onmessage = async (event) => {
         }
     }
 };
+
+// Warm-load immediately
+loadPyodideRuntime();

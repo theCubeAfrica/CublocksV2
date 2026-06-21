@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import classNames from "classnames";
 
 import WorkspacePanel from "../gui/workspace/WorkspacePanel.jsx";
@@ -9,6 +9,7 @@ import styles from "./PythonEditorPanel.css";
 import OutputConsole from "./OutputConsole";
 
 import { runPython, stopPython } from "../../lib/runtime/pythonRunner";
+import { createPythonWorker } from "../../lib/runtime/workerManager";
 
 export default function PythonEditorPanel({
     workspaceTree,
@@ -202,6 +203,10 @@ export default function PythonEditorPanel({
             setBottomTab("output");
         }
     }, [output]);
+
+    useEffect(() => {
+        createPythonWorker();
+    }, []);
 
     return (
         <div className={styles.container}>

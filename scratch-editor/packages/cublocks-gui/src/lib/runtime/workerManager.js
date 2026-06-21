@@ -2,6 +2,8 @@ let worker = null;
 
 export const createPythonWorker = () => {
     if (!worker) {
+        console.log("Creating Python worker...");
+
         worker = new Worker("/static/workers/pythonWorker.js", {
             type: "module",
         });
@@ -12,6 +14,7 @@ export const createPythonWorker = () => {
 
 export const stopPythonWorker = () => {
     if (worker) {
+        console.log("Stopping Python worker...");
         worker.terminate();
         worker = null;
     }
