@@ -8,7 +8,7 @@ import ErrorPanel from "../ErrorPanel/ErrorPanel";
 import styles from "./PythonEditorPanel.css";
 import OutputConsole from "./OutputConsole";
 
-import { runPython } from "../../lib/runtime/pythonRunner";
+import { runPython, stopPython } from "../../lib/runtime/pythonRunner";
 
 export default function PythonEditorPanel({
     workspaceTree,
@@ -134,42 +134,60 @@ export default function PythonEditorPanel({
 
     const [output, setOutput] = useState([]);
 
+    const [isRunning, setIsRunning] = useState(false);
+
     const handleRun = async () => {
-        if (!currentFile?.content) return;
+        if (!currentFile?.content || isRunning) return;
+        setIsRunning(true);
+        try {
+            setBottomTab("output");
+            setOutput(["Running..."]);
 
-        setBottomTab("output");
-        setOutput(["Running..."]);
+            const result = await runPython(currentFile.content);
 
-        const result = await runPython(currentFile.content);
+            setOutput(result.output);
 
-        setOutput(result.output);
+            console.log("RUN RESULT:", result);
+            console.log("MONACO REF:", monacoInstanceRef.current);
+            console.log("EDITOR REF:", editorInstanceRef.current);
 
-        console.log("RUN RESULT:", result);
-        console.log("MONACO REF:", monacoInstanceRef.current);
-        console.log("EDITOR REF:", editorInstanceRef.current);
+            if (!result.success && result.diagnostics?.length) {
+                const monaco = monacoInstanceRef.current;
+                const editor = editorInstanceRef.current;
 
-        if (!result.success && result.diagnostics?.length) {
-            const monaco = monacoInstanceRef.current;
-            const editor = editorInstanceRef.current;
+                if (monaco && editor) {
+                    const markers = result.diagnostics.map((diag) => ({
+                        startLineNumber: diag.line,
+                        startColumn: diag.column,
+                        endLineNumber: diag.line,
+                        endColumn: 999,
+                        message: diag.message,
+                        severity: monaco.MarkerSeverity.Error,
+                    }));
 
-            if (monaco && editor) {
-                const markers = result.diagnostics.map((diag) => ({
-                    startLineNumber: diag.line,
-                    startColumn: diag.column,
-                    endLineNumber: diag.line,
-                    endColumn: 999,
-                    message: diag.message,
-                    severity: monaco.MarkerSeverity.Error,
-                }));
+                    const model = editor.getModel();
 
-                const model = editor.getModel();
+                    monaco.editor.setModelMarkers(
+                        model,
+                        "python-runtime",
+                        markers,
+                    );
 
-                monaco.editor.setModelMarkers(model, "python-runtime", markers);
-
-                setDiagnostics(markers);
-                setBottomTab("problems");
+                    setDiagnostics(markers);
+                    setBottomTab("problems");
+                }
             }
+        } finally {
+            setIsRunning(false);
         }
+    };
+
+    const handleStop = () => {
+        stopPython();
+
+        setIsRunning(false);
+        setOutput((prev) => [...prev, "Execution stopped by user."]);
+        setBottomTab("output");
     };
 
     const [bottomTab, setBottomTab] = useState("output");
@@ -358,7 +376,11 @@ export default function PythonEditorPanel({
                         )}
                     </div>
 
-                    <button onClick={handleRun}>▶ Run</button>
+                    <button onClick={handleRun} disabled={isRunning}>
+                        {isRunning ? "Running..." : "▶ Run"}
+                    </button>
+
+                    {isRunning && <button onClick={handleStop}>Stop</button>}
 
                     <div className={styles.statusRight}>
                         <span

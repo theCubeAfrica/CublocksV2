@@ -1,0 +1,42 @@
+{
+  "name": "@jupyterlite/metapackage",
+  "version": "0.8.0-rc.0",
+  "private": true,
+  "description": "JupyterLite - Metapackage",
+  "homepage": "https://github.com/jupyterlite/jupyterlite",
+  "bugs": {
+    "url": "https://github.com/jupyterlite/jupyterlite/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jupyterlite/jupyterlite.git"
+  },
+  "license": "BSD-3-Clause",
+  "author": "JupyterLite Contributor",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "watch": "tsc -b -w --preserveWatchOutput"
+  },
+  "dependencies": {
+    "@jupyterlite/application": "^0.8.0-rc.0",
+    "@jupyterlite/application-extension": "^0.8.0-rc.0",
+    "@jupyterlite/apputils": "^0.8.0-rc.0",
+    "@jupyterlite/apputils-extension": "^0.8.0-rc.0",
+    "@jupyterlite/contents": "^0.8.0-rc.0",
+    "@jupyterlite/kernel": "^0.8.0-rc.0",
+    "@jupyterlite/localforage": "^0.8.0-rc.0",
+    "@jupyterlite/notebook-application-extension": "^0.8.0-rc.0",
+    "@jupyterlite/repl-extension": "^0.8.0-rc.0",
+    "@jupyterlite/server": "^0.8.0-rc.0",
+    "@jupyterlite/services": "^0.8.0-rc.0",
+    "@jupyterlite/services-extension": "^0.8.0-rc.0",
+    "@jupyterlite/session": "^0.8.0-rc.0",
+    "@jupyterlite/settings": "^0.8.0-rc.0",
+    "@jupyterlite/ui-components": "^0.8.0-rc.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

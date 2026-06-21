@@ -1,64 +1,66 @@
-import { getPyodide } from "./pyodideLoader";
+import { createPythonWorker, stopPythonWorker } from "./workerManager";
 
-export const runPython = async (code) => {
-    try {
-        const output = [];
+export const runPython = (code) => {
+    return new Promise((resolve) => {
+        const worker = createPythonWorker();
 
-        const pyodide = await getPyodide();
+        worker.onmessage = (event) => {
+            const result = event.data;
 
-        pyodide.setStdout({
-            batched: (msg) => {
-                output.push(msg);
-            },
-        });
+            if (result.success) {
+                resolve({
+                    success: true,
+                    output: result.output,
+                });
+            } else {
+                const errorMessage = String(result.error || "Execution failed");
 
-        pyodide.setStderr({
-            batched: (msg) => {
-                output.push(`Error: ${msg}`);
-            },
-        });
+                let lineNumber = 1;
 
-        await pyodide.runPythonAsync(code);
+                const execLineMatch = errorMessage.match(
+                    /File "<exec>", line (\d+)/
+                );
 
-        if (output.length === 0) {
-            output.push("Program executed successfully.");
-        }
+                if (execLineMatch) {
+                    lineNumber = Number(execLineMatch[1]);
+                }
 
-        return {
-            success: true,
-            output,
+                const lines = errorMessage.split("\n").filter(Boolean);
+                let cleanMessage =
+                    lines[lines.length - 1] || errorMessage;
+
+                if (!cleanMessage.trim()) {
+                    cleanMessage = errorMessage;
+                }
+
+                resolve({
+                    success: false,
+                    output: [cleanMessage],
+                    diagnostics: [
+                        {
+                            line: lineNumber,
+                            column: 1,
+                            message: cleanMessage,
+                        },
+                    ],
+                });
+            }
         };
-    } catch (error) {
-        const errorMessage = String(error.message || error);
 
-        let lineNumber = 1;
-
-        // Match user code line only
-        const execLineMatch = errorMessage.match(/File "<exec>", line (\d+)/);
-
-        if (execLineMatch) {
-            lineNumber = Number(execLineMatch[1]);
-        }
-
-        // Extract cleaner final error message
-        const lines = errorMessage.split("\n").filter(Boolean);
-        let cleanMessage = lines[lines.length - 1] || errorMessage;
-
-        // Sometimes last line is empty / useless
-        if (!cleanMessage.trim()) {
-            cleanMessage = errorMessage;
-        }
-
-        return {
-            success: false,
-            output: [cleanMessage],
-            diagnostics: [
-                {
-                    line: lineNumber,
-                    column: 1,
-                    message: cleanMessage,
-                },
-            ],
+        worker.onerror = (error) => {
+            resolve({
+                success: false,
+                output: [String(error.message || error)],
+            });
         };
-    }
+
+        worker.postMessage({
+            type: "run",
+            code,
+        });
+    });
+};
+
+export const stopPython = () => {
+    stopPythonWorker();
 };
