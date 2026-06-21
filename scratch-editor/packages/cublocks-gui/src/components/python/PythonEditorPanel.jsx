@@ -8,6 +8,8 @@ import ErrorPanel from "../ErrorPanel/ErrorPanel";
 import styles from "./PythonEditorPanel.css";
 import OutputConsole from "./OutputConsole";
 
+import { runPython } from "../../lib/runtime/pythonRunner";
+
 export default function PythonEditorPanel({
     workspaceTree,
     openWorkspace,
@@ -123,9 +125,16 @@ export default function PythonEditorPanel({
     }, [saveCurrentFile, uploadCurrentTab, closeTab, currentFile]);
 
     const [output, setOutput] = useState([]);
-    const handleRun = () => {
-        setOutput(["Running Python...", "Hello World"]);
+
+    const handleRun = async () => {
+        if (!currentFile?.content) return;
+
         setBottomTab("output");
+        setOutput(["Running..."]);
+
+        const result = await runPython(currentFile.content);
+
+        setOutput(result.output);
     };
 
     const [bottomTab, setBottomTab] = useState("output");
