@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import classNames from "classnames";
 
 import WorkspacePanel from "../gui/workspace/WorkspacePanel.jsx";
@@ -34,6 +34,14 @@ export default function PythonEditorPanel({
     createFileInFolder,
     createFolderInFolder,
 }) {
+    const editorInstanceRef = useRef(null);
+    const monacoInstanceRef = useRef(null);
+
+    const handleEditorReady = ({ editor, monaco }) => {
+        editorInstanceRef.current = editor;
+        monacoInstanceRef.current = monaco;
+    };
+
     const [sidebarWidth, setSidebarWidth] = useState(() => {
         const saved = localStorage.getItem("python-sidebar-width");
         return saved ? Number(saved) : 280;
@@ -135,6 +143,33 @@ export default function PythonEditorPanel({
         const result = await runPython(currentFile.content);
 
         setOutput(result.output);
+
+        console.log("RUN RESULT:", result);
+        console.log("MONACO REF:", monacoInstanceRef.current);
+        console.log("EDITOR REF:", editorInstanceRef.current);
+
+        if (!result.success && result.diagnostics?.length) {
+            const monaco = monacoInstanceRef.current;
+            const editor = editorInstanceRef.current;
+
+            if (monaco && editor) {
+                const markers = result.diagnostics.map((diag) => ({
+                    startLineNumber: diag.line,
+                    startColumn: diag.column,
+                    endLineNumber: diag.line,
+                    endColumn: 999,
+                    message: diag.message,
+                    severity: monaco.MarkerSeverity.Error,
+                }));
+
+                const model = editor.getModel();
+
+                monaco.editor.setModelMarkers(model, "python-runtime", markers);
+
+                setDiagnostics(markers);
+                setBottomTab("problems");
+            }
+        }
     };
 
     const [bottomTab, setBottomTab] = useState("output");
@@ -251,6 +286,7 @@ export default function PythonEditorPanel({
                             onCodeChange={handleAceCodeChange}
                             onCursorChange={setCursorPosition}
                             onDiagnosticsChange={setDiagnostics}
+                            onEditorReady={handleEditorReady}
                         />
                     </div>
 

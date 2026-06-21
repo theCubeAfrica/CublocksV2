@@ -29,9 +29,36 @@ export const runPython = async (code) => {
             output,
         };
     } catch (error) {
+        const errorMessage = String(error.message || error);
+
+        let lineNumber = 1;
+
+        // Match user code line only
+        const execLineMatch = errorMessage.match(/File "<exec>", line (\d+)/);
+
+        if (execLineMatch) {
+            lineNumber = Number(execLineMatch[1]);
+        }
+
+        // Extract cleaner final error message
+        const lines = errorMessage.split("\n").filter(Boolean);
+        let cleanMessage = lines[lines.length - 1] || errorMessage;
+
+        // Sometimes last line is empty / useless
+        if (!cleanMessage.trim()) {
+            cleanMessage = errorMessage;
+        }
+
         return {
             success: false,
-            output: [String(error)],
+            output: [cleanMessage],
+            diagnostics: [
+                {
+                    line: lineNumber,
+                    column: 1,
+                    message: cleanMessage,
+                },
+            ],
         };
     }
 };

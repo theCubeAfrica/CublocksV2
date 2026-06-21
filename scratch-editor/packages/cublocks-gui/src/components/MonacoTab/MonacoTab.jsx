@@ -13,22 +13,28 @@ export default function MonacoTab({
     onCodeChange,
     onCursorChange,
     onDiagnosticsChange,
+    onEditorReady,
 }) {
     const monaco = useMonaco();
 
     const initializedRef = React.useRef(false);
     const editorRef = React.useRef(null);
 
-    const handleEditorDidMount = (editor) => {
-        editorRef.current = editor;
+    const handleEditorDidMount = (editor, monacoInstance) => {
+    editorRef.current = editor;
 
-        editor.onDidChangeCursorPosition((e) => {
-            onCursorChange?.({
-                line: e.position.lineNumber,
-                column: e.position.column,
-            });
+    onEditorReady?.({
+        editor,
+        monaco: monacoInstance,
+    });
+
+    editor.onDidChangeCursorPosition((e) => {
+        onCursorChange?.({
+            line: e.position.lineNumber,
+            column: e.position.column,
         });
-    };
+    });
+};
 
     React.useEffect(() => {
         if (!monaco || initializedRef.current) return;
