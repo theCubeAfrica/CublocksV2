@@ -1,43 +1,48 @@
-import { getPyodide } from "./pyodideManager";
+import { getPyodide } from "../../../lib/runtime/pyodideLoader";
 
 export const runPythonDiagnostics = async (monaco, model) => {
     if (!monaco || !model) return [];
 
+    const markers = [];
     const code = model.getValue();
+
+    if (!code.trim()) {
+        return [];
+    }
 
     try {
         const pyodide = await getPyodide();
 
-        pyodide.globals.set("source_code", code);
-
-        await pyodide.runPythonAsync(`
-compile(source_code, "<string>", "exec")
+        pyodide.runPython(`
+compile(${JSON.stringify(code)}, "<exec>", "exec")
         `);
-
-        return [];
     } catch (error) {
         const errorMessage = String(error.message || error);
 
         let lineNumber = 1;
 
-        const lineMatch = errorMessage.match(/line\s+(\d+)/i);
+        const execLineMatch = errorMessage.match(/File "<exec>", line (\d+)/);
 
-        if (lineMatch) {
-            lineNumber = Number(lineMatch[1]);
+        if (execLineMatch) {
+            lineNumber = Number(execLineMatch[1]);
         }
 
-        const lines = code.split("\n");
-        const lineText = lines[lineNumber - 1] || "";
+        const lines = errorMessage.split("\n").filter(Boolean);
+        let cleanMessage = lines[lines.length - 1] || errorMessage;
 
-        return [
-            {
-                startLineNumber: lineNumber,
-                startColumn: 1,
-                endLineNumber: lineNumber,
-                endColumn: lineText.length + 1,
-                message: errorMessage,
-                severity: monaco.MarkerSeverity.Error,
-            },
-        ];
+        if (!cleanMessage.trim()) {
+            cleanMessage = errorMessage;
+        }
+
+        markers.push({
+            startLineNumber: lineNumber,
+            startColumn: 1,
+            endLineNumber: lineNumber,
+            endColumn: 999,
+            message: cleanMessage,
+            severity: monaco.MarkerSeverity.Error,
+        });
     }
+
+    return markers;
 };

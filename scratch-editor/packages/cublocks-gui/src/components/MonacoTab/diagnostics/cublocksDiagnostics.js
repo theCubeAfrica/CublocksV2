@@ -17,7 +17,40 @@ export const runCublocksDiagnostics = async (monaco, model) => {
 
     lines.forEach((line, index) => {
         const lineNumber = index + 1;
+        const trimmedLine = line.trim();
 
+        if (!trimmedLine) return;
+
+        // Only inspect Cublocks hardware APIs
+        const apiMatch = trimmedLine.match(/^([a-zA-Z_]\w*)\(/);
+
+        if (!apiMatch) return;
+
+        const functionName = apiMatch[1];
+
+        const isCublocksApi =
+            functionName.startsWith("motor_") ||
+            functionName.startsWith("servo_") ||
+            functionName.startsWith("led_") ||
+            functionName.startsWith("buzzer_");
+
+        if (!isCublocksApi) return;
+
+        // Validate known API names
+        if (!knownApis.includes(functionName)) {
+            markers.push({
+                startLineNumber: lineNumber,
+                startColumn: 1,
+                endLineNumber: lineNumber,
+                endColumn: line.length + 1,
+                message: `Unknown Cublocks API: ${functionName}`,
+                severity: monaco.MarkerSeverity.Warning,
+            });
+
+            return;
+        }
+
+        // Validate bracket balance ONLY for Cublocks APIs
         const openParens = (line.match(/\(/g) || []).length;
         const closeParens = (line.match(/\)/g) || []).length;
 
@@ -28,11 +61,12 @@ export const runCublocksDiagnostics = async (monaco, model) => {
                 endLineNumber: lineNumber,
                 endColumn: (line.length || 1) + 1,
                 message: "Missing closing bracket ')'",
-                severity: monaco.MarkerSeverity.Error,
+                severity: monaco.MarkerSeverity.Warning,
             });
         }
 
-        const servoMatch = line.match(/servo_move\(([^)]+)\)/);
+        // Servo validation
+        const servoMatch = trimmedLine.match(/servo_move\(([^)]+)\)/);
 
         if (servoMatch) {
             const angle = Number(servoMatch[1]);
@@ -49,7 +83,8 @@ export const runCublocksDiagnostics = async (monaco, model) => {
             }
         }
 
-        const sleepMatch = line.match(/sleep\((-?\d+)\)/);
+        // Sleep validation for hardware timing
+        const sleepMatch = trimmedLine.match(/sleep\((-?\d+)\)/);
 
         if (sleepMatch) {
             const duration = Number(sleepMatch[1]);
@@ -63,30 +98,6 @@ export const runCublocksDiagnostics = async (monaco, model) => {
                     message: "sleep() should not be negative",
                     severity: monaco.MarkerSeverity.Warning,
                 });
-            }
-        }
-
-        const apiMatch = line.match(/^([a-zA-Z_]\w*)\(/);
-
-        if (apiMatch) {
-            const functionName = apiMatch[1];
-
-            if (
-                functionName.startsWith("motor_") ||
-                functionName.startsWith("servo_") ||
-                functionName.startsWith("led_") ||
-                functionName.startsWith("buzzer_")
-            ) {
-                if (!knownApis.includes(functionName)) {
-                    markers.push({
-                        startLineNumber: lineNumber,
-                        startColumn: 1,
-                        endLineNumber: lineNumber,
-                        endColumn: line.length + 1,
-                        message: `Unknown Cublocks API: ${functionName}`,
-                        severity: monaco.MarkerSeverity.Warning,
-                    });
-                }
             }
         }
     });
