@@ -10,6 +10,9 @@ import OutputConsole from "./OutputConsole";
 
 import { runPython, stopPython } from "../../lib/runtime/pythonRunner";
 import { createPythonWorker } from "../../lib/runtime/workerManager";
+import { getPythonWorker } from "../../lib/runtime/workerManager";
+
+import { parseInputStatements } from "../../lib/runtime/inputParser";
 
 export default function PythonEditorPanel({
     workspaceTree,
@@ -134,6 +137,9 @@ export default function PythonEditorPanel({
     }, [saveCurrentFile, uploadCurrentTab, closeTab, currentFile]);
 
     const [output, setOutput] = useState([]);
+    const [waitingForInput, setWaitingForInput] = useState(false);
+    const [inputPrompt, setInputPrompt] = useState("");
+    const [terminalInput, setTerminalInput] = useState("");
 
     const [isRunning, setIsRunning] = useState(false);
 
@@ -144,7 +150,21 @@ export default function PythonEditorPanel({
             setBottomTab("output");
             setOutput(["Running..."]);
 
-            const result = await runPython(currentFile.content);
+            const parsed = parseInputStatements(currentFile.content);
+            
+            if (!parsed.hasInput) {
+                const result = await runPython(currentFile.content);
+                // existing logic
+                return;
+            }
+
+            const result = await runPython(currentFile.content, {
+                onInputRequest: (prompt) => {
+                    setWaitingForInput(true);
+                    setInputPrompt(prompt || "Input:");
+                    setBottomTab("output");
+                },
+            });
 
             setOutput(result.output);
 
@@ -189,6 +209,23 @@ export default function PythonEditorPanel({
         setIsRunning(false);
         setOutput((prev) => [...prev, "Execution stopped by user."]);
         setBottomTab("output");
+    };
+
+    const handleTerminalSubmit = () => {
+        const worker = getPythonWorker();
+
+        if (!worker) return;
+
+        const value = terminalInput;
+
+        worker.postMessage({
+            type: "input_response",
+            value,
+        });
+
+        setOutput((prev) => [...prev, `> ${value}`]);
+        setTerminalInput("");
+        setWaitingForInput(false);
     };
 
     const [bottomTab, setBottomTab] = useState("output");
@@ -356,7 +393,34 @@ export default function PythonEditorPanel({
                                 )}
 
                                 {bottomTab === "output" && (
-                                    <OutputConsole output={output} />
+                                    <div className={styles.outputWrapper}>
+                                        <OutputConsole output={output} />
+
+                                        {waitingForInput && (
+                                            <div
+                                                className={
+                                                    styles.inputContainer
+                                                }
+                                            >
+                                                <div>{inputPrompt}</div>
+
+                                                <input
+                                                    value={terminalInput}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter") {
+                                                            handleTerminalSubmit();
+                                                        }
+                                                    }}
+                                                    onChange={(e) =>
+                                                        setTerminalInput(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Enter input..."
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
                                 )}
 
                                 {bottomTab === "terminal" && (

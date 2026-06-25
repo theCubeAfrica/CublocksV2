@@ -1,33 +1,63 @@
 let pyodide = null;
-let isLoading = false;
+let pyodidePromise = null;
+let inputResolver = null;
+
+const requestInput = (prompt = "Input:") => {
+    return new Promise((resolve) => {
+        inputResolver = resolve;
+
+        self.postMessage({
+            type: "input_request",
+            prompt,
+        });
+    });
+};
 
 const loadPyodideRuntime = async () => {
     if (pyodide) return pyodide;
-    if (isLoading) return;
 
-    isLoading = true;
+    if (!pyodidePromise) {
+        console.log("Loading Pyodide in worker...");
 
-    console.log("Loading Pyodide in worker...");
+        pyodidePromise = (async () => {
+            const { loadPyodide } = await import("/static/pyodide/pyodide.mjs");
 
-    const { loadPyodide } = await import("/static/pyodide/pyodide.mjs");
+            pyodide = await loadPyodide({
+                indexURL: "/static/pyodide/",
+            });
 
-    pyodide = await loadPyodide({
-        indexURL: "/static/pyodide/",
-    });
+            console.log("Pyodide loaded in worker");
 
-    console.log("Pyodide loaded in worker");
+            return pyodide;
+        })();
+    }
 
-    isLoading = false;
-
-    return pyodide;
+    return pyodidePromise;
 };
 
 self.onmessage = async (event) => {
-    const { type, code } = event.data;
+    const { type, code, value } = event.data;
+
+    if (type === "input_response") {
+        if (inputResolver) {
+            inputResolver(value);
+            inputResolver = null;
+        }
+        return;
+    }
 
     if (type === "run") {
         try {
             const pyodide = await loadPyodideRuntime();
+
+            // Register JS function into Python globals
+            pyodide.globals.set("request_input", requestInput);
+
+            console.log(
+                "request_input registered:",
+                pyodide.globals.get("request_input"),
+            );
+
             const output = [];
 
             pyodide.setStdout({
@@ -38,7 +68,9 @@ self.onmessage = async (event) => {
                 batched: (msg) => output.push(`Error: ${msg}`),
             });
 
-            await pyodide.runPythonAsync(code);
+            // Run user code directly
+            const result = await pyodide.runPythonAsync(code);
+            console.log("PYTHON RESULT:", result);
 
             self.postMessage({
                 success: true,

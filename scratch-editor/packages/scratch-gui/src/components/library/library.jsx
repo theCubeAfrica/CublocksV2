@@ -96,7 +96,7 @@ const getItemIcons = function (item) {
         return {
             assetId: item.assetId,
             assetType: getAssetTypeForFileExtension(item.dataFormat),
-            assetServiceUri: `static/assets/${item.assetId}.${item.dataFormat}/`
+            assetServiceUri: `https://cublocks.thecubeafrica.com/GamesAnimations/static/assets/${item.assetId}.${item.dataFormat}`
         };
     }
 
@@ -106,7 +106,7 @@ const getItemIcons = function (item) {
         return {
             assetId: assetId,
             assetType: getAssetTypeForFileExtension(fileExtension),
-            assetServiceUri: `static/assets/${md5ext}/`
+            assetServiceUri: `https://cublocks.thecubeafrica.com/GamesAnimations/static/assets/${md5ext}`
         };
     }
 };

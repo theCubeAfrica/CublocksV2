@@ -1,11 +1,17 @@
 import { createPythonWorker, stopPythonWorker } from "./workerManager";
 
-export const runPython = (code) => {
+export const runPython = (code, handlers = {}) => {
+    const { onInputRequest } = handlers;
+
     return new Promise((resolve) => {
         const worker = createPythonWorker();
 
         worker.onmessage = (event) => {
             const result = event.data;
+            if (result.type === "input_request") {
+                onInputRequest?.(result.prompt);
+                return;
+            }
 
             if (result.success) {
                 resolve({
@@ -18,7 +24,7 @@ export const runPython = (code) => {
                 let lineNumber = 1;
 
                 const execLineMatch = errorMessage.match(
-                    /File "<exec>", line (\d+)/
+                    /File "<exec>", line (\d+)/,
                 );
 
                 if (execLineMatch) {
@@ -26,8 +32,7 @@ export const runPython = (code) => {
                 }
 
                 const lines = errorMessage.split("\n").filter(Boolean);
-                let cleanMessage =
-                    lines[lines.length - 1] || errorMessage;
+                let cleanMessage = lines[lines.length - 1] || errorMessage;
 
                 if (!cleanMessage.trim()) {
                     cleanMessage = errorMessage;

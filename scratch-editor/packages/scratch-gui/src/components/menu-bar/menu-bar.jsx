@@ -868,15 +868,15 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                            onClick={this.props.onClickAiButton} //for desktop only
+                            // onClick={this.props.onClickAiButton} //for desktop only
 
-                            // onClick={() => {
-                            //     window.open(
-                            //         "https://teachablemachine.withgoogle.com/train",
-                            //         "_blank",
-                            //         "noopener,noreferrer",
-                            //     );
-                            // }} // for website 
+                            onClick={() => {
+                                window.open(
+                                    "https://teachablemachine.withgoogle.com/train",
+                                    "_blank",
+                                    "noopener,noreferrer",
+                                );
+                            }} // for website 
                         >
                             <FormattedMessage {...ariaMessages.aibutton} />
                         </Button>
@@ -890,11 +890,11 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                            onClick={this.props.onClickMyButton} //for desktop
-                            // onClick={() => {
-                            //     window.location.href =
-                            //         "https://cublocks.thecubeafrica.com/splash.html";
-                            // }} //for website
+                            // onClick={this.props.onClickMyButton} //for desktop
+                            onClick={() => {
+                                window.location.href =
+                                    "https://cublocks.thecubeafrica.com/splash.html";
+                            }} //for website
                         >
                             <FormattedMessage {...ariaMessages.changemode} />
                         </Button>

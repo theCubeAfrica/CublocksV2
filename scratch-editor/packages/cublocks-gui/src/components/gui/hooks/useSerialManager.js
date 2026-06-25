@@ -305,36 +305,63 @@ export default function useSerialManager({ currentFile, showToast, messages }) {
         }, 1500);
     };
 
-    const runCode = async () => {
-        if (!serialPort) {
-            showToast(messages.toastNotConnected, 3000);
-            return;
-        }
+    // const runCode = async () => {
+    //     if (!serialPort) {
+    //         showToast(messages.toastNotConnected, 3000);
+    //         return;
+    //     }
 
-        setConnectionStatus("Running...");
-        showToast(messages.toastRunning, 2000);
+    //     setConnectionStatus("Running...");
+    //     showToast(messages.toastRunning, 2000);
 
-        await sendCtrl("\x03");
-        await new Promise((r) => setTimeout(r, 300));
-        await sendCtrl("\x01");
+    //     await sendCtrl("\x03");
+    //     await new Promise((r) => setTimeout(r, 300));
+    //     await sendCtrl("\x01");
 
-        const writer = serialPort.writable.getWriter();
+    //     const writer = serialPort.writable.getWriter();
 
-        await writer.write(
-            new TextEncoder().encode(currentFile.content + "\x04"),
-        );
+    //     await writer.write(
+    //         new TextEncoder().encode(currentFile.content + "\x04"),
+    //     );
 
-        writer.releaseLock();
+    //     writer.releaseLock();
 
-        await sendCtrl("\x02");
+    //     await sendCtrl("\x02");
 
-        setConnectionStatus("Run complete");
-        showToast(messages.toastRunComplete, 2000);
+    //     setConnectionStatus("Run complete");
+    //     showToast(messages.toastRunComplete, 2000);
 
-        setTimeout(() => {
-            setConnectionStatus("Connected");
-        }, 1500);
-    };
+    //     setTimeout(() => {
+    //         setConnectionStatus("Connected");
+    //     }, 1500);
+    // };
+
+
+      const runCode = async () => {
+            if (!serialPort) {
+                setConnectionStatus("Not connected");
+                // showToast("Cannot run code: Microcontroller not connected", 3000);
+                showToast(
+                    <FormattedMessage {...messages.toastNotConnected} />,
+                    3000,
+                );
+                return;
+            }
+            setConnectionStatus("Running...");
+            // showToast("Running code on Microcontroller...", 2000);
+            showToast(<FormattedMessage {...messages.toastRunning} />, 2000);
+            await sendCtrl("\x03");
+            await new Promise((r) => setTimeout(r, 300));
+            await sendCtrl("\x01");
+            const writer = serialPort.writable.getWriter();
+            await writer.write(new TextEncoder().encode(currentFile.content + "\x04"));
+            writer.releaseLock();
+            await sendCtrl("\x02");
+            setConnectionStatus("Run complete");
+            // showToast("Code is running", 2000);
+            showToast(<FormattedMessage {...messages.toastRunComplete} />, 2000);
+            setTimeout(() => setConnectionStatus("Connected"), 2000);
+        };
 
     return {
         terminalOutput,

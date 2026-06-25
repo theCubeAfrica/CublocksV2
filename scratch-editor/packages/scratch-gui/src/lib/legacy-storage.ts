@@ -146,7 +146,9 @@ export class LegacyStorage implements GUIStorage {
     }
 
     private getAssetGetConfig(asset: Asset) {
-        return `${this.assetHost}/static/assets/${asset.assetId}.${asset.dataFormat}/`;
+        // return `${this.assetHost}/static/assets/${asset.assetId}.${asset.dataFormat}`;
+
+        return `https://cublocks.thecubeafrica.com/GamesAnimations/static/assets/${asset.assetId}.${asset.dataFormat}`;
     }
 
     private getAssetCreateConfig(asset: Asset) {
