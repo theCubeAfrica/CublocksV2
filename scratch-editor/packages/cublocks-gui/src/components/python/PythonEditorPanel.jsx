@@ -140,64 +140,132 @@ export default function PythonEditorPanel({
     const [waitingForInput, setWaitingForInput] = useState(false);
     const [inputPrompt, setInputPrompt] = useState("");
     const [terminalInput, setTerminalInput] = useState("");
+    const [pendingExecution, setPendingExecution] = useState(null);
 
     const [isRunning, setIsRunning] = useState(false);
 
-    const handleRun = async () => {
-        if (!currentFile?.content || isRunning) return;
-        setIsRunning(true);
-        try {
-            setBottomTab("output");
-            setOutput(["Running..."]);
+    // const handleRun = async () => {
+    //     if (!currentFile?.content || isRunning) return;
+    //     setIsRunning(true);
+    //     try {
+    //         setBottomTab("output");
+    //         setOutput(["Running..."]);
 
-            const parsed = parseInputStatements(currentFile.content);
-            
+    //         const parsed = parseInputStatements(currentFile.content);
+
+    //         if (!parsed.hasInput) {
+    //             const result = await runPython(currentFile.content);
+    //             // existing logic
+    //             return;
+    //         }
+
+    //         const result = await runPython(currentFile.content, {
+    //             onInputRequest: (prompt) => {
+    //                 setWaitingForInput(true);
+    //                 setInputPrompt(prompt || "Input:");
+    //                 setBottomTab("output");
+    //             },
+    //         });
+
+    //         setOutput(result.output);
+
+    //         console.log("RUN RESULT:", result);
+    //         console.log("MONACO REF:", monacoInstanceRef.current);
+    //         console.log("EDITOR REF:", editorInstanceRef.current);
+
+    //         if (!result.success && result.diagnostics?.length) {
+    //             const monaco = monacoInstanceRef.current;
+    //             const editor = editorInstanceRef.current;
+
+    //             if (monaco && editor) {
+    //                 const markers = result.diagnostics.map((diag) => ({
+    //                     startLineNumber: diag.line,
+    //                     startColumn: diag.column,
+    //                     endLineNumber: diag.line,
+    //                     endColumn: 999,
+    //                     message: diag.message,
+    //                     severity: monaco.MarkerSeverity.Error,
+    //                 }));
+
+    //                 const model = editor.getModel();
+
+    //                 monaco.editor.setModelMarkers(
+    //                     model,
+    //                     "python-runtime",
+    //                     markers,
+    //                 );
+
+    //                 setDiagnostics(markers);
+    //                 setBottomTab("problems");
+    //             }
+    //         }
+    //     } finally {
+    //         setIsRunning(false);
+    //     }
+    // };
+
+    const handleRun = async () => {
+        if (!currentFile) return;
+
+        setBottomTab("output");
+        setIsRunning(true);
+
+        try {
+            const code = currentFile.content;
+            const parsed = parseInputStatements(code);
+
+            // Normal Python execution
             if (!parsed.hasInput) {
-                const result = await runPython(currentFile.content);
-                // existing logic
+                const result = await runPython(code);
+
+                console.log("RUN RESULT:", result);
+
+                if (result.success) {
+                    setOutput(
+                        result.output || ["Program executed successfully."],
+                    );
+                } else {
+                    setOutput(
+                        result.output || [result.error || "Execution failed"],
+                    );
+                }
+
                 return;
             }
 
-            const result = await runPython(currentFile.content, {
-                onInputRequest: (prompt) => {
-                    setWaitingForInput(true);
-                    setInputPrompt(prompt || "Input:");
-                    setBottomTab("output");
-                },
-            });
+            // Input() detected
+            const beforeLines = parsed.lines.slice(0, parsed.lineIndex);
+            const afterLines = parsed.lines.slice(parsed.lineIndex + 1);
 
-            setOutput(result.output);
+            const beforeCode = beforeLines.join("\n");
+            const afterCode = afterLines.join("\n");
 
-            console.log("RUN RESULT:", result);
-            console.log("MONACO REF:", monacoInstanceRef.current);
-            console.log("EDITOR REF:", editorInstanceRef.current);
+            // Execute code before input
+            if (beforeCode.trim()) {
+                const beforeResult = await runPython(beforeCode);
 
-            if (!result.success && result.diagnostics?.length) {
-                const monaco = monacoInstanceRef.current;
-                const editor = editorInstanceRef.current;
-
-                if (monaco && editor) {
-                    const markers = result.diagnostics.map((diag) => ({
-                        startLineNumber: diag.line,
-                        startColumn: diag.column,
-                        endLineNumber: diag.line,
-                        endColumn: 999,
-                        message: diag.message,
-                        severity: monaco.MarkerSeverity.Error,
-                    }));
-
-                    const model = editor.getModel();
-
-                    monaco.editor.setModelMarkers(
-                        model,
-                        "python-runtime",
-                        markers,
-                    );
-
-                    setDiagnostics(markers);
-                    setBottomTab("problems");
+                if (!beforeResult.success) {
+                    setOutput(beforeResult.output || [beforeResult.error]);
+                    return;
                 }
+
+                setOutput(beforeResult.output || []);
+            } else {
+                setOutput([]);
             }
+
+            // Show input UI
+            setWaitingForInput(true);
+            setInputPrompt(parsed.prompt.replace(/['"]/g, ""));
+            setBottomTab("output");
+
+            setPendingExecution({
+                variableName: parsed.variableName,
+                afterCode,
+            });
+        } catch (error) {
+            console.error(error);
+            setOutput([String(error)]);
         } finally {
             setIsRunning(false);
         }
@@ -211,21 +279,59 @@ export default function PythonEditorPanel({
         setBottomTab("output");
     };
 
-    const handleTerminalSubmit = () => {
-        const worker = getPythonWorker();
+    // const handleTerminalSubmit = () => {
+    //     const worker = getPythonWorker();
 
-        if (!worker) return;
+    //     if (!worker) return;
 
-        const value = terminalInput;
+    //     const value = terminalInput;
 
-        worker.postMessage({
-            type: "input_response",
-            value,
-        });
+    //     worker.postMessage({
+    //         type: "input_response",
+    //         value,
+    //     });
 
-        setOutput((prev) => [...prev, `> ${value}`]);
+    //     setOutput((prev) => [...prev, `> ${value}`]);
+    //     setTerminalInput("");
+    //     setWaitingForInput(false);
+    // };
+
+    const handleTerminalSubmit = async () => {
+        if (!pendingExecution) return;
+
+        const inputValue = terminalInput;
+
+        setOutput((prev) => [...prev, `> ${inputValue}`]);
         setTerminalInput("");
         setWaitingForInput(false);
+        setIsRunning(true);
+
+        try {
+            const injectedCode = `
+${pendingExecution.variableName} = ${JSON.stringify(inputValue)}
+${pendingExecution.afterCode}
+`;
+
+            const result = await runPython(injectedCode);
+
+            console.log("INPUT RUN RESULT:", result);
+
+            if (result.success) {
+                setOutput((prev) => [...prev, ...(result.output || [])]);
+            } else {
+                setOutput((prev) => [
+                    ...prev,
+                    ...(result.output || [result.error || "Execution failed"]),
+                ]);
+            }
+
+            setPendingExecution(null);
+        } catch (error) {
+            console.error(error);
+            setOutput((prev) => [...prev, String(error)]);
+        } finally {
+            setIsRunning(false);
+        }
     };
 
     const [bottomTab, setBottomTab] = useState("output");
