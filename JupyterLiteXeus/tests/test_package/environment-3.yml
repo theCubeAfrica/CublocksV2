@@ -1,6 +1,0 @@
-name: xeus-python-kernel-3
-dependencies:
-  - xeus-python
-  - numpy
-  - pip:
-    - .

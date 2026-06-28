@@ -1,6 +1,0 @@
-name: xeus-python-kernel-2
-dependencies:
-  - xeus-python
-  - pip:
-    # Installing NumPy with pip should fail
-    - numpy
