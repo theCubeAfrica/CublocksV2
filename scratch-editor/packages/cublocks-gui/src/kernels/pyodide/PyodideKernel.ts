@@ -12,30 +12,37 @@ export class PyodideKernel implements IKernel {
     async initialize(): Promise<void> {
         if (this.initialized) return;
 
-        this.worker = new Worker(
-            new URL("./pyodide.worker.ts", import.meta.url),
-            { type: "module" },
-        );
+        this.worker = new Worker("/static/workers/pyodide.worker.js", {
+            type: "module",
+        });
 
         this.initialized = true;
     }
 
     async execute(code: string): Promise<ExecutionResult> {
-        return new Promise((resolve, reject) => {
-            if (!this.worker) {
-                reject(new Error("Worker not initialized"));
-                return;
-            }
+        if (!this.worker) {
+            throw new Error("Pyodide kernel not initialized");
+        }
 
-            this.worker.onmessage = (event) => {
+        return new Promise((resolve, reject) => {
+            this.worker!.onmessage = (event) => {
                 resolve(event.data);
             };
 
-            this.worker.postMessage({ type: "execute", code });
+            this.worker!.onerror = (error) => {
+                reject(error);
+            };
+
+            this.worker!.postMessage({
+                type: "execute",
+                code,
+            });
         });
     }
 
     async dispose(): Promise<void> {
         this.worker?.terminate();
+        this.worker = null;
+        this.initialized = false;
     }
 }

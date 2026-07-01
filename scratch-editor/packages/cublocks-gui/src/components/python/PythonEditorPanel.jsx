@@ -8,9 +8,7 @@ import ErrorPanel from "../ErrorPanel/ErrorPanel";
 import styles from "./PythonEditorPanel.css";
 import OutputConsole from "./OutputConsole";
 
-import { runPython, stopPython } from "../../lib/runtime/pythonRunner";
-import { createPythonWorker } from "../../lib/runtime/workerManager";
-import { getPythonWorker } from "../../lib/runtime/workerManager";
+import kernelManager from "../../core/kernel/kernelInstance";
 
 import { parseInputStatements } from "../../lib/runtime/inputParser";
 
@@ -211,58 +209,19 @@ export default function PythonEditorPanel({
         setIsRunning(true);
 
         try {
-            const code = currentFile.content;
-            const parsed = parseInputStatements(code);
+            setOutput(["Running..."]);
 
-            // Normal Python execution
-            if (!parsed.hasInput) {
-                const result = await runPython(code);
+            await kernelManager.switchKernel("python");
 
-                console.log("RUN RESULT:", result);
+            const result = await kernelManager.execute(currentFile.content);
 
-                if (result.success) {
-                    setOutput(
-                        result.output || ["Program executed successfully."],
-                    );
-                } else {
-                    setOutput(
-                        result.output || [result.error || "Execution failed"],
-                    );
-                }
+            console.log("KERNEL RESULT:", result);
 
-                return;
-            }
-
-            // Input() detected
-            const beforeLines = parsed.lines.slice(0, parsed.lineIndex);
-            const afterLines = parsed.lines.slice(parsed.lineIndex + 1);
-
-            const beforeCode = beforeLines.join("\n");
-            const afterCode = afterLines.join("\n");
-
-            // Execute code before input
-            if (beforeCode.trim()) {
-                const beforeResult = await runPython(beforeCode);
-
-                if (!beforeResult.success) {
-                    setOutput(beforeResult.output || [beforeResult.error]);
-                    return;
-                }
-
-                setOutput(beforeResult.output || []);
+            if (result.success) {
+                setOutput(result.stdout || ["Program executed successfully."]);
             } else {
-                setOutput([]);
+                setOutput(result.stderr || ["Execution failed"]);
             }
-
-            // Show input UI
-            setWaitingForInput(true);
-            setInputPrompt(parsed.prompt.replace(/['"]/g, ""));
-            setBottomTab("output");
-
-            setPendingExecution({
-                variableName: parsed.variableName,
-                afterCode,
-            });
         } catch (error) {
             console.error(error);
             setOutput([String(error)]);
@@ -272,11 +231,8 @@ export default function PythonEditorPanel({
     };
 
     const handleStop = () => {
-        stopPython();
-
         setIsRunning(false);
-        setOutput((prev) => [...prev, "Execution stopped by user."]);
-        setBottomTab("output");
+        setOutput((prev) => [...prev, "Stop not implemented yet"]);
     };
 
     // const handleTerminalSubmit = () => {
@@ -346,10 +302,6 @@ ${pendingExecution.afterCode}
             setBottomTab("output");
         }
     }, [output]);
-
-    useEffect(() => {
-        createPythonWorker();
-    }, []);
 
     return (
         <div className={styles.container}>
@@ -449,6 +401,7 @@ ${pendingExecution.afterCode}
                     <div className={styles.editor}>
                         <MonacoTab
                             code={currentFile?.content || ""}
+                            language={currentFile?.language || "micropython"}
                             onCodeChange={handleAceCodeChange}
                             onCursorChange={setCursorPosition}
                             onDiagnosticsChange={setDiagnostics}

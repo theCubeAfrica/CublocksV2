@@ -6,7 +6,6 @@ export interface IKernel {
     language: string;
 
     initialize(): Promise<void>;
-
     execute(code: string): Promise<ExecutionResult>;
 
     interrupt?(): Promise<void>;

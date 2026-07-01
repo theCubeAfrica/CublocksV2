@@ -10,6 +10,7 @@ import { runDiagnostics } from "./diagnostics/index.js";
 
 export default function MonacoTab({
     code,
+    language = "micropython",
     onCodeChange,
     onCursorChange,
     onDiagnosticsChange,
@@ -20,21 +21,23 @@ export default function MonacoTab({
     const initializedRef = React.useRef(false);
     const editorRef = React.useRef(null);
 
+    const editorLanguage = language === "micropython" ? "python" : language;
+
     const handleEditorDidMount = (editor, monacoInstance) => {
-    editorRef.current = editor;
+        editorRef.current = editor;
 
-    onEditorReady?.({
-        editor,
-        monaco: monacoInstance,
-    });
-
-    editor.onDidChangeCursorPosition((e) => {
-        onCursorChange?.({
-            line: e.position.lineNumber,
-            column: e.position.column,
+        onEditorReady?.({
+            editor,
+            monaco: monacoInstance,
         });
-    });
-};
+
+        editor.onDidChangeCursorPosition((e) => {
+            onCursorChange?.({
+                line: e.position.lineNumber,
+                column: e.position.column,
+            });
+        });
+    };
 
     React.useEffect(() => {
         if (!monaco || initializedRef.current) return;
@@ -52,10 +55,10 @@ export default function MonacoTab({
 
         if (!model) return;
 
-        const markers = await runDiagnostics(monaco, model);
+        const markers = await runDiagnostics(monaco, model, language);
 
         onDiagnosticsChange?.(markers);
-    }, [monaco, onDiagnosticsChange]);
+    }, [monaco, onDiagnosticsChange, language]);
 
     React.useEffect(() => {
         runEditorDiagnostics();
@@ -78,7 +81,7 @@ export default function MonacoTab({
         >
             <Editor
                 height="100%"
-                defaultLanguage="python"
+                language={editorLanguage}
                 value={code}
                 onChange={handleChange}
                 onMount={handleEditorDidMount}

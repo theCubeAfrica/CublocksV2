@@ -22,10 +22,10 @@ export class KernelManager {
 
     async execute(code: string): Promise<ExecutionResult> {
         if (!this.activeKernel) {
-            throw new Error("No active kernel selected");
+            throw new Error("No active kernel");
         }
 
-        return await this.activeKernel.execute(code);
+        return this.activeKernel.execute(code);
     }
 
     getActiveKernel() {

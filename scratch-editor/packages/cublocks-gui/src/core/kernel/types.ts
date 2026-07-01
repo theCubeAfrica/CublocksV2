@@ -6,6 +6,7 @@ export interface Diagnostic {
 }
 
 export interface ExecutionResult {
+    success: boolean;
     stdout?: string[];
     stderr?: string[];
     result?: any;

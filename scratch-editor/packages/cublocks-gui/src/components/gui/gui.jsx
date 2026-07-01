@@ -66,6 +66,8 @@ import PythonEditorPanel from "../python/PythonEditorPanel";
 
 import TerminalPanel from "../python/TerminalPanel";
 
+import { testKernel } from "../../kernels/testKernel";
+
 const messages = defineMessages({
     addExtension: {
         id: "gui.gui.addExtension",
@@ -236,6 +238,21 @@ const GUIComponent = (props) => {
         return <Box {...componentProps}>{children}</Box>;
     }
     // -------------------------------
+
+    useEffect(() => {
+        const runTest = async () => {
+            try {
+                console.log("Starting kernel test...");
+                await testKernel();
+                console.log("Kernel test finished");
+            } catch (err) {
+                console.error("Kernel test failed:", err);
+            }
+        };
+
+        runTest();
+    }, []);
+
     const [toast, setToast] = useState(null);
 
     // const showToast = (message, duration = 3000) => {
@@ -437,10 +454,6 @@ const GUIComponent = (props) => {
     };
 
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-
-   
-
-  
 
     //...................................................................................
 
