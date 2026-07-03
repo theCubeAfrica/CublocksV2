@@ -1,48 +1,61 @@
-import { getPyodide } from "../../../lib/runtime/pyodideLoader";
-
 export const runPythonDiagnostics = async (monaco, model) => {
     if (!monaco || !model) return [];
 
-    const markers = [];
     const code = model.getValue();
+    const lines = code.split("\n");
+
+    const markers = [];
 
     if (!code.trim()) {
         return [];
     }
 
-    try {
-        const pyodide = await getPyodide();
+    lines.forEach((line, index) => {
+        const lineNumber = index + 1;
+        const trimmed = line.trim();
 
-        pyodide.runPython(`
-compile(${JSON.stringify(code)}, "<exec>", "exec")
-        `);
-    } catch (error) {
-        const errorMessage = String(error.message || error);
+        if (!trimmed) return;
 
-        let lineNumber = 1;
-
-        const execLineMatch = errorMessage.match(/File "<exec>", line (\d+)/);
-
-        if (execLineMatch) {
-            lineNumber = Number(execLineMatch[1]);
+        // Missing colon checks
+        if (/^(if|elif|else|for|while|def|class|try|except)\b/.test(trimmed)) {
+            if (!trimmed.endsWith(":")) {
+                markers.push({
+                    startLineNumber: lineNumber,
+                    startColumn: 1,
+                    endLineNumber: lineNumber,
+                    endColumn: line.length + 1,
+                    message: "Missing ':'",
+                    severity: monaco.MarkerSeverity.Warning,
+                });
+            }
         }
 
-        const lines = errorMessage.split("\n").filter(Boolean);
-        let cleanMessage = lines[lines.length - 1] || errorMessage;
+        // Bracket balance
+        const openParens = (line.match(/\(/g) || []).length;
+        const closeParens = (line.match(/\)/g) || []).length;
 
-        if (!cleanMessage.trim()) {
-            cleanMessage = errorMessage;
+        if (openParens > closeParens) {
+            markers.push({
+                startLineNumber: lineNumber,
+                startColumn: line.length || 1,
+                endLineNumber: lineNumber,
+                endColumn: (line.length || 1) + 1,
+                message: "Missing closing bracket ')'",
+                severity: monaco.MarkerSeverity.Warning,
+            });
         }
 
-        markers.push({
-            startLineNumber: lineNumber,
-            startColumn: 1,
-            endLineNumber: lineNumber,
-            endColumn: 999,
-            message: cleanMessage,
-            severity: monaco.MarkerSeverity.Error,
-        });
-    }
+        if (closeParens > openParens) {
+            markers.push({
+                startLineNumber: lineNumber,
+                startColumn: 1,
+                endLineNumber: lineNumber,
+                endColumn: line.length + 1,
+                message: "Extra closing bracket ')'",
+                severity: monaco.MarkerSeverity.Warning,
+            });
+        }
+    });
 
     return markers;
 };
