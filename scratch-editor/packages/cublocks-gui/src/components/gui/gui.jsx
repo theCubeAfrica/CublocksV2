@@ -238,6 +238,7 @@ const GUIComponent = (props) => {
     // -------------------------------
 
     const [toast, setToast] = useState(null);
+    const [executionOutput, setExecutionOutput] = useState([]);
 
     // const showToast = (message, duration = 3000) => {
     //     setToast({ message, duration });
@@ -310,6 +311,7 @@ const GUIComponent = (props) => {
         closeTab,
         handleAceCodeChange,
         updateGeneratedCode,
+        updateFileKernel,
         setOpenFiles,
     } = useTabManager(generatedPythonCode);
 
@@ -424,11 +426,13 @@ const GUIComponent = (props) => {
         if (!currentFile) return;
 
         if (!currentFile.content?.trim()) {
-            console.warn("No code to run");
+            setExecutionOutput(["Nothing to run"]);
             return;
         }
 
         try {
+            setExecutionOutput(["Running..."]);
+
             const { default: kernelManager } = await import(
                 "../../core/kernel/kernelInstance"
             );
@@ -439,9 +443,53 @@ const GUIComponent = (props) => {
 
             const result = await kernelManager.execute(currentFile.content);
 
-            console.log("Execution Result:", result);
+            console.log("Kernel Result:", result);
+
+            // Plain string result
+            if (typeof result === "string") {
+                setExecutionOutput((prev) => [
+                    ...prev,
+                    result,
+                    "Execution finished",
+                ]);
+                return;
+            }
+
+            // Structured result (Pyodide / future kernels)
+            if (result && typeof result === "object") {
+                const outputLines = [];
+
+                if (result.stdout?.length) {
+                    outputLines.push(...result.stdout);
+                }
+
+                if (result.stderr?.length) {
+                    outputLines.push(
+                        ...result.stderr.map((line) => `ERROR: ${line}`),
+                    );
+                }
+
+                if (result.success === false) {
+                    outputLines.push(
+                        `ERROR: ${result.error || "Execution failed"}`,
+                    );
+                } else {
+                    outputLines.push("Execution finished");
+                }
+
+                setExecutionOutput(outputLines);
+                return;
+            }
+
+            // Empty result
+            setExecutionOutput((prev) => [...prev, "Execution finished"]);
         } catch (error) {
-            console.error("Run failed:", error);
+            console.error(error);
+
+            setExecutionOutput([
+                "Running...",
+                `ERROR: ${error.message || "Execution failed"}`,
+            ]);
         }
     };
 
@@ -600,7 +648,7 @@ const GUIComponent = (props) => {
                             onClickConnectButton={connectSerial}
                             esp32Status={connectionStatus}
                             esp32Port={serialPort}
-                           esp32Run={runCurrentFile}
+                            esp32Run={runCurrentFile}
                             esp32Upload={uploadCurrentTab}
                             esp32Stop={stopExecution}
                             stopExecution={stopExecution}
@@ -778,8 +826,16 @@ const GUIComponent = (props) => {
                                                     handleAceCodeChange
                                                 }
                                                 runCurrentFile={runCurrentFile}
-                                                connectionStatus={connectionStatus}
-                                                 stopExecution={stopExecution}
+                                                connectionStatus={
+                                                    connectionStatus
+                                                }
+                                                stopExecution={stopExecution}
+                                                updateFileKernel={
+                                                    updateFileKernel
+                                                }
+                                                executionOutput={
+                                                    executionOutput
+                                                }
                                             />
                                         </TabPanel>
 

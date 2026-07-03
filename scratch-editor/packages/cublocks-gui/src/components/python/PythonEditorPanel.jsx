@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import classNames from "classnames";
 
 import WorkspacePanel from "../gui/workspace/WorkspacePanel.jsx";
@@ -7,9 +7,6 @@ import ErrorPanel from "../ErrorPanel/ErrorPanel";
 
 import styles from "./PythonEditorPanel.css";
 import OutputConsole from "./OutputConsole";
-
-
-
 
 export default function PythonEditorPanel({
     workspaceTree,
@@ -34,8 +31,40 @@ export default function PythonEditorPanel({
     createFolderInFolder,
     runCurrentFile,
     connectionStatus,
-     stopExecution,
+    stopExecution,
+    updateFileKernel,
+    executionOutput,
 }) {
+    const runtimeOptions = [
+        {
+            label: "MicroPython",
+            language: "micropython",
+            kernel: "micropython",
+        },
+        { label: "Python (Pyodide)", language: "python", kernel: "python" },
+        { label: "JavaScript", language: "javascript", kernel: "javascript" },
+        { label: "HTML", language: "html", kernel: "html" },
+        { label: "CSS", language: "css", kernel: "css" },
+        { label: "JSON", language: "json", kernel: "json" },
+        { label: "SQL", language: "sql", kernel: "sql" },
+        { label: "C++", language: "cpp", kernel: "cpp" },
+        { label: "Text", language: "text", kernel: "text" },
+    ];
+
+    const handleRuntimeChange = (e) => {
+        const selectedKernel = e.target.value;
+
+        const selectedOption = runtimeOptions.find(
+            (opt) => opt.kernel === selectedKernel,
+        );
+
+        if (!selectedOption || !currentFile) return;
+
+        updateFileKernel(currentFile.id, {
+            language: selectedOption.language,
+            kernel: selectedOption.kernel,
+        });
+    };
     const editorInstanceRef = useRef(null);
     const monacoInstanceRef = useRef(null);
 
@@ -64,7 +93,7 @@ export default function PythonEditorPanel({
         document.body.style.userSelect = "none";
     };
 
-    const handleMouseMove = React.useCallback(
+    const handleMouseMove = useCallback(
         (e) => {
             if (!isDragging) return;
 
@@ -74,12 +103,12 @@ export default function PythonEditorPanel({
         [isDragging],
     );
 
-    const handleMouseUp = React.useCallback(() => {
+    const handleMouseUp = useCallback(() => {
         setIsDragging(false);
         document.body.style.userSelect = "";
     }, []);
 
-    React.useEffect(() => {
+    useEffect(() => {
         window.addEventListener("mousemove", handleMouseMove);
         window.addEventListener("mouseup", handleMouseUp);
 
@@ -89,11 +118,11 @@ export default function PythonEditorPanel({
         };
     }, [handleMouseMove, handleMouseUp]);
 
-    React.useEffect(() => {
+    useEffect(() => {
         localStorage.setItem("python-sidebar-width", sidebarWidth);
     }, [sidebarWidth]);
 
-    React.useEffect(() => {
+    useEffect(() => {
         setDiagnostics([]);
     }, [activeFile]);
 
@@ -104,7 +133,7 @@ export default function PythonEditorPanel({
               ? "Workspace"
               : "Generated";
 
-    React.useEffect(() => {
+    useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.ctrlKey && e.key === "s") {
                 e.preventDefault();
@@ -132,7 +161,6 @@ export default function PythonEditorPanel({
         };
     }, [saveCurrentFile, uploadCurrentTab, closeTab, currentFile]);
 
-    const [output, setOutput] = useState([]);
     const [waitingForInput, setWaitingForInput] = useState(false);
     const [inputPrompt, setInputPrompt] = useState("");
     const [terminalInput, setTerminalInput] = useState("");
@@ -145,23 +173,22 @@ export default function PythonEditorPanel({
         setIsRunning(false);
     };
 
-   
     const handleTerminalSubmit = async () => {
-    setOutput((prev) => [...prev, "Interactive input not implemented yet"]);
-};
+        console.log("Interactive input not implemented yet");
+    };
 
     const [bottomTab, setBottomTab] = useState("output");
-    React.useEffect(() => {
+    useEffect(() => {
         if (diagnostics.length > 0) {
             setBottomTab("problems");
         }
     }, [diagnostics]);
 
-    React.useEffect(() => {
-        if (output.length > 0) {
+    useEffect(() => {
+        if (executionOutput.length > 0) {
             setBottomTab("output");
         }
-    }, [output]);
+    }, [executionOutput]);
 
     return (
         <div className={styles.container}>
@@ -269,7 +296,9 @@ export default function PythonEditorPanel({
                         />
                     </div>
 
-                    {(diagnostics.length > 0 || output.length > 0) && (
+                    {(diagnostics.length > 0 ||
+                        executionOutput.length > 0 ||
+                        isRunning) && (
                         <div className={styles.bottomPanel}>
                             <div className={styles.bottomTabs}>
                                 <button
@@ -313,7 +342,9 @@ export default function PythonEditorPanel({
 
                                 {bottomTab === "output" && (
                                     <div className={styles.outputWrapper}>
-                                        <OutputConsole output={output} />
+                                        <OutputConsole
+                                            output={executionOutput}
+                                        />
 
                                         {waitingForInput && (
                                             <div
@@ -363,10 +394,33 @@ export default function PythonEditorPanel({
                             <span className={styles.unsaved}>Unsaved</span>
                         )}
                     </div>
+                    <div
+                        style={{
+                            display: "flex",
+                            gap: "10px",
+                            alignItems: "center",
+                        }}
+                    >
+                        <label>Runtime:</label>
 
-                    <button onClick={runCurrentFile} disabled={isRunning}>
-                        {isRunning ? "Running..." : "▶ Run"}
-                    </button>
+                        <select
+                            value={currentFile?.kernel || "micropython"}
+                            onChange={handleRuntimeChange}
+                        >
+                            {runtimeOptions.map((option) => (
+                                <option
+                                    key={option.kernel}
+                                    value={option.kernel}
+                                >
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+
+                        <button onClick={runCurrentFile} disabled={isRunning}>
+                            {isRunning ? "Running..." : "▶ Run"}
+                        </button>
+                    </div>
 
                     {isRunning && <button onClick={handleStop}>Stop</button>}
 

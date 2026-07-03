@@ -38,40 +38,44 @@ export default function WorkspacePanel({
                 </button>
             </div>
 
-            <div className={styles.sectionTitle}>Workspace</div>
+            <div className={styles.workspaceSection}>
+                <div className={styles.sectionTitle}>Workspace</div>
 
-            <button className={styles.button} onClick={openWorkspace}>
-                Open Workspace
-            </button>
+                <button className={styles.button} onClick={openWorkspace}>
+                    Open Workspace
+                </button>
 
-            {Object.entries(workspaceTree).map(([name, node]) => (
-                <TreeNode
-                    key={name}
-                    name={name}
-                    node={node}
-                    onOpen={openWorkspaceFile}
-                    onRename={renameNode}
-                    onDelete={deleteNode}
-                    onCreateFile={createFileInFolder}
-                    onCreateFolder={createFolderInFolder}
-                />
-            ))}
+                {Object.entries(workspaceTree).map(([name, node]) => (
+                    <TreeNode
+                        key={name}
+                        name={name}
+                        node={node}
+                        onOpen={openWorkspaceFile}
+                        onRename={renameNode}
+                        onDelete={deleteNode}
+                        onCreateFile={createFileInFolder}
+                        onCreateFolder={createFolderInFolder}
+                    />
+                ))}
+            </div>
 
-            <div className={styles.sectionTitle}>Micropython Device</div>
+            <div className={styles.deviceSection}>
+                <div className={styles.sectionTitle}>Micropython Device</div>
 
-            <button className={styles.button} onClick={listDeviceFiles}>
-                Refresh Device
-            </button>
+                <button className={styles.button} onClick={listDeviceFiles}>
+                    Refresh Device
+                </button>
 
-            {deviceFiles.map((file) => (
-                <div
-                    key={file.name}
-                    className={styles.deviceFile}
-                    onClick={() => openDeviceFile(file.name)}
-                >
-                    📄 {file.name}
-                </div>
-            ))}
+                {deviceFiles.map((file) => (
+                    <div
+                        key={file.name}
+                        className={styles.deviceFile}
+                        onClick={() => openDeviceFile(file.name)}
+                    >
+                        📄 {file.name}
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
