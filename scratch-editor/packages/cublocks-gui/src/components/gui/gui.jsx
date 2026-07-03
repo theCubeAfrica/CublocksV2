@@ -66,8 +66,6 @@ import PythonEditorPanel from "../python/PythonEditorPanel";
 
 import TerminalPanel from "../python/TerminalPanel";
 
-import { testKernel } from "../../kernels/testKernel";
-
 const messages = defineMessages({
     addExtension: {
         id: "gui.gui.addExtension",
@@ -239,20 +237,6 @@ const GUIComponent = (props) => {
     }
     // -------------------------------
 
-    useEffect(() => {
-        const runTest = async () => {
-            try {
-                console.log("Starting kernel test...");
-                await testKernel();
-                console.log("Kernel test finished");
-            } catch (err) {
-                console.error("Kernel test failed:", err);
-            }
-        };
-
-        runTest();
-    }, []);
-
     const [toast, setToast] = useState(null);
 
     // const showToast = (message, duration = 3000) => {
@@ -365,38 +349,21 @@ const GUIComponent = (props) => {
         serialPort,
         connectionStatus,
         setConnectionStatus,
-        sendCtrl,
         connectSerial,
         sendTerminalCommand,
         stopExecution,
         softReset,
-        runCode,
-        lastSerialChunk,
     } = useSerialManager({
         currentFile,
         showToast,
         messages,
     });
 
-    const {
-        deviceFiles,
-        listDeviceFiles,
-        openDeviceFile,
-        uploadFileToDevice,
-        handleIncomingSerialData,
-    } = useDeviceManager({
-        serialPort,
-        sendCtrl,
-        setConnectionStatus,
-        openOrUpdateTab,
-        setOpenFiles,
-        activeFile,
-    });
-
-    useEffect(() => {
-        if (!lastSerialChunk) return;
-        handleIncomingSerialData(lastSerialChunk);
-    }, [lastSerialChunk, handleIncomingSerialData]);
+    const { deviceFiles, listDeviceFiles, openDeviceFile, uploadFileToDevice } =
+        useDeviceManager({
+            setConnectionStatus,
+            openOrUpdateTab,
+        });
 
     useEffect(() => {
         updateGeneratedCode(generatedPythonCode);
@@ -451,6 +418,31 @@ const GUIComponent = (props) => {
         const file = openFiles.find((f) => f.id === activeFile);
         if (!file) return;
         await uploadFileToDevice(file.name, file.content);
+    };
+
+    const runCurrentFile = async () => {
+        if (!currentFile) return;
+
+        if (!currentFile.content?.trim()) {
+            console.warn("No code to run");
+            return;
+        }
+
+        try {
+            const { default: kernelManager } = await import(
+                "../../core/kernel/kernelInstance"
+            );
+
+            await kernelManager.switchKernel(
+                currentFile.kernel || "micropython",
+            );
+
+            const result = await kernelManager.execute(currentFile.content);
+
+            console.log("Execution Result:", result);
+        } catch (error) {
+            console.error("Run failed:", error);
+        }
     };
 
     //bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
@@ -608,9 +600,10 @@ const GUIComponent = (props) => {
                             onClickConnectButton={connectSerial}
                             esp32Status={connectionStatus}
                             esp32Port={serialPort}
-                            esp32Run={runCode}
+                           esp32Run={runCurrentFile}
                             esp32Upload={uploadCurrentTab}
                             esp32Stop={stopExecution}
+                            stopExecution={stopExecution}
                             esp32Reset={softReset}
                             esp32SendCommand={sendTerminalCommand}
                             // ... rest of props
@@ -784,6 +777,9 @@ const GUIComponent = (props) => {
                                                 handleAceCodeChange={
                                                     handleAceCodeChange
                                                 }
+                                                runCurrentFile={runCurrentFile}
+                                                connectionStatus={connectionStatus}
+                                                 stopExecution={stopExecution}
                                             />
                                         </TabPanel>
 

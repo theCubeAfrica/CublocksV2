@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
+import { resolveFileLanguage } from "../../../config/languageResolver";
 
 export default function useTabManager(initialGeneratedCode = "") {
+    const initialLanguageConfig = resolveFileLanguage("main.py");
+
     const [openFiles, setOpenFiles] = useState([
         {
             id: "generated:main.py",
@@ -8,6 +11,8 @@ export default function useTabManager(initialGeneratedCode = "") {
             content: initialGeneratedCode,
             source: "generated",
             dirty: false,
+            language: initialLanguageConfig.language,
+            kernel: initialLanguageConfig.kernel,
         },
     ]);
 
@@ -42,6 +47,8 @@ export default function useTabManager(initialGeneratedCode = "") {
                 );
             }
 
+            const languageConfig = resolveFileLanguage(name);
+
             return [
                 ...files,
                 {
@@ -51,6 +58,8 @@ export default function useTabManager(initialGeneratedCode = "") {
                     source,
                     handle,
                     dirty: false,
+                    language: languageConfig.language,
+                    kernel: languageConfig.kernel,
                 },
             ];
         });
@@ -100,6 +109,21 @@ export default function useTabManager(initialGeneratedCode = "") {
         );
     };
 
+    // NEW: allows switching between MicroPython and Python for .py files
+    const updateFileKernel = (fileId, kernelConfig) => {
+        setOpenFiles((files) =>
+            files.map((file) =>
+                file.id === fileId
+                    ? {
+                          ...file,
+                          language: kernelConfig.language,
+                          kernel: kernelConfig.kernel,
+                      }
+                    : file,
+            ),
+        );
+    };
+
     return {
         openFiles,
         activeFile,
@@ -109,6 +133,7 @@ export default function useTabManager(initialGeneratedCode = "") {
         closeTab,
         handleAceCodeChange,
         updateGeneratedCode,
+        updateFileKernel,
         setOpenFiles,
     };
 }

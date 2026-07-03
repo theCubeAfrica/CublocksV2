@@ -8,9 +8,8 @@ import ErrorPanel from "../ErrorPanel/ErrorPanel";
 import styles from "./PythonEditorPanel.css";
 import OutputConsole from "./OutputConsole";
 
-import kernelManager from "../../core/kernel/kernelInstance";
 
-import { parseInputStatements } from "../../lib/runtime/inputParser";
+
 
 export default function PythonEditorPanel({
     workspaceTree,
@@ -22,11 +21,9 @@ export default function PythonEditorPanel({
     openWorkspaceFile,
     renameNode,
     deleteNode,
-
     deviceFiles,
     listDeviceFiles,
     openDeviceFile,
-
     openFiles,
     activeFile,
     setActiveFile,
@@ -35,6 +32,9 @@ export default function PythonEditorPanel({
     handleAceCodeChange,
     createFileInFolder,
     createFolderInFolder,
+    runCurrentFile,
+    connectionStatus,
+     stopExecution,
 }) {
     const editorInstanceRef = useRef(null);
     const monacoInstanceRef = useRef(null);
@@ -104,8 +104,6 @@ export default function PythonEditorPanel({
               ? "Workspace"
               : "Generated";
 
-    const connectionStatus = "Connected";
-
     React.useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.ctrlKey && e.key === "s") {
@@ -142,153 +140,15 @@ export default function PythonEditorPanel({
 
     const [isRunning, setIsRunning] = useState(false);
 
-    // const handleRun = async () => {
-    //     if (!currentFile?.content || isRunning) return;
-    //     setIsRunning(true);
-    //     try {
-    //         setBottomTab("output");
-    //         setOutput(["Running..."]);
-
-    //         const parsed = parseInputStatements(currentFile.content);
-
-    //         if (!parsed.hasInput) {
-    //             const result = await runPython(currentFile.content);
-    //             // existing logic
-    //             return;
-    //         }
-
-    //         const result = await runPython(currentFile.content, {
-    //             onInputRequest: (prompt) => {
-    //                 setWaitingForInput(true);
-    //                 setInputPrompt(prompt || "Input:");
-    //                 setBottomTab("output");
-    //             },
-    //         });
-
-    //         setOutput(result.output);
-
-    //         console.log("RUN RESULT:", result);
-    //         console.log("MONACO REF:", monacoInstanceRef.current);
-    //         console.log("EDITOR REF:", editorInstanceRef.current);
-
-    //         if (!result.success && result.diagnostics?.length) {
-    //             const monaco = monacoInstanceRef.current;
-    //             const editor = editorInstanceRef.current;
-
-    //             if (monaco && editor) {
-    //                 const markers = result.diagnostics.map((diag) => ({
-    //                     startLineNumber: diag.line,
-    //                     startColumn: diag.column,
-    //                     endLineNumber: diag.line,
-    //                     endColumn: 999,
-    //                     message: diag.message,
-    //                     severity: monaco.MarkerSeverity.Error,
-    //                 }));
-
-    //                 const model = editor.getModel();
-
-    //                 monaco.editor.setModelMarkers(
-    //                     model,
-    //                     "python-runtime",
-    //                     markers,
-    //                 );
-
-    //                 setDiagnostics(markers);
-    //                 setBottomTab("problems");
-    //             }
-    //         }
-    //     } finally {
-    //         setIsRunning(false);
-    //     }
-    // };
-
-    const handleRun = async () => {
-        if (!currentFile) return;
-
-        setBottomTab("output");
-        setIsRunning(true);
-
-        try {
-            setOutput(["Running..."]);
-
-            await kernelManager.switchKernel("python");
-
-            const result = await kernelManager.execute(currentFile.content);
-
-            console.log("KERNEL RESULT:", result);
-
-            if (result.success) {
-                setOutput(result.stdout || ["Program executed successfully."]);
-            } else {
-                setOutput(result.stderr || ["Execution failed"]);
-            }
-        } catch (error) {
-            console.error(error);
-            setOutput([String(error)]);
-        } finally {
-            setIsRunning(false);
-        }
-    };
-
-    const handleStop = () => {
+    const handleStop = async () => {
+        await stopExecution();
         setIsRunning(false);
-        setOutput((prev) => [...prev, "Stop not implemented yet"]);
     };
 
-    // const handleTerminalSubmit = () => {
-    //     const worker = getPythonWorker();
-
-    //     if (!worker) return;
-
-    //     const value = terminalInput;
-
-    //     worker.postMessage({
-    //         type: "input_response",
-    //         value,
-    //     });
-
-    //     setOutput((prev) => [...prev, `> ${value}`]);
-    //     setTerminalInput("");
-    //     setWaitingForInput(false);
-    // };
-
+   
     const handleTerminalSubmit = async () => {
-        if (!pendingExecution) return;
-
-        const inputValue = terminalInput;
-
-        setOutput((prev) => [...prev, `> ${inputValue}`]);
-        setTerminalInput("");
-        setWaitingForInput(false);
-        setIsRunning(true);
-
-        try {
-            const injectedCode = `
-${pendingExecution.variableName} = ${JSON.stringify(inputValue)}
-${pendingExecution.afterCode}
-`;
-
-            const result = await runPython(injectedCode);
-
-            console.log("INPUT RUN RESULT:", result);
-
-            if (result.success) {
-                setOutput((prev) => [...prev, ...(result.output || [])]);
-            } else {
-                setOutput((prev) => [
-                    ...prev,
-                    ...(result.output || [result.error || "Execution failed"]),
-                ]);
-            }
-
-            setPendingExecution(null);
-        } catch (error) {
-            console.error(error);
-            setOutput((prev) => [...prev, String(error)]);
-        } finally {
-            setIsRunning(false);
-        }
-    };
+    setOutput((prev) => [...prev, "Interactive input not implemented yet"]);
+};
 
     const [bottomTab, setBottomTab] = useState("output");
     React.useEffect(() => {
@@ -504,7 +364,7 @@ ${pendingExecution.afterCode}
                         )}
                     </div>
 
-                    <button onClick={handleRun} disabled={isRunning}>
+                    <button onClick={runCurrentFile} disabled={isRunning}>
                         {isRunning ? "Running..." : "▶ Run"}
                     </button>
 
