@@ -39,6 +39,8 @@ export default function PythonEditorPanel({
     deleteDeviceNode,
     createDeviceFolder,
     createDeviceFile,
+    expandedFolders,
+    toggleDeviceFolder,
 }) {
     const runtimeOptions = [
         {
@@ -228,6 +230,8 @@ export default function PythonEditorPanel({
                     deleteDeviceNode={deleteDeviceNode}
                     createDeviceFolder={createDeviceFolder}
                     createDeviceFile={createDeviceFile}
+                    expandedFolders={expandedFolders}
+                    toggleDeviceFolder={toggleDeviceFolder}
                 />
 
                 <div

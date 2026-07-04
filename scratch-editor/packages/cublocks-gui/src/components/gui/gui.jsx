@@ -371,6 +371,8 @@ const GUIComponent = (props) => {
         deleteDeviceNode,
         createDeviceFolder,
         createDeviceFile,
+        expandedFolders,
+        toggleDeviceFolder,
     } = useDeviceManager({
         setConnectionStatus,
         openOrUpdateTab,
@@ -859,6 +861,12 @@ const GUIComponent = (props) => {
                                                 }
                                                 createDeviceFile={
                                                     createDeviceFile
+                                                }
+                                                expandedFolders={
+                                                    expandedFolders
+                                                }
+                                                toggleDeviceFolder={
+                                                    toggleDeviceFolder
                                                 }
                                             />
                                         </TabPanel>

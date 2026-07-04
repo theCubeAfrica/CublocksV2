@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import deviceFileSystem from "../../../services/device";
 
 const updateTree = (nodes, targetPath, children) => {
@@ -32,6 +32,37 @@ export default function useDeviceManager({
     openOrUpdateTab,
 }) {
     const [deviceFiles, setDeviceFiles] = useState([]);
+    const [expandedFolders, setExpandedFolders] = useState({});
+
+    const toggleDeviceFolder = useCallback(
+        async (folderPath) => {
+            const isExpanded = expandedFolders[folderPath];
+
+            if (isExpanded) {
+                setExpandedFolders((prev) => ({
+                    ...prev,
+                    [folderPath]: false,
+                }));
+                return;
+            }
+
+            setExpandedFolders((prev) => ({
+                ...prev,
+                [folderPath]: true,
+            }));
+
+            try {
+                const children = await deviceFileSystem.listFolder(folderPath);
+
+                setDeviceFiles((prev) =>
+                    updateTree(prev, folderPath, children),
+                );
+            } catch (err) {
+                console.error(err);
+            }
+        },
+        [expandedFolders],
+    );
 
     const listDeviceFiles = async () => {
         try {
@@ -169,5 +200,7 @@ export default function useDeviceManager({
         createDeviceFile,
         uploadFileToDevice,
         expandDeviceFolder,
+        expandedFolders,
+        toggleDeviceFolder,
     };
 }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import styles from "./TreeNode.css";
 
 export default function DeviceTreeNode({
@@ -9,11 +9,11 @@ export default function DeviceTreeNode({
     onDelete,
     onCreateFile,
     onCreateFolder,
+    expandedFolders,
+    toggleDeviceFolder,
 }) {
-    const [expanded, setExpanded] = useState(false);
-    const [loading, setLoading] = useState(false);
-
     const isFolder = node.type === "folder";
+    const expanded = !!expandedFolders[node.path];
 
     const handleClick = async () => {
         if (!isFolder) {
@@ -21,18 +21,9 @@ export default function DeviceTreeNode({
             return;
         }
 
-        if (!expanded && node.children === undefined) {
-            setLoading(true);
-
-            try {
-                await onExpand(node.path);
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        setExpanded(!expanded);
+        await toggleDeviceFolder(node.path);
     };
+
     const handleContextMenu = (e) => {
         e.preventDefault();
 
@@ -106,10 +97,7 @@ export default function DeviceTreeNode({
                     {isFolder ? (expanded ? "📂" : "📁") : "📄"}
                 </span>
 
-                <span className={styles.name}>
-                    {node.name}
-                    {loading ? " ..." : ""}
-                </span>
+                <span className={styles.name}>{node.name}</span>
             </div>
 
             {expanded && node.children?.length > 0 && (
@@ -119,11 +107,12 @@ export default function DeviceTreeNode({
                             key={child.path}
                             node={child}
                             onOpen={onOpen}
-                            onExpand={onExpand}
                             onRename={onRename}
                             onDelete={onDelete}
                             onCreateFile={onCreateFile}
                             onCreateFolder={onCreateFolder}
+                            expandedFolders={expandedFolders}
+                            toggleDeviceFolder={toggleDeviceFolder}
                         />
                     ))}
                 </div>

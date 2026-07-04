@@ -23,6 +23,8 @@ export default function WorkspacePanel({
     deleteDeviceNode,
     createDeviceFolder,
     createDeviceFile,
+    expandedFolders,
+    toggleDeviceFolder,
 }) {
     const [deviceHeight, setDeviceHeight] = useState(() => {
         const saved = localStorage.getItem("cublocks-device-height");
@@ -160,11 +162,12 @@ export default function WorkspacePanel({
                         key={node.path}
                         node={node}
                         onOpen={openDeviceFile}
-                        onExpand={expandDeviceFolder}
                         onRename={renameDeviceNode}
                         onDelete={deleteDeviceNode}
                         onCreateFile={createDeviceFile}
                         onCreateFolder={createDeviceFolder}
+                        expandedFolders={expandedFolders}
+                        toggleDeviceFolder={toggleDeviceFolder}
                     />
                 ))}
             </div>
