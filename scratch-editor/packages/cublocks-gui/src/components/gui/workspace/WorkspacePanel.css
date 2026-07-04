@@ -14,6 +14,7 @@
     gap: 5px;
     margin-bottom: 10px;
     flex-wrap: wrap;
+    flex-shrink: 0;
 }
 
 .button {
@@ -30,10 +31,36 @@
 }
 
 .sectionTitle {
-    margin-top: 15px;
+    margin-top: 10px;
     margin-bottom: 8px;
     font-size: 14px;
     font-weight: bold;
+}
+
+.workspaceSection {
+    flex: 1;
+    min-height: 120px;
+    overflow-y: auto;
+}
+
+.horizontalDivider {
+    height: 6px;
+    cursor: row-resize;
+    background: transparent;
+    margin: 4px 0;
+    flex-shrink: 0;
+}
+
+.horizontalDivider:hover {
+    background: #4a90e2;
+}
+
+.deviceSection {
+    min-height: 120px;
+    border-top: 1px solid #ddd;
+    padding-top: 10px;
+    overflow-y: auto;
+    flex-shrink: 0;
 }
 
 .deviceFile {
@@ -44,19 +71,4 @@
 
 .deviceFile:hover {
     background: #efefef;
-}
-
-.workspaceSection {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-.deviceSection {
-    height: 220px;
-    min-height: 160px;
-    border-top: 1px solid #ddd;
-    margin-top: 10px;
-    padding-top: 10px;
-    overflow-y: auto;
 }
