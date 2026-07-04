@@ -109,7 +109,7 @@ export default function useDeviceManager({
 
     const createDeviceFile = async (path) => {
         try {
-            await deviceFileSystem.writeFile(path, "");
+            await deviceFileSystem.createFile(path);
             await listDeviceFiles();
         } catch (err) {
             console.error(err);

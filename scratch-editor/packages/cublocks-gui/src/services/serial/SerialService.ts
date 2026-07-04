@@ -6,6 +6,11 @@ export class SerialService {
     private outputListeners: ((text: string) => void)[] = [];
     private statusListeners: ((status: string) => void)[] = [];
 
+    // NEW: transaction state
+    private pendingResolver: ((data: any) => void) | null = null;
+    private pendingRejecter: ((err: any) => void) | null = null;
+    private rawBuffer = "";
+
     async connect() {
         if (this.port) return;
 
@@ -80,6 +85,41 @@ export class SerialService {
     }
 
     private emitOutput(text: string) {
+        // Buffer everything
+        this.rawBuffer += text;
+
+        // Check pending JSON transaction
+        if (this.pendingResolver) {
+            const start = this.rawBuffer.indexOf("__JSON_START__");
+            const end = this.rawBuffer.indexOf("__JSON_END__");
+
+            if (start !== -1 && end !== -1) {
+                const jsonString = this.rawBuffer
+                    .substring(start + "__JSON_START__".length, end)
+                    .trim();
+
+                try {
+                    const parsed = JSON.parse(jsonString);
+
+                    const resolver = this.pendingResolver;
+
+                    this.pendingResolver = null;
+                    this.pendingRejecter = null;
+                    this.rawBuffer = "";
+
+                    resolver(parsed);
+                } catch (err) {
+                    if (this.pendingRejecter) {
+                        this.pendingRejecter(err);
+                    }
+
+                    this.pendingResolver = null;
+                    this.pendingRejecter = null;
+                    this.rawBuffer = "";
+                }
+            }
+        }
+
         this.outputListeners.forEach((cb) => cb(text));
     }
 
@@ -152,6 +192,45 @@ export class SerialService {
         }
 
         await this.sleep(500);
+    }
+
+    // NEW: Execute script and return parsed JSON
+    async executeJsonScript(script: string) {
+        if (!this.port) {
+            throw new Error("Device not connected");
+        }
+
+        this.rawBuffer = "";
+
+        const promise = new Promise<any>((resolve, reject) => {
+            this.pendingResolver = resolve;
+            this.pendingRejecter = reject;
+        });
+
+        await this.sendCtrl("\x03");
+        await this.sleep(300);
+
+        await this.sendCtrl("\x01");
+        await this.sleep(200);
+
+        const writer = this.port.writable.getWriter();
+
+        try {
+            await writer.write(new TextEncoder().encode(script));
+            await writer.write(new TextEncoder().encode("\x04"));
+        } finally {
+            writer.releaseLock();
+        }
+
+        const result = await promise;
+
+        await this.sendCtrl("\x02");
+        await this.sleep(300);
+
+        await this.sendCtrl("\x03");
+        await this.sleep(200);
+
+        return result;
     }
 
     async stopExecution() {
