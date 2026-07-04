@@ -1,6 +1,26 @@
 import { useState } from "react";
 import deviceFileSystem from "../../../services/device";
 
+const updateTree = (nodes, targetPath, children) => {
+    return nodes.map((node) => {
+        if (node.path === targetPath) {
+            return {
+                ...node,
+                children,
+            };
+        }
+
+        if (node.children) {
+            return {
+                ...node,
+                children: updateTree(node.children, targetPath, children),
+            };
+        }
+
+        return node;
+    });
+};
+
 export default function useDeviceManager({
     setConnectionStatus,
     openOrUpdateTab,
@@ -11,6 +31,16 @@ export default function useDeviceManager({
         try {
             const files = await deviceFileSystem.list();
             setDeviceFiles(files);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const expandDeviceFolder = async (folderPath) => {
+        try {
+            const children = await deviceFileSystem.listFolder(folderPath);
+
+            setDeviceFiles((prev) => updateTree(prev, folderPath, children));
         } catch (err) {
             console.error(err);
         }
@@ -48,5 +78,6 @@ export default function useDeviceManager({
         listDeviceFiles,
         openDeviceFile,
         uploadFileToDevice,
+        expandDeviceFolder,
     };
 }

@@ -361,11 +361,16 @@ const GUIComponent = (props) => {
         messages,
     });
 
-    const { deviceFiles, listDeviceFiles, openDeviceFile, uploadFileToDevice } =
-        useDeviceManager({
-            setConnectionStatus,
-            openOrUpdateTab,
-        });
+    const {
+        deviceFiles,
+        listDeviceFiles,
+        openDeviceFile,
+        uploadFileToDevice,
+        expandDeviceFolder,
+    } = useDeviceManager({
+        setConnectionStatus,
+        openOrUpdateTab,
+    });
 
     useEffect(() => {
         updateGeneratedCode(generatedPythonCode);
@@ -835,6 +840,9 @@ const GUIComponent = (props) => {
                                                 }
                                                 executionOutput={
                                                     executionOutput
+                                                }
+                                                expandDeviceFolder={
+                                                    expandDeviceFolder
                                                 }
                                             />
                                         </TabPanel>

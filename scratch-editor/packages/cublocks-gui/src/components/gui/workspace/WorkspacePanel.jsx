@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import TreeNode from "./TreeNode.jsx";
 import styles from "./WorkspacePanel.css";
+import DeviceTreeNode from "./DeviceTreeNode.jsx";
 
 export default function WorkspacePanel({
     workspaceTree,
@@ -17,6 +18,7 @@ export default function WorkspacePanel({
     openDeviceFile,
     createFileInFolder,
     createFolderInFolder,
+    expandDeviceFolder,
 }) {
     const [deviceHeight, setDeviceHeight] = useState(() => {
         const saved = localStorage.getItem("cublocks-device-height");
@@ -122,7 +124,7 @@ export default function WorkspacePanel({
                     Refresh Device
                 </button>
 
-                {deviceFiles.map((file) => (
+                {/* {deviceFiles.map((file) => (
                     <div
                         key={file.name}
                         className={styles.deviceFile}
@@ -130,6 +132,14 @@ export default function WorkspacePanel({
                     >
                         📄 {file.name}
                     </div>
+                ))} */}
+                {deviceFiles.map((node) => (
+                    <DeviceTreeNode
+                        key={node.path}
+                        node={node}
+                        onOpen={openDeviceFile}
+                        onExpand={expandDeviceFolder}
+                    />
                 ))}
             </div>
         </div>

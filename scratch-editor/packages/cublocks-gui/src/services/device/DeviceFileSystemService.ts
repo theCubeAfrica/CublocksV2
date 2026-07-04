@@ -21,21 +21,13 @@ export class DeviceFileSystemService {
             const unsubscribe = serialService.onOutput((text: string) => {
                 buffer += text;
 
-                const match = buffer.match(/JSON_FILES:(\[.*?\])/s);
+                const match = buffer.match(/JSON_FILES:(\[.*\])/s);
 
                 if (match) {
                     try {
-                        const fileNames = JSON.parse(match[1]);
-
+                        const tree = JSON.parse(match[1]);
                         unsubscribe();
-
-                        resolve(
-                            fileNames.map((name: string) => ({
-                                name,
-                                path: name,
-                                type: "file",
-                            })),
-                        );
+                        resolve(tree);
                     } catch (error) {
                         unsubscribe();
                         reject(error);
@@ -44,12 +36,24 @@ export class DeviceFileSystemService {
             });
 
             try {
-                await serialService.sendCtrl("\x03");
-                await sleep(200);
-
-                await serialService.sendCommand(`
+                await serialService.executeInRawRepl(`
 import os, json
-print("JSON_FILES:" + json.dumps(os.listdir()))
+
+items = []
+
+for name in os.listdir():
+    node = {"name": name, "path": name}
+
+    try:
+        os.listdir(name)
+        node["type"] = "folder"
+        node["children"] = []
+    except:
+        node["type"] = "file"
+
+    items.append(node)
+
+print("JSON_FILES:" + json.dumps(items))
 `);
             } catch (error) {
                 unsubscribe();
@@ -156,15 +160,124 @@ print("JSON_FILE:" + json.dumps({
         }
     }
 
-    async delete(path: string) {
-        throw new Error("delete() not implemented yet");
+    async delete(path: string): Promise<boolean> {
+        if (!serialService.isConnected()) {
+            throw new Error("Device not connected");
+        }
+
+        try {
+            await serialService.sendCtrl("\x03");
+            await sleep(200);
+
+            await serialService.sendCommand(`
+import os
+
+try:
+    os.remove("${path}")
+except:
+    try:
+        os.rmdir("${path}")
+    except as e:
+        print(e)
+`);
+
+            return true;
+        } catch (error) {
+            console.error(error);
+            return false;
+        }
     }
 
-    async mkdir(path: string) {
-        throw new Error("mkdir() not implemented yet");
+    async mkdir(path: string): Promise<boolean> {
+        if (!serialService.isConnected()) {
+            throw new Error("Device not connected");
+        }
+
+        try {
+            await serialService.sendCtrl("\x03");
+            await sleep(200);
+
+            await serialService.sendCommand(`
+import os
+os.mkdir("${path}")
+`);
+
+            return true;
+        } catch (error) {
+            console.error(error);
+            return false;
+        }
     }
 
-    async rename(oldPath: string, newPath: string) {
-        throw new Error("rename() not implemented yet");
+    async rename(oldPath: string, newPath: string): Promise<boolean> {
+        if (!serialService.isConnected()) {
+            throw new Error("Device not connected");
+        }
+
+        try {
+            await serialService.sendCtrl("\x03");
+            await sleep(200);
+
+            await serialService.sendCommand(`
+import os
+os.rename("${oldPath}", "${newPath}")
+`);
+
+            return true;
+        } catch (error) {
+            console.error(error);
+            return false;
+        }
+    }
+    async listFolder(path: string): Promise<DeviceNode[]> {
+        if (!serialService.isConnected()) {
+            throw new Error("Device not connected");
+        }
+
+        return new Promise(async (resolve, reject) => {
+            let buffer = "";
+
+            const unsubscribe = serialService.onOutput((text: string) => {
+                buffer += text;
+
+                const match = buffer.match(/JSON_FILES:(\[.*\])/s);
+
+                if (match) {
+                    try {
+                        const tree = JSON.parse(match[1]);
+                        unsubscribe();
+                        resolve(tree);
+                    } catch (error) {
+                        unsubscribe();
+                        reject(error);
+                    }
+                }
+            });
+
+            try {
+                await serialService.executeInRawRepl(`
+import os, json
+
+items = []
+
+for name in os.listdir("${path}"):
+    full_path = "${path}/" + name
+    node = {"name": name, "path": full_path}
+
+    try:
+        os.listdir(full_path)
+        node["type"] = "folder"
+    except:
+        node["type"] = "file"
+
+    items.append(node)
+
+print("JSON_FILES:" + json.dumps(items))
+`);
+            } catch (error) {
+                unsubscribe();
+                reject(error);
+            }
+        });
     }
 }

@@ -60,7 +60,7 @@ export class SerialService {
 
         return () => {
             this.statusListeners = this.statusListeners.filter(
-                (cb) => cb !== callback
+                (cb) => cb !== callback,
             );
         };
     }
@@ -70,7 +70,7 @@ export class SerialService {
 
         return () => {
             this.outputListeners = this.outputListeners.filter(
-                (cb) => cb !== callback
+                (cb) => cb !== callback,
             );
         };
     }
@@ -140,17 +140,18 @@ export class SerialService {
         await this.sleep(300);
 
         await this.sendCtrl("\x01");
-        await this.sleep(100);
+        await this.sleep(200);
 
         const writer = this.port.writable.getWriter();
 
         try {
-            await writer.write(new TextEncoder().encode(code + "\x04"));
+            await writer.write(new TextEncoder().encode(code));
+            await writer.write(new TextEncoder().encode("\x04"));
         } finally {
             writer.releaseLock();
         }
 
-        await this.sendCtrl("\x02");
+        await this.sleep(500);
     }
 
     async stopExecution() {

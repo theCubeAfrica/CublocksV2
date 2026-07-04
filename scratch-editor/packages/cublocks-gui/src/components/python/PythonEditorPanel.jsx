@@ -34,6 +34,7 @@ export default function PythonEditorPanel({
     stopExecution,
     updateFileKernel,
     executionOutput,
+    expandDeviceFolder,
 }) {
     const runtimeOptions = [
         {
@@ -218,6 +219,7 @@ export default function PythonEditorPanel({
                     openDeviceFile={openDeviceFile}
                     createFileInFolder={createFileInFolder}
                     createFolderInFolder={createFolderInFolder}
+                    expandDeviceFolder={expandDeviceFolder}
                 />
 
                 <div
