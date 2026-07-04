@@ -73,10 +73,57 @@ export default function useDeviceManager({
         }
     };
 
+    const buildRenamedPath = (oldPath, newName) => {
+        const parts = oldPath.split("/");
+        parts.pop();
+        return parts.length ? `${parts.join("/")}/${newName}` : newName;
+    };
+
+    const renameDeviceNode = async (oldPath, newName) => {
+        try {
+            const newPath = buildRenamedPath(oldPath, newName);
+            await deviceFileSystem.rename(oldPath, newPath);
+            await listDeviceFiles();
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const deleteDeviceNode = async (path) => {
+        try {
+            await deviceFileSystem.delete(path);
+            await listDeviceFiles();
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const createDeviceFolder = async (path) => {
+        try {
+            await deviceFileSystem.mkdir(path);
+            await listDeviceFiles();
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const createDeviceFile = async (path) => {
+        try {
+            await deviceFileSystem.writeFile(path, "");
+            await listDeviceFiles();
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
     return {
         deviceFiles,
         listDeviceFiles,
         openDeviceFile,
+        renameDeviceNode,
+        deleteDeviceNode,
+        createDeviceFolder,
+        createDeviceFile,
         uploadFileToDevice,
         expandDeviceFolder,
     };

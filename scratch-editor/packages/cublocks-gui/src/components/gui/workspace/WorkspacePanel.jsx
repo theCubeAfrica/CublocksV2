@@ -19,6 +19,10 @@ export default function WorkspacePanel({
     createFileInFolder,
     createFolderInFolder,
     expandDeviceFolder,
+    renameDeviceNode,
+    deleteDeviceNode,
+    createDeviceFolder,
+    createDeviceFile,
 }) {
     const [deviceHeight, setDeviceHeight] = useState(() => {
         const saved = localStorage.getItem("cublocks-device-height");
@@ -123,7 +127,25 @@ export default function WorkspacePanel({
                 <button className={styles.button} onClick={listDeviceFiles}>
                     Refresh Device
                 </button>
+                <button
+                    className={styles.button}
+                    onClick={() => {
+                        const folderName = prompt("Folder name");
+                        if (folderName) createDeviceFolder(folderName);
+                    }}
+                >
+                    New Folder
+                </button>
 
+                <button
+                    className={styles.button}
+                    onClick={() => {
+                        const fileName = prompt("File name");
+                        if (fileName) createDeviceFile(fileName);
+                    }}
+                >
+                    New File
+                </button>
                 {/* {deviceFiles.map((file) => (
                     <div
                         key={file.name}
@@ -139,6 +161,10 @@ export default function WorkspacePanel({
                         node={node}
                         onOpen={openDeviceFile}
                         onExpand={expandDeviceFolder}
+                        onRename={renameDeviceNode}
+                        onDelete={deleteDeviceNode}
+                        onCreateFile={createDeviceFile}
+                        onCreateFolder={createDeviceFolder}
                     />
                 ))}
             </div>

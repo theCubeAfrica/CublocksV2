@@ -24,14 +24,24 @@ export class DeviceFileSystemService {
                 const match = buffer.match(/JSON_FILES:(\[.*\])/s);
 
                 if (match) {
-                    try {
-                        const tree = JSON.parse(match[1]);
-                        unsubscribe();
-                        resolve(tree);
-                    } catch (error) {
-                        unsubscribe();
-                        reject(error);
-                    }
+                    (async () => {
+                        try {
+                            const tree = JSON.parse(match[1]);
+
+                            unsubscribe();
+
+                            // Exit raw REPL
+                            await serialService.sendCtrl("\x02");
+                            await sleep(300);
+                            await serialService.sendCtrl("\x03");
+                            await sleep(200);
+
+                            resolve(tree);
+                        } catch (error) {
+                            unsubscribe();
+                            reject(error);
+                        }
+                    })();
                 }
             });
 
@@ -46,6 +56,68 @@ for name in os.listdir():
 
     try:
         os.listdir(name)
+        node["type"] = "folder"
+        node["children"] = []
+    except:
+        node["type"] = "file"
+
+    items.append(node)
+
+print("JSON_FILES:" + json.dumps(items))
+`);
+            } catch (error) {
+                unsubscribe();
+                reject(error);
+            }
+        });
+    }
+    async listFolder(path: string): Promise<DeviceNode[]> {
+        if (!serialService.isConnected()) {
+            throw new Error("Device not connected");
+        }
+
+        return new Promise(async (resolve, reject) => {
+            let buffer = "";
+
+            const unsubscribe = serialService.onOutput((text: string) => {
+                buffer += text;
+
+                const match = buffer.match(/JSON_FILES:(\[.*\])/s);
+
+                if (match) {
+                    (async () => {
+                        try {
+                            const tree = JSON.parse(match[1]);
+
+                            unsubscribe();
+
+                            // Exit raw REPL
+                            await serialService.sendCtrl("\x02");
+                            await sleep(300);
+                            await serialService.sendCtrl("\x03");
+                            await sleep(200);
+
+                            resolve(tree);
+                        } catch (error) {
+                            unsubscribe();
+                            reject(error);
+                        }
+                    })();
+                }
+            });
+
+            try {
+                await serialService.executeInRawRepl(`
+import os, json
+
+items = []
+
+for name in os.listdir("${path}"):
+    full_path = "${path}/" + name
+    node = {"name": name, "path": full_path}
+
+    try:
+        os.listdir(full_path)
         node["type"] = "folder"
         node["children"] = []
     except:
@@ -228,56 +300,5 @@ os.rename("${oldPath}", "${newPath}")
             console.error(error);
             return false;
         }
-    }
-    async listFolder(path: string): Promise<DeviceNode[]> {
-        if (!serialService.isConnected()) {
-            throw new Error("Device not connected");
-        }
-
-        return new Promise(async (resolve, reject) => {
-            let buffer = "";
-
-            const unsubscribe = serialService.onOutput((text: string) => {
-                buffer += text;
-
-                const match = buffer.match(/JSON_FILES:(\[.*\])/s);
-
-                if (match) {
-                    try {
-                        const tree = JSON.parse(match[1]);
-                        unsubscribe();
-                        resolve(tree);
-                    } catch (error) {
-                        unsubscribe();
-                        reject(error);
-                    }
-                }
-            });
-
-            try {
-                await serialService.executeInRawRepl(`
-import os, json
-
-items = []
-
-for name in os.listdir("${path}"):
-    full_path = "${path}/" + name
-    node = {"name": name, "path": full_path}
-
-    try:
-        os.listdir(full_path)
-        node["type"] = "folder"
-    except:
-        node["type"] = "file"
-
-    items.append(node)
-
-print("JSON_FILES:" + json.dumps(items))
-`);
-            } catch (error) {
-                unsubscribe();
-                reject(error);
-            }
-        });
     }
 }
