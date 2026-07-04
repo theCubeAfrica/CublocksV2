@@ -21,6 +21,12 @@ const updateTree = (nodes, targetPath, children) => {
     });
 };
 
+const getParentPath = (path) => {
+    const parts = path.split("/");
+    parts.pop();
+    return parts.join("/");
+};
+
 export default function useDeviceManager({
     setConnectionStatus,
     openOrUpdateTab,
@@ -82,8 +88,18 @@ export default function useDeviceManager({
     const renameDeviceNode = async (oldPath, newName) => {
         try {
             const newPath = buildRenamedPath(oldPath, newName);
-            await deviceFileSystem.rename(oldPath, newPath);
-            await listDeviceFiles();
+
+            const success = await deviceFileSystem.rename(oldPath, newPath);
+
+            if (!success) return;
+
+            const parentPath = getParentPath(newPath);
+
+            if (parentPath) {
+                await expandDeviceFolder(parentPath);
+            } else {
+                await listDeviceFiles();
+            }
         } catch (err) {
             console.error(err);
         }
@@ -91,8 +107,17 @@ export default function useDeviceManager({
 
     const deleteDeviceNode = async (path) => {
         try {
-            await deviceFileSystem.delete(path);
-            await listDeviceFiles();
+            const success = await deviceFileSystem.delete(path);
+
+            if (!success) return;
+
+            const parentPath = getParentPath(path);
+
+            if (parentPath) {
+                await expandDeviceFolder(parentPath);
+            } else {
+                await listDeviceFiles();
+            }
         } catch (err) {
             console.error(err);
         }
@@ -100,8 +125,17 @@ export default function useDeviceManager({
 
     const createDeviceFolder = async (path) => {
         try {
-            await deviceFileSystem.mkdir(path);
-            await listDeviceFiles();
+            const success = await deviceFileSystem.mkdir(path);
+
+            if (!success) return;
+
+            const parentPath = getParentPath(path);
+
+            if (parentPath) {
+                await expandDeviceFolder(parentPath);
+            } else {
+                await listDeviceFiles();
+            }
         } catch (err) {
             console.error(err);
         }
@@ -109,8 +143,17 @@ export default function useDeviceManager({
 
     const createDeviceFile = async (path) => {
         try {
-            await deviceFileSystem.createFile(path);
-            await listDeviceFiles();
+            const success = await deviceFileSystem.createFile(path);
+
+            if (!success) return;
+
+            const parentPath = getParentPath(path);
+
+            if (parentPath) {
+                await expandDeviceFolder(parentPath);
+            } else {
+                await listDeviceFiles();
+            }
         } catch (err) {
             console.error(err);
         }
