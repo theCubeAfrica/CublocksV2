@@ -172,7 +172,9 @@ export default function PythonEditorPanel({
         await stopExecution();
         setIsRunning(false);
     };
-
+    const handleDiagnosticsChange = useCallback((markers) => {
+        setDiagnostics(markers);
+    }, []);
     const handleTerminalSubmit = async () => {
         console.log("Interactive input not implemented yet");
     };
@@ -291,7 +293,7 @@ export default function PythonEditorPanel({
                             language={currentFile?.language || "micropython"}
                             onCodeChange={handleAceCodeChange}
                             onCursorChange={setCursorPosition}
-                            onDiagnosticsChange={setDiagnostics}
+                            onDiagnosticsChange={handleDiagnosticsChange}
                             onEditorReady={handleEditorReady}
                         />
                     </div>
@@ -386,7 +388,7 @@ export default function PythonEditorPanel({
                 <div className={styles.statusBar}>
                     <div className={styles.statusLeft}>
                         <span>{currentFile?.name || "No File"}</span>
-                        <span>Python</span>
+                        <span>{currentFile?.kernel || "micropython"}</span>
                         <span>{sourceLabel}</span>
                         <span>UTF-8</span>
 

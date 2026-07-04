@@ -1,5 +1,8 @@
 export const runCublocksDiagnostics = async (monaco, model) => {
     const code = model.getValue();
+    const hasMotorImport =
+        code.includes("motor_module") ||
+        code.includes("from motor_module import");
     const lines = code.split("\n");
 
     const markers = [];
@@ -38,6 +41,16 @@ export const runCublocksDiagnostics = async (monaco, model) => {
 
         // Validate known API names
         if (!knownApis.includes(functionName)) {
+            if (functionName.startsWith("motor_") && !hasMotorImport) {
+                markers.push({
+                    startLineNumber: lineNumber,
+                    startColumn: 1,
+                    endLineNumber: lineNumber,
+                    endColumn: line.length + 1,
+                    message: "motor_module may not be imported",
+                    severity: monaco.MarkerSeverity.Info,
+                });
+            }
             markers.push({
                 startLineNumber: lineNumber,
                 startColumn: 1,

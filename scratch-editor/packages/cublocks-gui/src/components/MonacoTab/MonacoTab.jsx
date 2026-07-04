@@ -40,6 +40,14 @@ export default function MonacoTab({
     };
 
     React.useEffect(() => {
+        return () => {
+            if (diagnosticsTimeout.current) {
+                clearTimeout(diagnosticsTimeout.current);
+            }
+        };
+    }, []);
+
+    React.useEffect(() => {
         if (!monaco || initializedRef.current) return;
 
         registerMicroPythonCompletions(monaco);
@@ -54,22 +62,36 @@ export default function MonacoTab({
         const model = editorRef.current.getModel();
 
         if (!model) return;
+        console.log("Running diagnostics...");
 
         const markers = await runDiagnostics(monaco, model, language);
+        console.log("Markers:", markers);
 
         onDiagnosticsChange?.(markers);
     }, [monaco, onDiagnosticsChange, language]);
 
     React.useEffect(() => {
-        runEditorDiagnostics();
-    }, [code, runEditorDiagnostics]);
+        if (!editorRef.current || !monaco) return;
 
-    const handleChange = async (value) => {
+        const timer = setTimeout(() => {
+            runEditorDiagnostics();
+        }, 200);
+
+        return () => clearTimeout(timer);
+    }, [language, monaco]);
+
+    const diagnosticsTimeout = React.useRef(null);
+
+    const handleChange = (value) => {
         const updatedCode = value || "";
 
         onCodeChange(updatedCode);
 
-        await runEditorDiagnostics();
+        clearTimeout(diagnosticsTimeout.current);
+
+        diagnosticsTimeout.current = setTimeout(async () => {
+            await runEditorDiagnostics();
+        }, 500);
     };
 
     return (

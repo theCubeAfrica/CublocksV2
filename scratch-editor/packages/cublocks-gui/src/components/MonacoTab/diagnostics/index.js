@@ -3,6 +3,7 @@ import { runPythonDiagnostics } from "./pythonDiagnostics";
 
 export const runDiagnostics = async (monaco, model, language) => {
     if (!monaco || !model) return [];
+    console.log("language:", language);
 
     const markers = [];
 
@@ -14,6 +15,7 @@ export const runDiagnostics = async (monaco, model, language) => {
         markers.push(...pythonMarkers);
     }
 
+    console.log("final markers:", markers);
     monaco.editor.setModelMarkers(model, "cublocks", markers);
 
     return markers;
