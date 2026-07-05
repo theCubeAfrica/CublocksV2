@@ -25,6 +25,8 @@ export default function WorkspacePanel({
     expandedFolders,
     toggleDeviceFolder,
 }) {
+    const [creatingDeviceNode, setCreatingDeviceNode] = useState(null);
+
     const [contextMenu, setContextMenu] = useState(null);
 
     const [renamingPath, setRenamingPath] = useState(null);
@@ -154,23 +156,61 @@ export default function WorkspacePanel({
 
                 <button
                     className={styles.button}
-                    onClick={() => {
-                        const folderName = prompt("Folder name");
-                        if (folderName) createDeviceFolder(folderName);
-                    }}
+                    onClick={() =>
+                        setCreatingDeviceNode({
+                            parentPath: "",
+                            type: "folder",
+                        })
+                    }
                 >
                     New Folder
                 </button>
 
                 <button
                     className={styles.button}
-                    onClick={() => {
-                        const fileName = prompt("File name");
-                        if (fileName) createDeviceFile(fileName);
-                    }}
+                    onClick={() =>
+                        setCreatingDeviceNode({
+                            parentPath: "",
+                            type: "file",
+                        })
+                    }
                 >
                     New File
                 </button>
+                {creatingDeviceNode && creatingDeviceNode.parentPath === "" && (
+                    <div className={styles.file}>
+                        <span className={styles.arrow}></span>
+                        <span className={styles.icon}>
+                            {creatingDeviceNode.type === "file" ? "📄" : "📁"}
+                        </span>
+
+                        <input
+                            autoFocus
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    const name = e.target.value.trim();
+
+                                    if (!name) {
+                                        setCreatingDeviceNode(null);
+                                        return;
+                                    }
+
+                                    if (creatingDeviceNode.type === "file") {
+                                        createDeviceFile(name);
+                                    } else {
+                                        createDeviceFolder(name);
+                                    }
+
+                                    setCreatingDeviceNode(null);
+                                }
+
+                                if (e.key === "Escape") {
+                                    setCreatingDeviceNode(null);
+                                }
+                            }}
+                        />
+                    </div>
+                )}
 
                 {deviceFiles.map((node) => (
                     <DeviceTreeNode
@@ -186,6 +226,8 @@ export default function WorkspacePanel({
                         onContextMenu={openDeviceContextMenu}
                         renamingPath={renamingPath}
                         setRenamingPath={setRenamingPath}
+                        creatingDeviceNode={creatingDeviceNode}
+                        setCreatingDeviceNode={setCreatingDeviceNode}
                     />
                 ))}
 
@@ -254,16 +296,10 @@ export default function WorkspacePanel({
                                 <div
                                     className={styles.menuItem}
                                     onClick={() => {
-                                        const fileName = prompt("File name");
-
-                                        if (fileName) {
-                                            createDeviceFile(
-                                                contextMenu.node.path +
-                                                    "/" +
-                                                    fileName,
-                                            );
-                                        }
-
+                                        setCreatingDeviceNode({
+                                            parentPath: contextMenu.node.path,
+                                            type: "file",
+                                        });
                                         closeContextMenu();
                                     }}
                                 >
@@ -273,17 +309,10 @@ export default function WorkspacePanel({
                                 <div
                                     className={styles.menuItem}
                                     onClick={() => {
-                                        const folderName =
-                                            prompt("Folder name");
-
-                                        if (folderName) {
-                                            createDeviceFolder(
-                                                contextMenu.node.path +
-                                                    "/" +
-                                                    folderName,
-                                            );
-                                        }
-
+                                        setCreatingDeviceNode({
+                                            parentPath: contextMenu.node.path,
+                                            type: "folder",
+                                        });
                                         closeContextMenu();
                                     }}
                                 >

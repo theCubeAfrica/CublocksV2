@@ -13,7 +13,37 @@ export default function DeviceTreeNode({
     onContextMenu,
     renamingPath,
     setRenamingPath,
+    creatingDeviceNode,
+    setCreatingDeviceNode,
 }) {
+    const [newNodeName, setNewNodeName] = React.useState("");
+
+    const isCreatingHere =
+        creatingDeviceNode && creatingDeviceNode.parentPath === node.path;
+
+    const handleCreate = async () => {
+        if (!creatingDeviceNode) return;
+
+        const name = newNodeName.trim();
+        if (!name) {
+            setCreatingDeviceNode(null);
+            return;
+        }
+
+        const fullPath = creatingDeviceNode.parentPath
+            ? `${creatingDeviceNode.parentPath}/${name}`
+            : name;
+
+        if (creatingDeviceNode.type === "file") {
+            await onCreateFile(fullPath);
+        } else {
+            await onCreateFolder(fullPath);
+        }
+
+        setNewNodeName("");
+        setCreatingDeviceNode(null);
+    };
+
     const isFolder = node.type === "folder";
     const expanded = !!expandedFolders[node.path];
 
@@ -87,9 +117,9 @@ export default function DeviceTreeNode({
                 </span>
             </div>
 
-            {expanded && node.children?.length > 0 && (
+            {expanded && (
                 <div className={styles.children}>
-                    {node.children.map((child) => (
+                    {node.children?.map((child) => (
                         <DeviceTreeNode
                             key={child.path}
                             node={child}
@@ -103,8 +133,33 @@ export default function DeviceTreeNode({
                             onContextMenu={onContextMenu}
                             renamingPath={renamingPath}
                             setRenamingPath={setRenamingPath}
+                            creatingDeviceNode={creatingDeviceNode}
+                            setCreatingDeviceNode={setCreatingDeviceNode}
                         />
                     ))}
+
+                    {isCreatingHere && (
+                        <div className={styles.file}>
+                            <span className={styles.arrow}></span>
+                            <span className={styles.icon}>
+                                {creatingDeviceNode.type === "file"
+                                    ? "📄"
+                                    : "📁"}
+                            </span>
+
+                            <input
+                                autoFocus
+                                value={newNodeName}
+                                onChange={(e) => setNewNodeName(e.target.value)}
+                                onBlur={() => setCreatingDeviceNode(null)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleCreate();
+                                    if (e.key === "Escape")
+                                        setCreatingDeviceNode(null);
+                                }}
+                            />
+                        </div>
+                    )}
                 </div>
             )}
         </div>
