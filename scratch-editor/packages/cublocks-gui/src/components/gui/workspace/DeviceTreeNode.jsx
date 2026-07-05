@@ -11,17 +11,46 @@ export default function DeviceTreeNode({
     expandedFolders,
     toggleDeviceFolder,
     onContextMenu,
+    renamingPath,
+    setRenamingPath,
 }) {
     const isFolder = node.type === "folder";
     const expanded = !!expandedFolders[node.path];
 
+    const [tempName, setTempName] = React.useState(node.name);
+
+    const isEditing = renamingPath === node.path;
+
+    React.useEffect(() => {
+        setTempName(node.name);
+    }, [node.name]);
+
     const handleClick = async () => {
         if (!isFolder) {
-            onOpen(node.path);
+            if (!isEditing) onOpen(node.path);
             return;
         }
 
-        await toggleDeviceFolder(node.path);
+        if (!isEditing) {
+            await toggleDeviceFolder(node.path);
+        }
+    };
+
+    const cancelRename = () => {
+        setTempName(node.name);
+        setRenamingPath(null);
+    };
+
+    const handleRename = () => {
+        const newName = tempName.trim();
+
+        if (!newName || newName === node.name) {
+            cancelRename();
+            return;
+        }
+
+        onRename(node.path, newName);
+        setRenamingPath(null);
     };
 
     return (
@@ -39,7 +68,23 @@ export default function DeviceTreeNode({
                     {isFolder ? (expanded ? "📂" : "📁") : "📄"}
                 </span>
 
-                <span className={styles.name}>{node.name}</span>
+                <span className={styles.name}>
+                    {isEditing ? (
+                        <input
+                            autoFocus
+                            value={tempName}
+                            onChange={(e) => setTempName(e.target.value)}
+                            onBlur={cancelRename}
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") handleRename();
+                                if (e.key === "Escape") cancelRename();
+                            }}
+                        />
+                    ) : (
+                        node.name
+                    )}
+                </span>
             </div>
 
             {expanded && node.children?.length > 0 && (
@@ -56,6 +101,8 @@ export default function DeviceTreeNode({
                             expandedFolders={expandedFolders}
                             toggleDeviceFolder={toggleDeviceFolder}
                             onContextMenu={onContextMenu}
+                            renamingPath={renamingPath}
+                            setRenamingPath={setRenamingPath}
                         />
                     ))}
                 </div>

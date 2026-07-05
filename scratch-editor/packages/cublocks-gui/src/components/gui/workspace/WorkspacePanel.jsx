@@ -27,6 +27,8 @@ export default function WorkspacePanel({
 }) {
     const [contextMenu, setContextMenu] = useState(null);
 
+    const [renamingPath, setRenamingPath] = useState(null);
+
     const openDeviceContextMenu = (event, node) => {
         event.preventDefault();
 
@@ -182,6 +184,8 @@ export default function WorkspacePanel({
                         expandedFolders={expandedFolders}
                         toggleDeviceFolder={toggleDeviceFolder}
                         onContextMenu={openDeviceContextMenu}
+                        renamingPath={renamingPath}
+                        setRenamingPath={setRenamingPath}
                     />
                 ))}
 
@@ -221,18 +225,7 @@ export default function WorkspacePanel({
                         <div
                             className={styles.menuItem}
                             onClick={() => {
-                                const newName = prompt(
-                                    "New name",
-                                    contextMenu.node.name,
-                                );
-
-                                if (newName) {
-                                    renameDeviceNode(
-                                        contextMenu.node.path,
-                                        newName,
-                                    );
-                                }
-
+                                setRenamingPath(contextMenu.node.path);
                                 closeContextMenu();
                             }}
                         >
