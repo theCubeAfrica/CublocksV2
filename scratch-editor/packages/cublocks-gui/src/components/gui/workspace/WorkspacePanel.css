@@ -72,3 +72,15 @@
 .deviceFile:hover {
     background: #efefef;
 }
+.menuItem {
+    padding: 10px 14px;
+    color: white;
+    cursor: pointer;
+    user-select: none;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.menuItem:hover {
+    background: #333;
+}

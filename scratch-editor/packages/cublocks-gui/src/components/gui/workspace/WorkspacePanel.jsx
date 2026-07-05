@@ -18,7 +18,6 @@ export default function WorkspacePanel({
     openDeviceFile,
     createFileInFolder,
     createFolderInFolder,
-    expandDeviceFolder,
     renameDeviceNode,
     deleteDeviceNode,
     createDeviceFolder,
@@ -26,6 +25,28 @@ export default function WorkspacePanel({
     expandedFolders,
     toggleDeviceFolder,
 }) {
+    const [contextMenu, setContextMenu] = useState(null);
+
+    const openDeviceContextMenu = (event, node) => {
+        event.preventDefault();
+
+        setContextMenu({
+            x: event.clientX,
+            y: event.clientY,
+            node,
+        });
+    };
+
+    const closeContextMenu = () => {
+        setContextMenu(null);
+    };
+
+    useEffect(() => {
+        const close = () => setContextMenu(null);
+        window.addEventListener("click", close);
+        return () => window.removeEventListener("click", close);
+    }, []);
+
     const [deviceHeight, setDeviceHeight] = useState(() => {
         const saved = localStorage.getItem("cublocks-device-height");
         return saved ? Number(saved) : 220;
@@ -47,7 +68,6 @@ export default function WorkspacePanel({
 
             const rect = panel.getBoundingClientRect();
             const mouseY = e.clientY - rect.top;
-
             const newDeviceHeight = rect.height - mouseY;
 
             setDeviceHeight(Math.max(120, Math.min(400, newDeviceHeight)));
@@ -129,6 +149,7 @@ export default function WorkspacePanel({
                 <button className={styles.button} onClick={listDeviceFiles}>
                     Refresh Device
                 </button>
+
                 <button
                     className={styles.button}
                     onClick={() => {
@@ -148,15 +169,7 @@ export default function WorkspacePanel({
                 >
                     New File
                 </button>
-                {/* {deviceFiles.map((file) => (
-                    <div
-                        key={file.name}
-                        className={styles.deviceFile}
-                        onClick={() => openDeviceFile(file.name)}
-                    >
-                        📄 {file.name}
-                    </div>
-                ))} */}
+
                 {deviceFiles.map((node) => (
                     <DeviceTreeNode
                         key={node.path}
@@ -168,8 +181,125 @@ export default function WorkspacePanel({
                         onCreateFolder={createDeviceFolder}
                         expandedFolders={expandedFolders}
                         toggleDeviceFolder={toggleDeviceFolder}
+                        onContextMenu={openDeviceContextMenu}
                     />
                 ))}
+
+                {contextMenu && (
+                    <div
+                        style={{
+                            position: "fixed",
+                            left: Math.min(
+                                contextMenu.x,
+                                window.innerWidth - 160,
+                            ),
+                            top: Math.min(
+                                contextMenu.y,
+                                window.innerHeight - 220,
+                            ),
+                            background: "#1e1e1e",
+                            border: "1px solid #444",
+                            borderRadius: "6px",
+                            padding: "4px 0",
+                            zIndex: 9999,
+                            minWidth: "140px",
+                            boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+                        }}
+                    >
+                        {contextMenu.node.type === "file" && (
+                            <div
+                                className={styles.menuItem}
+                                onClick={() => {
+                                    openDeviceFile(contextMenu.node.path);
+                                    closeContextMenu();
+                                }}
+                            >
+                                Open
+                            </div>
+                        )}
+
+                        <div
+                            className={styles.menuItem}
+                            onClick={() => {
+                                const newName = prompt(
+                                    "New name",
+                                    contextMenu.node.name,
+                                );
+
+                                if (newName) {
+                                    renameDeviceNode(
+                                        contextMenu.node.path,
+                                        newName,
+                                    );
+                                }
+
+                                closeContextMenu();
+                            }}
+                        >
+                            Rename
+                        </div>
+
+                        <div
+                            className={styles.menuItem}
+                            onClick={() => {
+                                if (
+                                    window.confirm(
+                                        `Delete ${contextMenu.node.name}?`,
+                                    )
+                                ) {
+                                    deleteDeviceNode(contextMenu.node.path);
+                                }
+
+                                closeContextMenu();
+                            }}
+                        >
+                            Delete
+                        </div>
+
+                        {contextMenu.node.type === "folder" && (
+                            <>
+                                <div
+                                    className={styles.menuItem}
+                                    onClick={() => {
+                                        const fileName = prompt("File name");
+
+                                        if (fileName) {
+                                            createDeviceFile(
+                                                contextMenu.node.path +
+                                                    "/" +
+                                                    fileName,
+                                            );
+                                        }
+
+                                        closeContextMenu();
+                                    }}
+                                >
+                                    New File
+                                </div>
+
+                                <div
+                                    className={styles.menuItem}
+                                    onClick={() => {
+                                        const folderName =
+                                            prompt("Folder name");
+
+                                        if (folderName) {
+                                            createDeviceFolder(
+                                                contextMenu.node.path +
+                                                    "/" +
+                                                    folderName,
+                                            );
+                                        }
+
+                                        closeContextMenu();
+                                    }}
+                                >
+                                    New Folder
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );
