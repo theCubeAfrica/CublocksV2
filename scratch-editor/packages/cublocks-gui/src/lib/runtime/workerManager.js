@@ -4,7 +4,7 @@ export const createPythonWorker = () => {
     if (!worker) {
         console.log("Creating Python worker...");
 
-        worker = new Worker("/static/workers/pythonWorker.js", {
+        worker = new Worker("./static/workers/pythonWorker.js", {
             type: "module",
         });
     }

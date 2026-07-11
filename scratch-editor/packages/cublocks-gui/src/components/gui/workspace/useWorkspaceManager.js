@@ -93,10 +93,8 @@ export default function useWorkspaceManager(openOrUpdateTab) {
         return currentHandle;
     };
 
-    const createFileInFolder = async (folder) => {
-        const fileName = window.prompt("Enter file name");
-
-        if (!fileName) return;
+    const createFileInFolder = async (folder, fileName) => {
+        if (!fileName?.trim()) return;
 
         try {
             const dirHandle = await getDirectoryHandleFromPath(folder.path);
@@ -107,16 +105,19 @@ export default function useWorkspaceManager(openOrUpdateTab) {
 
             await refreshWorkspace();
 
-            openOrUpdateTab(fileName, "", "workspace", fileHandle);
+            openOrUpdateTab(
+                `${folder.path}/${fileName}`,
+                "",
+                "workspace",
+                fileHandle,
+            );
         } catch (err) {
             console.error("Create file failed:", err);
         }
     };
 
-    const createFolderInFolder = async (folder) => {
-        const folderName = window.prompt("Enter folder name");
-
-        if (!folderName) return;
+    const createFolderInFolder = async (folder, folderName) => {
+        if (!folderName?.trim()) return;
 
         try {
             const dirHandle = await getDirectoryHandleFromPath(folder.path);
@@ -128,6 +129,37 @@ export default function useWorkspaceManager(openOrUpdateTab) {
             await refreshWorkspace();
         } catch (err) {
             console.error("Create folder failed:", err);
+        }
+    };
+
+    const createRootFile = async (fileName) => {
+        if (!workspaceHandle || !fileName?.trim()) return;
+
+        try {
+            const fileHandle = await workspaceHandle.getFileHandle(fileName, {
+                create: true,
+            });
+
+            await refreshWorkspace();
+
+            openOrUpdateTab(fileName, "", "workspace", fileHandle);
+            await refreshWorkspace();
+        } catch (err) {
+            console.error("Create root file failed:", err);
+        }
+    };
+
+    const createRootFolder = async (folderName) => {
+        if (!workspaceHandle || !folderName?.trim()) return;
+
+        try {
+            await workspaceHandle.getDirectoryHandle(folderName, {
+                create: true,
+            });
+
+            await refreshWorkspace();
+        } catch (err) {
+            console.error("Create root folder failed:", err);
         }
     };
 
@@ -263,11 +295,18 @@ export default function useWorkspaceManager(openOrUpdateTab) {
         workspaceHandle,
         openWorkspace,
         refreshWorkspace,
+
         createFile,
         createFolder,
+
+        createRootFile,
+        createRootFolder,
+
         createFileInFolder,
         createFolderInFolder,
+
         openWorkspaceFile,
+
         renameNode,
         deleteNode,
     };

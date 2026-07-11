@@ -21,7 +21,7 @@ export const getPyodide = async () => {
         }
 
         const script = document.createElement("script");
-        script.src = "/static/pyodide/pyodide.js";
+        script.src = "./static/pyodide/pyodide.js";
         script.async = true;
         script.setAttribute("data-pyodide", "true");
 
@@ -44,7 +44,7 @@ const initializePyodide = async (resolve, reject) => {
         console.log("Loading Pyodide runtime...");
 
         pyodide = await window.loadPyodide({
-            indexURL: "/static/pyodide/",
+            indexURL: "./static/pyodide/",
         });
 
         console.log("Pyodide ready");

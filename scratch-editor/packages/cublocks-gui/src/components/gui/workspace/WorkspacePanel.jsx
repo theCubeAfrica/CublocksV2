@@ -24,8 +24,14 @@ export default function WorkspacePanel({
     createDeviceFile,
     expandedFolders,
     toggleDeviceFolder,
+    createRootFile,
+    createRootFolder,
 }) {
     const [creatingDeviceNode, setCreatingDeviceNode] = useState(null);
+
+    const [creatingWorkspaceNode, setCreatingWorkspaceNode] = useState(null);
+
+    const [renamingWorkspacePath, setRenamingWorkspacePath] = useState(null);
 
     const [contextMenu, setContextMenu] = useState(null);
 
@@ -101,14 +107,35 @@ export default function WorkspacePanel({
     return (
         <div id="workspace-panel" className={styles.container}>
             <div className={styles.buttonRow}>
-                <button className={styles.button} onClick={newFile}>
-                    New
+                <button
+                    className={styles.button}
+                    onClick={() =>
+                        setCreatingWorkspaceNode({
+                            parent: {
+                                path: "",
+                            },
+                            type: "file",
+                        })
+                    }
+                >
+                    New File
                 </button>
 
-                <button className={styles.button} onClick={newFolder}>
-                    Folder
+                <button
+                    className={styles.button}
+                    onClick={() =>
+                        setCreatingWorkspaceNode({
+                            parent: {
+                                path: "",
+                            },
+                            type: "folder",
+                        })
+                    }
+                >
+                    New Folder
                 </button>
 
+               
                 <button className={styles.button} onClick={saveCurrentFile}>
                     Save
                 </button>
@@ -124,6 +151,48 @@ export default function WorkspacePanel({
                 <button className={styles.button} onClick={openWorkspace}>
                     Open Workspace
                 </button>
+ {creatingWorkspaceNode &&
+                    creatingWorkspaceNode.parent.path === "" && (
+                        <div className={styles.file}>
+                            <span className={styles.arrow}></span>
+                            <span className={styles.icon}>
+                                {creatingWorkspaceNode.type === "file"
+                                    ? "📄"
+                                    : "📁"}
+                            </span>
+
+                            <input
+                                autoFocus
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        const name = e.target.value.trim();
+
+                                        if (!name) {
+                                            setCreatingWorkspaceNode(null);
+                                            return;
+                                        }
+
+                                        if (
+                                            creatingWorkspaceNode.type ===
+                                            "file"
+                                        ) {
+                                            // createDeviceFile(name);
+                                            createRootFile(name);
+                                        } else {
+                                            // createDeviceFolder(name);
+                                            createRootFolder(name);
+                                        }
+
+                                        setCreatingWorkspaceNode(null);
+                                    }
+
+                                    if (e.key === "Escape") {
+                                        setCreatingWorkspaceNode(null);
+                                    }
+                                }}
+                            />
+                        </div>
+                    )}
 
                 {Object.entries(workspaceTree).map(([name, node]) => (
                     <TreeNode
@@ -135,6 +204,10 @@ export default function WorkspacePanel({
                         onDelete={deleteNode}
                         onCreateFile={createFileInFolder}
                         onCreateFolder={createFolderInFolder}
+                        creatingWorkspaceNode={creatingWorkspaceNode}
+                        setCreatingWorkspaceNode={setCreatingWorkspaceNode}
+                        renamingWorkspacePath={renamingWorkspacePath}
+                        setRenamingWorkspacePath={setRenamingWorkspacePath}
                     />
                 ))}
             </div>

@@ -41,6 +41,8 @@ export default function PythonEditorPanel({
     createDeviceFile,
     expandedFolders,
     toggleDeviceFolder,
+    createRootFile,
+    createRootFolder,
 }) {
     const runtimeOptions = [
         {
@@ -232,6 +234,8 @@ export default function PythonEditorPanel({
                     createDeviceFile={createDeviceFile}
                     expandedFolders={expandedFolders}
                     toggleDeviceFolder={toggleDeviceFolder}
+                    createRootFile={createRootFile}
+                    createRootFolder={createRootFolder}
                 />
 
                 <div

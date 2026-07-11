@@ -10,9 +10,11 @@ const loadPyodideRuntime = async () => {
     if (!pyodidePromise) {
         pyodidePromise = (async () => {
               console.log("Loading Pyodide...");
+            // const { loadPyodide } = await import("./static/pyodide/pyodide.mjs");
             const { loadPyodide } = await import("/static/pyodide/pyodide.mjs");
 
             pyodide = await loadPyodide({
+                // indexURL: "./static/pyodide/",
                 indexURL: "/static/pyodide/",
             });
 console.log("Pyodide loaded");

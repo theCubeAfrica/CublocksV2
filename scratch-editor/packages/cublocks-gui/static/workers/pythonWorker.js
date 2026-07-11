@@ -20,10 +20,10 @@ const loadPyodideRuntime = async () => {
         console.log("Loading Pyodide in worker...");
 
         pyodidePromise = (async () => {
-            const { loadPyodide } = await import("/static/pyodide/pyodide.mjs");
+            const { loadPyodide } = await import("./static/pyodide/pyodide.mjs");
 
             pyodide = await loadPyodide({
-                indexURL: "/static/pyodide/",
+                indexURL: "./static/pyodide/",
             });
 
             console.log("Pyodide loaded in worker");

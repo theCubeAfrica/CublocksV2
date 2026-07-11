@@ -85,7 +85,7 @@ let selectedDeviceCallback;
 // Enable local Scratch Link
 app.commandLine.appendSwitch(
     "host-resolver-rules",
-    "MAP device-manager.scratch.mit.edu 127.0.0.1"
+    "MAP device-manager.scratch.mit.edu 127.0.0.1",
 );
 
 const defaultSize = { width: 1280, height: 800 };
@@ -138,7 +138,7 @@ const initAutoUpdater = () => {
         log.info(
             `Auto-updater: download ${Math.round(progress.percent)}% ` +
                 `(${Math.round(progress.transferred / 1024 / 1024)}MB / ` +
-                `${Math.round(progress.total / 1024 / 1024)}MB)`
+                `${Math.round(progress.total / 1024 / 1024)}MB)`,
         );
     });
 
@@ -242,7 +242,7 @@ const ensureMacOSMediaAccess = async (mediaType) => {
     macOSMediaPermissionCache[mediaType] = granted;
 
     log.info(
-        `macOS ${mediaType} permission → ${granted ? "granted" : "denied"}`
+        `macOS ${mediaType} permission → ${granted ? "granted" : "denied"}`,
     );
 
     return granted;
@@ -252,7 +252,7 @@ const handlePermissionRequest = async (
     webContents,
     permission,
     callback,
-    details
+    details,
 ) => {
     if (permission !== "media") {
         return callback(false);
@@ -310,7 +310,9 @@ const createWindow = ({
             contextIsolation: false,
             nodeIntegration: true,
             experimentalFeatures: true,
-            devTools: isDevelopment, // 🔴 HARD DISABLE IN PRODUCTION
+            // Enable DevTools
+            devTools: true, // Always on (good for debugging)
+            // devTools: isDevelopment,   // Only in development mode
         },
         ...options,
     });
@@ -353,12 +355,12 @@ const createWindow = ({
             } else {
                 handlePermissionRequest(webContents, permission, cb, details);
             }
-        }
+        },
     );
 
     // Automatically grant serial permission for all windows (safe)
     webContents.session.setPermissionCheckHandler(
-        (webContents, permission) => permission === "serial"
+        (webContents, permission) => permission === "serial",
     );
 
     // webContents.on("before-input-event", (event, input) => {
@@ -378,35 +380,50 @@ const createWindow = ({
     //         }
     //     }
     // });
-    webContents.on("before-input-event", (event, input) => {
-        if (!isDevelopment) {
-            // BLOCK ALL DEVTOOLS SHORTCUTS IN PRODUCTION
-            if (
-                input.key === "F12" ||
-                (input.control &&
-                    input.shift &&
-                    input.key?.toLowerCase() === "i") ||
-                (input.meta && input.alt && input.key?.toLowerCase() === "i")
-            ) {
-                event.preventDefault();
-            }
-            return;
-        }
+    // webContents.on("before-input-event", (event, input) => {
+    //     if (!isDevelopment) {
+    //         // BLOCK ALL DEVTOOLS SHORTCUTS IN PRODUCTION
+    //         if (
+    //             input.key === "F12" ||
+    //             (input.control &&
+    //                 input.shift &&
+    //                 input.key?.toLowerCase() === "i") ||
+    //             (input.meta && input.alt && input.key?.toLowerCase() === "i")
+    //         ) {
+    //             event.preventDefault();
+    //         }
+    //         return;
+    //     }
 
-        // DEV MODE ONLY
+    //     // DEV MODE ONLY
+    //     if (
+    //         input.code === devToolKey.code &&
+    //         input.alt === devToolKey.alt &&
+    //         input.control === devToolKey.control &&
+    //         input.meta === devToolKey.meta &&
+    //         input.shift === devToolKey.shift &&
+    //         input.type === "keyDown" &&
+    //         !input.isAutoRepeat &&
+    //         !input.isComposing
+    //     ) {
+    //         event.preventDefault();
+    //         if (!window.isDestroyed()) {
+    //             webContents.openDevTools({ mode: "detach", activate: true });
+    //         }
+    //     }
+    // });
+
+    webContents.on("before-input-event", (event, input) => {
         if (
-            input.code === devToolKey.code &&
-            input.alt === devToolKey.alt &&
-            input.control === devToolKey.control &&
-            input.meta === devToolKey.meta &&
-            input.shift === devToolKey.shift &&
-            input.type === "keyDown" &&
-            !input.isAutoRepeat &&
-            !input.isComposing
+            input.key === "F12" ||
+            (input.control &&
+                input.shift &&
+                input.key?.toLowerCase() === "i") ||
+            (input.meta && input.alt && input.key?.toLowerCase() === "i")
         ) {
             event.preventDefault();
             if (!window.isDestroyed()) {
-                webContents.openDevTools({ mode: "detach", activate: true });
+                window.webContents.openDevTools({ mode: "detach" });
             }
         }
     });
@@ -630,7 +647,7 @@ const createMainWindow = () => {
 
         const tempPath = path.join(
             app.getPath("temp"),
-            path.basename(savePath)
+            path.basename(savePath),
         );
         item.setSavePath(tempPath);
 
@@ -646,7 +663,7 @@ const createMainWindow = () => {
                         title: path.basename(savePath, ext),
                     });
                     telemetry.projectSaveCompleted(
-                        path.basename(savePath, ext)
+                        path.basename(savePath, ext),
                     );
                 }
             } catch (err) {
@@ -722,7 +739,7 @@ app.on("before-quit", () => {
 if (process.platform === "win32") {
     try {
         fs.unlinkSync(
-            path.join(app.getPath("userData"), "DevTools Extensions")
+            path.join(app.getPath("userData"), "DevTools Extensions"),
         );
     } catch (_) {}
 }
@@ -738,7 +755,7 @@ if (!gotLock) {
 } else {
     app.on("second-instance", (_event, argv) => {
         const file = argv.find(
-            (a) => a.endsWith(".sb3") || a.endsWith(".cube")
+            (a) => a.endsWith(".sb3") || a.endsWith(".cube"),
         );
 
         if (file) {
@@ -747,7 +764,7 @@ if (!gotLock) {
                 _windows.main.focus();
                 _windows.main.webContents.send(
                     "navigate-to",
-                    pendingLaunchContext.route
+                    pendingLaunchContext.route,
                 );
             }
         }
@@ -761,7 +778,7 @@ app.on("open-file", (event, filePath) => {
         _windows.main.focus();
         _windows.main.webContents.send(
             "navigate-to",
-            pendingLaunchContext.route
+            pendingLaunchContext.route,
         );
     }
 });
@@ -783,7 +800,7 @@ app.on("ready", () => {
                     REDUX_DEVTOOLS,
                 } = mod;
                 [REACT_DEVELOPER_TOOLS, REDUX_DEVTOOLS].forEach((ext) =>
-                    install(ext).catch(log.error)
+                    install(ext).catch(log.error),
                 );
             })
             .catch(log.error);
@@ -826,7 +843,7 @@ app.on("ready", () => {
                 console.log("No ESP32 detected – showing manual selector");
                 callback(""); // Show built-in picker
             }
-        }
+        },
     );
 
     mainSession.on("serial-port-added", (event, port) => {
@@ -968,7 +985,7 @@ ipcMain.on("open-flash-firmware-window", () => {
 
         _windows.flashFirmware.on(
             "closed",
-            () => delete _windows.flashFirmware
+            () => delete _windows.flashFirmware,
         );
     }
 });

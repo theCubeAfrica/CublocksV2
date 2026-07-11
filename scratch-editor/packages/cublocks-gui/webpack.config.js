@@ -96,6 +96,15 @@ const baseConfig = new ScratchWebpackConfigBuilder({
                     from: "chunks/fetch-worker.*.{js,js.map}",
                     noErrorOnMissing: true,
                 },
+                // ====================== MONACO EDITOR ======================
+                {
+                    from: "../../node_modules/monaco-editor/min/vs",
+                    to: "static/monaco/min/vs",
+                    globOptions: {
+                        ignore: ["**/*.map"], // optional: ignore source maps to reduce size
+                    },
+                },
+                // ============================================================
             ],
         }),
     );
@@ -167,6 +176,12 @@ const buildConfig = baseConfig
             // Hence, we're resetting the public path to be relative.
             publicPath: "",
         },
+        devServer: {
+            static: {
+                directory: path.resolve(__dirname, "static"),
+                publicPath: "/static",
+            },
+        },
     })
     .addPlugin(
         new HtmlWebpackPlugin({
@@ -223,6 +238,11 @@ const buildConfig = baseConfig
                     from: "extensions/**",
                     to: "static",
                     context: "src/examples",
+                },
+                // Monaco copy
+                {
+                    from: "../../node_modules/monaco-editor/min/vs",
+                    to: "static/monaco/min/vs",
                 },
             ],
         }),

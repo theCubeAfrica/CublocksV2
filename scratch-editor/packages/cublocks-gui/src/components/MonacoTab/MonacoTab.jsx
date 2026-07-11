@@ -1,5 +1,5 @@
 import React from "react";
-import Editor, { useMonaco } from "@monaco-editor/react";
+import Editor, { useMonaco, loader } from "@monaco-editor/react";
 
 import {
     registerMicroPythonCompletions,
@@ -7,6 +7,19 @@ import {
 } from "./micropythonCompletions";
 
 import { runDiagnostics } from "./diagnostics/index.js";
+
+const setupMonaco = () => {
+    /// Load from static assets (works in both dev and packaged Electron)
+    loader.config({
+        paths: {
+            // vs: "/static/monaco/min/vs",//dev in browser
+            vs: "./static/monaco/min/vs", // electron
+        },
+    });
+};
+
+// Run once when module loads
+setupMonaco();
 
 export default function MonacoTab({
     code,
@@ -17,7 +30,6 @@ export default function MonacoTab({
     onEditorReady,
 }) {
     const monaco = useMonaco();
-
     const initializedRef = React.useRef(false);
     const editorRef = React.useRef(null);
 
@@ -25,11 +37,7 @@ export default function MonacoTab({
 
     const handleEditorDidMount = (editor, monacoInstance) => {
         editorRef.current = editor;
-
-        onEditorReady?.({
-            editor,
-            monaco: monacoInstance,
-        });
+        onEditorReady?.({ editor, monaco: monacoInstance });
 
         editor.onDidChangeCursorPosition((e) => {
             onCursorChange?.({

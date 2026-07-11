@@ -15,7 +15,7 @@ const generateIndexFile = (template) => {
 
     html = html.replace(
         "</head>",
-        '<script>require("source-map-support/source-map-support.js").install()</script></head>'
+        '<script>require("source-map-support/source-map-support.js").install()</script></head>',
     );
 
     const filePath = path.join("dist", ".renderer-index-template.html");
@@ -137,16 +137,30 @@ module.exports = makeConfig(
                     {
                         from: path.join(
                             getModulePath("@scratch/scratch-gui"),
-                            "static"
+                            "static",
                         ),
                         to: "static",
                     },
                     {
                         from: path.join(
                             getModulePath("@cublocks/cublocks-gui"),
-                            "static/assets"
+                            "static/assets",
                         ),
                         to: "static/assets",
+                    },
+                    {
+                        from: path.join(
+                            getModulePath("@cublocks/cublocks-gui"),
+                            "static/monaco",
+                        ),
+                        to: "static/monaco",
+                    },
+                    {
+                        from: path.join(
+                            getModulePath("@cublocks/cublocks-gui"),
+                            "chunks",
+                        ),
+                        to: "chunks",
                     },
                     {
                         from: "extension-worker.{js,js.map}",
@@ -155,7 +169,7 @@ module.exports = makeConfig(
                     {
                         from: path.join(
                             getModulePath("@scratch/scratch-gui"),
-                            "libraries"
+                            "libraries",
                         ),
                         to: "static/libraries",
                         flatten: true,
@@ -163,7 +177,7 @@ module.exports = makeConfig(
                     {
                         from: path.join(
                             getModulePath("@scratch/scratch-gui"),
-                            "chunks"
+                            "chunks",
                         ),
                         to: "chunks",
                     },
@@ -219,5 +233,5 @@ module.exports = makeConfig(
                 ],
             }),
         ],
-    }
+    },
 );

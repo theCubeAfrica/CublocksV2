@@ -36,6 +36,8 @@ export default function TreeNode({
     onDelete,
     onCreateFile,
     onCreateFolder,
+    creatingWorkspaceNode,
+    setCreatingWorkspaceNode,
 }) {
     const [expanded, setExpanded] = useState(true);
     const [menu, setMenu] = useState({
@@ -47,7 +49,13 @@ export default function TreeNode({
     const [isRenaming, setIsRenaming] = useState(false);
     const [renameValue, setRenameValue] = useState(name);
 
+    const [newNodeName, setNewNodeName] = useState("");
+
     const isFile = node.kind === "file";
+
+    const isCreatingHere =
+        creatingWorkspaceNode &&
+        creatingWorkspaceNode.parent.path === node.path;
 
     const openContextMenu = (e) => {
         e.preventDefault();
@@ -197,8 +205,62 @@ export default function TreeNode({
                                     onDelete={onDelete}
                                     onCreateFile={onCreateFile}
                                     onCreateFolder={onCreateFolder}
+                                    creatingWorkspaceNode={
+                                        creatingWorkspaceNode
+                                    }
+                                    setCreatingWorkspaceNode={
+                                        setCreatingWorkspaceNode
+                                    }
                                 />
                             ),
+                        )}
+                        {isCreatingHere && (
+                            <div className={styles.file}>
+                                <span className={styles.arrow}></span>
+
+                                <span className={styles.icon}>
+                                    {creatingWorkspaceNode.type === "file"
+                                        ? "📄"
+                                        : "📁"}
+                                </span>
+
+                                <input
+                                    autoFocus
+                                    value={newNodeName}
+                                    onChange={(e) =>
+                                        setNewNodeName(e.target.value)
+                                    }
+                                    onBlur={() =>
+                                        setCreatingWorkspaceNode(null)
+                                    }
+                                    onKeyDown={async (e) => {
+                                         const key = e.key;
+                                        if (key === "Enter") {
+                                            if (
+                                                creatingWorkspaceNode.type ===
+                                                "file"
+                                            ) {
+                                                await onCreateFile(
+                                                    node,
+                                                    newNodeName,
+                                                );
+                                            } else {
+                                                await onCreateFolder(
+                                                    node,
+                                                    newNodeName,
+                                                );
+                                            }
+
+                                            setNewNodeName("");
+                                            setCreatingWorkspaceNode(null);
+                                        }
+
+                                        if (key === "Escape") {
+                                            setCreatingWorkspaceNode(null);
+                                        }
+                                    }}
+                                />
+                            </div>
                         )}
                     </div>
                 )}
@@ -209,8 +271,18 @@ export default function TreeNode({
                 x={menu.x}
                 y={menu.y}
                 type="folder"
-                onNewFile={() => onCreateFile?.(node)}
-                onNewFolder={() => onCreateFolder?.(node)}
+                onNewFile={() =>
+                    setCreatingWorkspaceNode({
+                        parent: node,
+                        type: "file",
+                    })
+                }
+                onNewFolder={() =>
+                    setCreatingWorkspaceNode({
+                        parent: node,
+                        type: "folder",
+                    })
+                }
                 onRename={startRename}
                 onDelete={() => onDelete(node)}
                 onClose={closeMenu}

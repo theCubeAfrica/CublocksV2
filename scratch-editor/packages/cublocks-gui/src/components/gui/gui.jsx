@@ -318,10 +318,16 @@ const GUIComponent = (props) => {
     const {
         workspaceTree,
         openWorkspace,
+
         createFile,
         createFolder,
+
+        createRootFile,
+        createRootFolder,
+
         createFileInFolder,
         createFolderInFolder,
+
         openWorkspaceFile,
         renameNode,
         deleteNode,
@@ -867,6 +873,10 @@ const GUIComponent = (props) => {
                                                 }
                                                 toggleDeviceFolder={
                                                     toggleDeviceFolder
+                                                }
+                                                createRootFile={createRootFile}
+                                                createRootFolder={
+                                                    createRootFolder
                                                 }
                                             />
                                         </TabPanel>
