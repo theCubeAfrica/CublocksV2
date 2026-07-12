@@ -9,6 +9,7 @@ import styles from "./PythonEditorPanel.css";
 import OutputConsole from "./OutputConsole";
 
 export default function PythonEditorPanel({
+    workspaceHandle,
     workspaceTree,
     openWorkspace,
     newFile,
@@ -44,6 +45,11 @@ export default function PythonEditorPanel({
     createRootFile,
     createRootFolder,
 }) {
+    const workspaceReady = !!workspaceHandle;
+
+    const deviceReady = connectionStatus === "Connected";
+    // or !!serialPort if you prefer
+
     const runtimeOptions = [
         {
             label: "MicroPython",
@@ -213,6 +219,8 @@ export default function PythonEditorPanel({
                 }}
             >
                 <WorkspacePanel
+                    workspaceReady={workspaceReady}
+                    deviceReady={deviceReady}
                     workspaceTree={workspaceTree}
                     openWorkspace={openWorkspace}
                     newFile={newFile}

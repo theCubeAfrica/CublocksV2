@@ -4,6 +4,8 @@ import styles from "./WorkspacePanel.css";
 import DeviceTreeNode from "./DeviceTreeNode.jsx";
 
 export default function WorkspacePanel({
+    workspaceReady,
+    deviceReady,
     workspaceTree,
     openWorkspace,
     newFile,
@@ -107,42 +109,51 @@ export default function WorkspacePanel({
     return (
         <div id="workspace-panel" className={styles.container}>
             <div className={styles.buttonRow}>
-                <button
-                    className={styles.button}
-                    onClick={() =>
-                        setCreatingWorkspaceNode({
-                            parent: {
-                                path: "",
-                            },
-                            type: "file",
-                        })
-                    }
-                >
-                    New File
-                </button>
+                {workspaceReady && (
+                    <>
+                        <button
+                            className={styles.button}
+                            onClick={() =>
+                                setCreatingWorkspaceNode({
+                                    parent: {
+                                        path: "",
+                                    },
+                                    type: "file",
+                                })
+                            }
+                        >
+                            New File
+                        </button>
 
-                <button
-                    className={styles.button}
-                    onClick={() =>
-                        setCreatingWorkspaceNode({
-                            parent: {
-                                path: "",
-                            },
-                            type: "folder",
-                        })
-                    }
-                >
-                    New Folder
-                </button>
+                        <button
+                            className={styles.button}
+                            onClick={() =>
+                                setCreatingWorkspaceNode({
+                                    parent: {
+                                        path: "",
+                                    },
+                                    type: "folder",
+                                })
+                            }
+                        >
+                            New Folder
+                        </button>
 
-               
-                <button className={styles.button} onClick={saveCurrentFile}>
-                    Save
-                </button>
+                        <button
+                            className={styles.button}
+                            onClick={saveCurrentFile}
+                        >
+                            Save
+                        </button>
 
-                <button className={styles.button} onClick={uploadCurrentTab}>
-                    Upload
-                </button>
+                        <button
+                            className={styles.button}
+                            onClick={uploadCurrentTab}
+                        >
+                            Upload
+                        </button>
+                    </>
+                )}
             </div>
 
             <div className={styles.workspaceSection}>
@@ -151,7 +162,8 @@ export default function WorkspacePanel({
                 <button className={styles.button} onClick={openWorkspace}>
                     Open Workspace
                 </button>
- {creatingWorkspaceNode &&
+                {workspaceReady &&
+                    creatingWorkspaceNode &&
                     creatingWorkspaceNode.parent.path === "" && (
                         <div className={styles.file}>
                             <span className={styles.arrow}></span>
@@ -194,22 +206,34 @@ export default function WorkspacePanel({
                         </div>
                     )}
 
-                {Object.entries(workspaceTree).map(([name, node]) => (
-                    <TreeNode
-                        key={name}
-                        name={name}
-                        node={node}
-                        onOpen={openWorkspaceFile}
-                        onRename={renameNode}
-                        onDelete={deleteNode}
-                        onCreateFile={createFileInFolder}
-                        onCreateFolder={createFolderInFolder}
-                        creatingWorkspaceNode={creatingWorkspaceNode}
-                        setCreatingWorkspaceNode={setCreatingWorkspaceNode}
-                        renamingWorkspacePath={renamingWorkspacePath}
-                        setRenamingWorkspacePath={setRenamingWorkspacePath}
-                    />
-                ))}
+                {workspaceReady ? (
+                    Object.entries(workspaceTree).map(([name, node]) => (
+                        <TreeNode
+                            key={name}
+                            name={name}
+                            node={node}
+                            onOpen={openWorkspaceFile}
+                            onRename={renameNode}
+                            onDelete={deleteNode}
+                            onCreateFile={createFileInFolder}
+                            onCreateFolder={createFolderInFolder}
+                            creatingWorkspaceNode={creatingWorkspaceNode}
+                            setCreatingWorkspaceNode={setCreatingWorkspaceNode}
+                            renamingWorkspacePath={renamingWorkspacePath}
+                            setRenamingWorkspacePath={setRenamingWorkspacePath}
+                        />
+                    ))
+                ) : (
+                    <div
+                        style={{
+                            padding: "12px",
+                            color: "#888",
+                            textAlign: "center",
+                        }}
+                    >
+                        Open a folder to start a workspace.
+                    </div>
+                )}
             </div>
 
             <div
@@ -223,86 +247,111 @@ export default function WorkspacePanel({
             >
                 <div className={styles.sectionTitle}>Micropython Device</div>
 
-                <button className={styles.button} onClick={listDeviceFiles}>
-                    Refresh Device
-                </button>
+                {deviceReady && (
+                    <>
+                        <button
+                            className={styles.button}
+                            onClick={listDeviceFiles}
+                        >
+                            Refresh Device
+                        </button>
 
-                <button
-                    className={styles.button}
-                    onClick={() =>
-                        setCreatingDeviceNode({
-                            parentPath: "",
-                            type: "folder",
-                        })
-                    }
-                >
-                    New Folder
-                </button>
+                        <button
+                            className={styles.button}
+                            onClick={() =>
+                                setCreatingDeviceNode({
+                                    parentPath: "",
+                                    type: "folder",
+                                })
+                            }
+                        >
+                            New Folder
+                        </button>
 
-                <button
-                    className={styles.button}
-                    onClick={() =>
-                        setCreatingDeviceNode({
-                            parentPath: "",
-                            type: "file",
-                        })
-                    }
-                >
-                    New File
-                </button>
-                {creatingDeviceNode && creatingDeviceNode.parentPath === "" && (
-                    <div className={styles.file}>
-                        <span className={styles.arrow}></span>
-                        <span className={styles.icon}>
-                            {creatingDeviceNode.type === "file" ? "📄" : "📁"}
-                        </span>
+                        <button
+                            className={styles.button}
+                            onClick={() =>
+                                setCreatingDeviceNode({
+                                    parentPath: "",
+                                    type: "file",
+                                })
+                            }
+                        >
+                            New File
+                        </button>
+                    </>
+                )}
+                {deviceReady &&
+                    creatingDeviceNode &&
+                    creatingDeviceNode.parentPath === "" && (
+                        <div className={styles.file}>
+                            <span className={styles.arrow}></span>
+                            <span className={styles.icon}>
+                                {creatingDeviceNode.type === "file"
+                                    ? "📄"
+                                    : "📁"}
+                            </span>
 
-                        <input
-                            autoFocus
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                    const name = e.target.value.trim();
+                            <input
+                                autoFocus
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        const name = e.target.value.trim();
 
-                                    if (!name) {
+                                        if (!name) {
+                                            setCreatingDeviceNode(null);
+                                            return;
+                                        }
+
+                                        if (
+                                            creatingDeviceNode.type === "file"
+                                        ) {
+                                            createDeviceFile(name);
+                                        } else {
+                                            createDeviceFolder(name);
+                                        }
+
                                         setCreatingDeviceNode(null);
-                                        return;
                                     }
 
-                                    if (creatingDeviceNode.type === "file") {
-                                        createDeviceFile(name);
-                                    } else {
-                                        createDeviceFolder(name);
+                                    if (e.key === "Escape") {
+                                        setCreatingDeviceNode(null);
                                     }
+                                }}
+                            />
+                        </div>
+                    )}
 
-                                    setCreatingDeviceNode(null);
-                                }
-
-                                if (e.key === "Escape") {
-                                    setCreatingDeviceNode(null);
-                                }
-                            }}
+                {deviceReady ? (
+                    deviceFiles.map((node) => (
+                        <DeviceTreeNode
+                            key={node.path}
+                            node={node}
+                            onOpen={openDeviceFile}
+                            onRename={renameDeviceNode}
+                            onDelete={deleteDeviceNode}
+                            onCreateFile={createDeviceFile}
+                            onCreateFolder={createDeviceFolder}
+                            expandedFolders={expandedFolders}
+                            toggleDeviceFolder={toggleDeviceFolder}
+                            onContextMenu={openDeviceContextMenu}
+                            renamingPath={renamingPath}
+                            setRenamingPath={setRenamingPath}
+                            creatingDeviceNode={creatingDeviceNode}
+                            setCreatingDeviceNode={setCreatingDeviceNode}
                         />
+                    ))
+                ) : (
+                    <div
+                        style={{
+                            padding: "12px",
+                            color: "#888",
+                            textAlign: "center",
+                        }}
+                    >
+                        No device connected
                     </div>
                 )}
-
-                {deviceFiles.map((node) => (
-                    <DeviceTreeNode
-                        key={node.path}
-                        node={node}
-                        onOpen={openDeviceFile}
-                        onRename={renameDeviceNode}
-                        onDelete={deleteDeviceNode}
-                        onCreateFile={createDeviceFile}
-                        onCreateFolder={createDeviceFolder}
-                        expandedFolders={expandedFolders}
-                        toggleDeviceFolder={toggleDeviceFolder}
-                        onContextMenu={openDeviceContextMenu}
-                        renamingPath={renamingPath}
-                        setRenamingPath={setRenamingPath}
-                        creatingDeviceNode={creatingDeviceNode}
-                        setCreatingDeviceNode={setCreatingDeviceNode}
-                    />
-                ))}
 
                 {contextMenu && (
                     <div

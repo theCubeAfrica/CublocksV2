@@ -316,6 +316,8 @@ const GUIComponent = (props) => {
     } = useTabManager(generatedPythonCode);
 
     const {
+        workspaceHandle, // <-- ADD THIS
+
         workspaceTree,
         openWorkspace,
 
@@ -808,6 +810,9 @@ const GUIComponent = (props) => {
                                             className={tabClassNames.tabPanel}
                                         >
                                             <PythonEditorPanel
+                                                workspaceHandle={
+                                                    workspaceHandle
+                                                }
                                                 workspaceTree={workspaceTree}
                                                 openWorkspace={openWorkspace}
                                                 newFile={newFile}
