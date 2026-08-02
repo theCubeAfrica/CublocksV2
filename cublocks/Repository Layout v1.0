@@ -1,6 +1,7 @@
 cublocks/
 │
 ├── .github/
+│   └── workflows/
 │
 ├── apps/
 │   ├── desktop/
@@ -9,50 +10,129 @@ cublocks/
 │   └── playground/
 │
 ├── packages/
-│   │
+│
 │   ├── core/
-│   │     runtime/
-│   │     contracts/
-│   │     events/
-│   │     commands/
-│   │     logging/
-│   │     configuration/
-│   │     lifecycle/
+│   │   ├── runtime/
+│   │   ├── commands/
+│   │   ├── events/
+│   │   ├── lifecycle/
+│   │   ├── configuration/
+│   │   └── logging/
+│   │
+│   ├── contracts/
+│   │   ├── platform/
+│   │   ├── workspace/
+│   │   ├── execution/
+│   │   ├── language/
+│   │   ├── device/
+│   │   ├── education/
+│   │   ├── intelligence/
+│   │   ├── extension/
+│   │   └── toolchain/
 │   │
 │   ├── domains/
-│   │     workspace/
-│   │     workbench/
-│   │     execution/
-│   │     language/
-│   │     device/
-│   │     education/
-│   │     intelligence/
-│   │     extension/
-│   │     toolchain/
+│   │   ├── workspace/
+│   │   ├── workbench/
+│   │   ├── execution/
+│   │   ├── language/
+│   │   ├── device/
+│   │   ├── education/
+│   │   ├── intelligence/
+│   │   ├── extension/
+│   │   └── toolchain/
 │   │
 │   ├── infrastructure/
-│   │     electron/
-│   │     browser/
-│   │     filesystem/
-│   │     serial/
-│   │     python/
+│   │   ├── browser/
+│   │   ├── electron/
+│   │   ├── filesystem/
+│   │   ├── serial/
+│   │   ├── python/
+│   │   ├── sqlite/
+│   │   └── cloud/
 │   │
-│   ├── ui/
-│   │     components/
-│   │     icons/
-│   │     themes/
+│   ├── shared/
+│   │   ├── types/
+│   │   ├── utils/
+│   │   ├── errors/
+│   │   └── testing/
 │   │
-│   └── shared/
-│         utils/
-│         types/
-│         testing/
+│   └── ui/
+│       ├── components/
+│       ├── layout/
+│       ├── panels/
+│       ├── dialogs/
+│       ├── icons/
+│       └── themes/
 │
 ├── docs/
-│
+├── scripts/
+├── tests/
 ├── tools/
 │
-├── scripts/
+├── biome.json
+├── package.json
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── turbo.json
+└── README.md
+
+
+
+
+packages/
+
+core/
+
+├── src/
+│
+│   ├── runtime/
+│   │
+│   │   PlatformRuntime.ts
+│   │   PlatformBuilder.ts
+│   │   RuntimeContext.ts
+│   │   RuntimeState.ts
+│   │
+│   ├── lifecycle/
+│   │
+│   │   Lifecycle.ts
+│   │   LifecycleManager.ts
+│   │
+│   ├── container/
+│   │
+│   │   DependencyContainer.ts
+│   │   ServiceCollection.ts
+│   │   ServiceDescriptor.ts
+│   │
+│   ├── registry/
+│   │
+│   │   ServiceRegistry.ts
+│   │
+│   ├── commands/
+│   │
+│   │   CommandBus.ts
+│   │
+│   ├── events/
+│   │
+│   │   EventBus.ts
+│   │
+│   ├── configuration/
+│   │
+│   │   Configuration.ts
+│   │
+│   ├── logging/
+│   │
+│   │   Logger.ts
+│   │
+│   ├── public/
+│   │
+│   │   index.ts
+│   │
+│   └── internal/
 │
 ├── tests/
 │
-└── turbo.json
+├── README.md
+├── package.json
+├── tsconfig.json
+├── tsup.config.ts
+└── vitest.config.ts
