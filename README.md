@@ -1,248 +1,164 @@
-# CublocksV2
+# Cublocks
 
-## IDE for both Games & Animations Development as well as physical computing from 3+Age
+## From Blocks to Breakthroughs.
 
-## Recent Changes (November 27, 2025)
+Cublocks is a next-generation **STEM Development Platform** that grows with learners—from their first programming block to professional software and hardware development.
 
-### PowerShell-Style Terminal Implementation
-**Branch**: `physicalComputing-Feature`  
-**Commit**: `754950e`
+Rather than forcing students to move between different programming tools as they advance, Cublocks provides one integrated environment where visual programming, robotics, embedded systems, web development, artificial intelligence, scientific computing, and engineering coexist.
 
-#### Terminal UI Improvements
-1. **Changed Prompt**: Replaced `>>>` with `$` for cleaner PowerShell-style interface
-2. **Visual Theme**: Applied PowerShell blue background (`#012456`) with light text (`#F0F0F0`)
-3. **Fonts**: Using Cascadia Code/Consolas monospace fonts
-4. **Header/Status Bars**: Dark blue theme (`#1E3A5F`) with clean borders
-
-#### Terminal Features Added
-- **Command History Navigation**: ↑↓ arrows to cycle through previous commands
-- **Multi-line Input Support**: Lines ending with `:` or `\` enter multi-line mode with `... ` prompt
-- **Keyboard Shortcuts**:
-  - `Ctrl+Shift+C`: Copy selected text
-  - `Ctrl+Shift+V`: Paste from clipboard
-  - `Ctrl+L`: Clear screen
-  - `Ctrl+A`: Jump to beginning of line
-  - `Ctrl+E`: Jump to end of line
-  - `Ctrl+K`: Kill to end of line
-  - `Ctrl+U`: Kill to beginning of line
-  - `Ctrl+C`: Interrupt/cancel multi-line
-  - `Ctrl+D`: Soft reset
-
-#### Terminal Protection Features
-- **Prompt Protection**: Backspace/Delete keys cannot remove the `$` prompt
-- **Cursor Boundaries**: Arrow left key stops at prompt, cannot move before it
-- **Auto-restore**: Prompt automatically restored if accidentally deleted
-
-#### Output Filtering (Clean Display)
-Aggressive filtering removes all MicroPython REPL control sequences:
-- Removes all `>>>`, `>>`, `>` prompts
-- Filters MicroPython version banners (`MicroPython v1.26.0...`)
-- Removes "Type help() for more information" messages
-- Strips "OK" responses and raw REPL control messages
-- Filters date fragments (`2025-08-06`, `on`, `0-`)
-- Removes ESP32 module information
-- Cleans up excessive whitespace and newlines
-- Skips banner fragments (`ore information`, `ion.`, etc.)
-
-Result: Terminal shows only actual command output like Windows Terminal/PowerShell.
-
-#### Connection State Management
-- **Clear on Connect**: Terminal clears and shows "Connected to /dev/ttyUSB0"
-- **Clear on Disconnect**: Shows "Disconnected" message
-- **Status Display**: Green indicator (●) with port path in header
-- **Props Threading**: Connection state flows from Controls → robotics.jsx → PythonEditor → ReplTerminal
-
-#### Files Modified
-- `cublocks/src/renderer/components/ReplTerminal.jsx` - Complete terminal rewrite with all features
-- `cublocks/src/renderer/components/PythonEditor.jsx` - Props threading for connection state
-- `cublocks/src/renderer/robotics.jsx` - Connection state management
-- `cublocks/src/renderer/components/Controls.jsx` - Port and connection tracking
-- `cublocks/src/main/index.js` - Clipboard permission handling
-- `cublocks/src/renderer/hooks/useSerialActions.js` - Serial connection hooks
-- `cublocks/src/renderer/index.js` - Navigation routing
-- `cublocks/src/renderer/components/TabNavigation.jsx` - UI updates
-- `cublocks/src/renderer/components/buttons/About.jsx` - Minor updates
-- `cublocks/TERMINAL_INTEGRATION_CHANGELOG.md` - Detailed changelog (created)
-- `cublocks/src/renderer/components/XtermTerminal.jsx` - Alternative terminal component (created)
-
-#### Technical Implementation
-- **State Management**: Uses React hooks (useState, useEffect, useRef)
-- **IPC Communication**: Listens to `serial_data` events from main process
-- **Regex Filtering**: Multi-stage filtering pipeline for clean output
-- **Auto-scroll**: Terminal automatically scrolls to bottom on new output
-- **History Storage**: Command history stored in array with index tracking
+Built upon proven open-source technologies and designed with a modular architecture, Cublocks empowers learners, educators, makers, and developers to create, experiment, and innovate within a single platform.
 
 ---
 
-## inital project setting up after cloning
+# Why Cublocks?
 
-- navigate to scratch-editor and run "npm install" then "npm run build"
-- navigate to cublocks and run "npm install" then " npm start
+Programming education is fragmented.
 
-## updating features and rebuiling
+Students typically begin with visual programming tools before transitioning through multiple disconnected environments such as Arduino IDE, Python IDEs, VS Code, JupyterLab, PlatformIO, and professional development environments.
 
-- every time when the changes happen to any package in scratch-editor , the scratch-editor should be re build by running 'npm run build' comand, then in the cublocks folder, the following command should be done to reflect the changes'npm install'
+Each transition introduces unnecessary complexity and shifts the learner's focus away from creativity and problem solving.
 
-# build blockly-develop library to be used in cublocks
+Cublocks removes these barriers by providing one platform that evolves alongside the learner.
 
-cd C:\Users\frank\Downloads\TheCUBEAfrica\CublocksV2\blockly-develop
+As learners grow, Cublocks grows with them.
 
-## Install (only once)
+---
 
-npm ci
+# Core Features
 
-## Build the npm-ready package
+- Visual Programming
+- Monaco Code Editor
+- Python Development
+- MicroPython Development
+- JavaScript Development
+- HTML & CSS Development
+- SQL Support
+- C & C++ Support
+- Robotics Programming
+- Embedded Systems Development
+- ESP32 Integration
+- Arduino CLI Integration
+- Interactive Terminal
+- Workspace Management
+- Project Explorer
+- Device File System
+- Jupyter-style Computing
+- Scientific Computing
+- AI-assisted Learning
+- Plugin-based Architecture
 
-npm run package
+---
 
-## powershell command(paset all at once,powershell run as admin)
+# Who is Cublocks For?
 
-Remove-Item -Recurse -Force C:\GTK -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path C:\GTK | Out-Null
-Invoke-WebRequest https://download.gnome.org/binaries/win64/gtk+/2.22/gtk+-bundle_2.22.1-20101229_win64.zip -OutFile "$env:TEMP\gtk.zip"
-Expand-Archive "$env:TEMP\gtk.zip" -DestinationPath C:\GTK -Force
+Cublocks is designed for:
 
-#!/bin/bash
+- Primary School Students
+- Secondary School Students
+- Teachers
+- Universities
+- Robotics Clubs
+- Makerspaces
+- STEM Centers
+- Researchers
+- Engineers
+- Educational Institutions
 
-# Locally build and compress the core Blockly files into a single JavaScript
+---
 
-# file.
+# Guiding Philosophy
 
-#
+Cublocks is built around one simple idea.
 
-# Copyright 2018 Google Inc.
+> **From Blocks to Breakthroughs.**
 
-# https://developers.google.com/blockly/
+Every learner should be able to begin with visual programming and continue toward robotics, engineering, artificial intelligence, and professional software development without leaving the Cublocks ecosystem.
 
-#
+---
 
-# Licensed under the Apache License, Version 2.0 (the "License");
+# Architecture
 
-# you may not use this file except in compliance with the License.
+Cublocks is built using a modular architecture composed of independent subsystems.
 
-# You may obtain a copy of the License at
+- Desktop Platform
+- Workbench
+- Core Services
+- Workspace
+- Editor
+- Terminal
+- Kernel System
+- Device System
+- Language System
+- Toolchain System
+- Plugin System
+- Project System
 
-#
+Each subsystem is documented independently.
 
-# http://www.apache.org/licenses/LICENSE-2.0
+---
 
-#
+# Documentation
 
-# Unless required by applicable law or agreed to in writing, software
+The complete architecture documentation is located in:
 
-# distributed under the License is distributed on an "AS IS" BASIS,
+```
 
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+docs/
 
-# See the License for the specific language governing permissions and
+```
 
-# limitations under the License.
+It contains the platform vision, architecture, engineering principles, plugin system, kernel system, workspace design, device architecture, project model, and future roadmap.
 
-#
+---
 
-# Usage: ./local_build.sh
+# Repository Structure
 
-#
+```
 
-# Generates: local_blockly_compressed_vertical.js
+cublocks-desktop/
+Desktop application
 
-# ----------------------------------------------------------------------
+scratch-editor/
+Scratch ecosystem
 
-# 1. Find the Closure Compiler
+docs/
+Architecture documentation
 
-# ----------------------------------------------------------------------
+```
 
-if [ -f "$(npm root)/google-closure-compiler/compiler.jar" ]; then
-COMPILER="$(npm root)/google-closure-compiler/compiler.jar"
-elif compgen -G "closure-compiler\*.jar" > /dev/null; then
+---
 
-# Pick the _first_ matching JAR (there should be only one)
+# Development Status
 
-COMPILER=$(ls closure-compiler\*.jar | head -n1)
-else
-echo "ERROR: Closure Compiler not found."
-echo "Install via npm: npm i google-closure-compiler"
-echo " OR download the latest jar from:"
-echo " https://dl.google.com/closure-compiler/compiler-latest.zip"
-echo " and place it in the current directory."
-exit 1
-fi
-echo "Using Closure Compiler: $COMPILER"
+Cublocks is currently undergoing a complete architectural redesign toward a modular STEM Development Platform.
 
-# ----------------------------------------------------------------------
+Current development focuses on:
 
-# 2. Auto-detect the Closure Library
+- Modular Architecture
+- Plugin System
+- Kernel System
+- Monaco Integration
+- Device Management
+- Workspace Management
+- Embedded Development
+- Educational Experience
 
-# ----------------------------------------------------------------------
+---
 
-CLOSURE_ROOT=""
+# Contributing
 
-# a) classic sibling checkout
+Cublocks welcomes contributions that align with its engineering principles and educational mission.
 
-if [ -d "../closure-library/closure/goog" ]; then
-CLOSURE_ROOT="../closure-library"
+Before implementing new functionality, contributors are encouraged to review the architecture documentation located in the `docs` directory.
 
-# b) npm-installed library
+---
 
-elif [ -d "$(npm root)/google-closure-library/closure/goog" ]; then
-CLOSURE_ROOT="$(npm root)/google-closure-library"
+# License
 
-else
-echo "ERROR: Closure Library not found."
-echo " • Expected sibling directory: ../closure-library"
-echo " • Or npm package: google-closure-library"
-echo ""
-echo "Fix:"
-echo " git clone https://github.com/google/closure-library.git ../closure-library"
-echo " OR"
-echo " npm install google-closure-library"
-exit 1
-fi
+MIT License
 
-echo "Using Closure Library: $CLOSURE_ROOT"
+---
 
-# ----------------------------------------------------------------------
+## Cublocks
 
-# 3. Clean old output
-
-# ----------------------------------------------------------------------
-
-rm -f local_blockly_compressed_vertical.js
-
-# ----------------------------------------------------------------------
-
-# 4. Run the compiler
-
-# ----------------------------------------------------------------------
-
-echo "Compiling Scratch-Blocks (vertical layout) ..."
-java -jar "$COMPILER" \
-  --js='core/**.js' \
-  --js='!core/block_render_svg_horizontal.js' \
-  --js="$CLOSURE_ROOT/closure/goog/**.js" \
- --js="$CLOSURE_ROOT/third_party/closure/goog/**.js" \
- --generate_exports \
- --warning_level=DEFAULT \
- --compilation_level=SIMPLE_OPTIMIZATIONS \
- --dependency_mode=STRICT \
- --entry_point=Blockly \
- --js_output_file local_blockly_compressed_vertical.js
-
-# ----------------------------------------------------------------------
-
-# 5. Success-check
-
-# ----------------------------------------------------------------------
-
-if [ -s local_blockly_compressed_vertical.js ]; then
-echo "Compilation OK -> local_blockly_compressed_vertical.js"
-else
-echo "Compilation FAILED (empty output file)."
-exit 1
-fi
-
-
-# in SWL cublocks-desktop build command to use small RAM
-- NODE_OPTIONS="--max-old-space-size=4000" npm run build
-
-- node --max-old-space-size=4096 node_modules/.bin/webpack --env NODE_ENV=production BUILD_TYPE=dist-standalone
+### From Blocks to Breakthroughs.
