@@ -1,0 +1,58 @@
+cublocks/
+│
+├── .github/
+│
+├── apps/
+│   ├── desktop/
+│   ├── web/
+│   ├── docs/
+│   └── playground/
+│
+├── packages/
+│   │
+│   ├── core/
+│   │     runtime/
+│   │     contracts/
+│   │     events/
+│   │     commands/
+│   │     logging/
+│   │     configuration/
+│   │     lifecycle/
+│   │
+│   ├── domains/
+│   │     workspace/
+│   │     workbench/
+│   │     execution/
+│   │     language/
+│   │     device/
+│   │     education/
+│   │     intelligence/
+│   │     extension/
+│   │     toolchain/
+│   │
+│   ├── infrastructure/
+│   │     electron/
+│   │     browser/
+│   │     filesystem/
+│   │     serial/
+│   │     python/
+│   │
+│   ├── ui/
+│   │     components/
+│   │     icons/
+│   │     themes/
+│   │
+│   └── shared/
+│         utils/
+│         types/
+│         testing/
+│
+├── docs/
+│
+├── tools/
+│
+├── scripts/
+│
+├── tests/
+│
+└── turbo.json
