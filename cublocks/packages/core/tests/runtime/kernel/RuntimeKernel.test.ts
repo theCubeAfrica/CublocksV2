@@ -48,4 +48,27 @@ describe("RuntimeKernel", () => {
 
     await expect(kernel.initialize()).rejects.toThrow("Invalid runtime state transition");
   });
+
+  it("rejects initialization when already running", async () => {
+    const kernel = new RuntimeKernel();
+
+    await kernel.initialize();
+
+    await expect(kernel.initialize()).rejects.toThrow("Invalid runtime state transition");
+  });
+
+  it("rejects shutdown before initialization", async () => {
+    const kernel = new RuntimeKernel();
+
+    await expect(kernel.shutdown()).rejects.toThrow("Invalid runtime state transition");
+  });
+
+  it("rejects shutdown after disposal", async () => {
+    const kernel = new RuntimeKernel();
+
+    await kernel.initialize();
+    await kernel.shutdown();
+
+    await expect(kernel.shutdown()).rejects.toThrow("Invalid runtime state transition");
+  });
 });

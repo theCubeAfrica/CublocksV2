@@ -26,4 +26,30 @@ describe("PlatformRuntime", () => {
 
     expect(runtime.state).toBe(RuntimeState.Disposed);
   });
+  it("rejects repeated initialization", async () => {
+    const runtime = new PlatformRuntime();
+
+    await runtime.initialize();
+
+    await expect(runtime.initialize()).rejects.toThrow("Invalid runtime state transition");
+  });
+
+  it("rejects shutdown before initialization", async () => {
+    const runtime = new PlatformRuntime();
+
+    await expect(runtime.shutdown()).rejects.toThrow("Invalid runtime state transition");
+
+    expect(runtime.state).toBe(RuntimeState.Created);
+  });
+
+  it("rejects repeated shutdown", async () => {
+    const runtime = new PlatformRuntime();
+
+    await runtime.initialize();
+    await runtime.shutdown();
+
+    await expect(runtime.shutdown()).rejects.toThrow("Invalid runtime state transition");
+
+    expect(runtime.state).toBe(RuntimeState.Disposed);
+  });
 });
