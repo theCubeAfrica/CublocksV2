@@ -1,6 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.6/schema.json",
 
+  "files": {
+    "includes": ["**", "!**/.turbo/**", "!**/dist/**", "!**/node_modules/**", "!**/coverage/**"]
+  },
+
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
