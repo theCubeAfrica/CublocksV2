@@ -1,15 +1,15 @@
 /**
  * Stores services owned by a single runtime instance.
  *
- * The registry is mutable during runtime construction and becomes
- * locked when runtime initialization begins.
+ * Services can be registered while the runtime is being constructed.
+ * Once the registry is locked, its service graph cannot be modified.
  */
 export class ServiceRegistry {
   private readonly services = new Map<unknown, unknown>();
   private locked = false;
 
   /**
-   * Registers a service using its constructor as the service key.
+   * Registers a service using its constructor as its type-safe token.
    */
   public register<TService>(
     token: abstract new (...args: never[]) => TService,
@@ -25,7 +25,7 @@ export class ServiceRegistry {
   }
 
   /**
-   * Returns a registered service.
+   * Retrieves a registered service.
    */
   public get<TService>(token: abstract new (...args: never[]) => TService): TService {
     const service = this.services.get(token);
@@ -45,16 +45,14 @@ export class ServiceRegistry {
   }
 
   /**
-   * Locks the registry.
-   *
-   * Once locked, services cannot be registered.
+   * Prevents further service registration.
    */
   public lock(): void {
     this.locked = true;
   }
 
   /**
-   * Returns whether the registry is locked.
+   * Indicates whether the registry is locked.
    */
   public get isLocked(): boolean {
     return this.locked;

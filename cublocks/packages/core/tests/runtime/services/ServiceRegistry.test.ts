@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { RuntimeState } from "../../../src/runtime/lifecycle/RuntimeState";
 import { ServiceRegistry } from "../../../src/runtime/services/ServiceRegistry";
 
-class ConfigurationService {}
+class ConfigurationService {
+  public readonly name = "configuration";
+}
 
-class WorkspaceService {}
+class WorkspaceService {
+  public readonly name = "workspace";
+}
 
 describe("ServiceRegistry", () => {
   it("registers and retrieves a service", () => {
