@@ -1,3 +1,11 @@
+export type ServiceToken<TService> = abstract new (...args: never[]) => TService;
+
+export interface ServiceRegistration<TService> {
+  readonly token: ServiceToken<TService>;
+  readonly service: TService;
+  readonly dependencies: readonly ServiceToken<unknown>[];
+}
+
 /**
  * Stores services owned by a single runtime instance.
  *
@@ -5,15 +13,17 @@
  * Once the registry is locked, its service graph cannot be modified.
  */
 export class ServiceRegistry {
-  private readonly services = new Map<unknown, unknown>();
+  private readonly services = new Map<ServiceToken<unknown>, ServiceRegistration<unknown>>();
+
   private locked = false;
 
   /**
-   * Registers a service using its constructor as its type-safe token.
+   * Registers a service.
    */
   public register<TService>(
-    token: abstract new (...args: never[]) => TService,
+    token: ServiceToken<TService>,
     service: TService,
+    dependencies: readonly ServiceToken<unknown>[] = [],
   ): void {
     this.assertUnlocked();
 
@@ -21,27 +31,47 @@ export class ServiceRegistry {
       throw new Error("Service is already registered.");
     }
 
-    this.services.set(token, service);
+    for (const dependency of dependencies) {
+      if (dependency === token) {
+        throw new Error("A service cannot depend on itself.");
+      }
+    }
+
+    this.services.set(token, {
+      token,
+      service,
+      dependencies,
+    });
   }
 
   /**
    * Retrieves a registered service.
    */
-  public get<TService>(token: abstract new (...args: never[]) => TService): TService {
-    const service = this.services.get(token);
+  public get<TService>(token: ServiceToken<TService>): TService {
+    const registration = this.services.get(token);
 
-    if (service === undefined) {
+    if (registration === undefined) {
       throw new Error("Service is not registered.");
     }
 
-    return service as TService;
+    return registration.service as TService;
   }
 
   /**
    * Determines whether a service is registered.
    */
-  public has<TService>(token: abstract new (...args: never[]) => TService): boolean {
+  public has<TService>(token: ServiceToken<TService>): boolean {
     return this.services.has(token);
+  }
+
+  /**
+   * Returns a read-only snapshot of the service registrations.
+   *
+   * The underlying registry remains private and cannot be mutated
+   * through this collection.
+   */
+  public get registrations(): readonly ServiceRegistration<unknown>[] {
+    return [...this.services.values()];
   }
 
   /**

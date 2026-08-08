@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RuntimeState } from "../../../src/runtime/lifecycle/RuntimeState";
 import { ServiceRegistry } from "../../../src/runtime/services/ServiceRegistry";
 
 class ConfigurationService {
