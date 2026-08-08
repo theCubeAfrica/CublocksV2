@@ -1,5 +1,7 @@
 import { RuntimeContext } from "../context/RuntimeContext";
 import { RuntimeState } from "../lifecycle/RuntimeState";
+import { ServiceLifecycleManager } from "../services/ServiceLifecycleManager";
+import { ServiceRegistry } from "../services/ServiceRegistry";
 
 const VALID_TRANSITIONS: Readonly<Record<RuntimeState, readonly RuntimeState[]>> = {
   [RuntimeState.Created]: [RuntimeState.Initializing],
@@ -13,14 +15,19 @@ const VALID_TRANSITIONS: Readonly<Record<RuntimeState, readonly RuntimeState[]>>
 
 /**
  * Internal runtime coordinator responsible for lifecycle management.
- *
- * RuntimeKernel is intentionally not part of the public Cublocks API.
  */
 export class RuntimeKernel {
   private readonly _context: RuntimeContext;
+  private readonly _services: ServiceRegistry;
+  private readonly _serviceLifecycle: ServiceLifecycleManager;
 
-  public constructor(context: RuntimeContext = new RuntimeContext()) {
+  public constructor(
+    context: RuntimeContext = new RuntimeContext(),
+    services: ServiceRegistry = new ServiceRegistry(),
+  ) {
     this._context = context;
+    this._services = services;
+    this._serviceLifecycle = new ServiceLifecycleManager(services);
   }
 
   public get context(): RuntimeContext {
@@ -31,17 +38,46 @@ export class RuntimeKernel {
     return this._context.state;
   }
 
+  /**
+   * Provides access to the internal service registry.
+   *
+   * This is intentionally an internal RuntimeKernel API and is not
+   * exposed through PlatformRuntime.
+   */
+  public get services(): ServiceRegistry {
+    return this._services;
+  }
+
   public async initialize(): Promise<void> {
     this.transitionTo(RuntimeState.Initializing);
-    this.transitionTo(RuntimeState.Running);
+
+    try {
+      await this._serviceLifecycle.initialize();
+
+      this.transitionTo(RuntimeState.Running);
+    } catch (error) {
+      this.transitionTo(RuntimeState.Failed);
+
+      throw error;
+    }
   }
 
   public async shutdown(): Promise<void> {
+    if (this.state === RuntimeState.Failed) {
+      await this._serviceLifecycle.shutdown();
+
+      this.transitionTo(RuntimeState.Disposed);
+
+      return;
+    }
+
     this.transitionTo(RuntimeState.Stopping);
+
+    await this._serviceLifecycle.shutdown();
+
     this.transitionTo(RuntimeState.Stopped);
     this.transitionTo(RuntimeState.Disposed);
   }
-
   private transitionTo(nextState: RuntimeState): void {
     if (!VALID_TRANSITIONS[this.state].includes(nextState)) {
       throw new Error(`Invalid runtime state transition: ${this.state} -> ${nextState}`);
