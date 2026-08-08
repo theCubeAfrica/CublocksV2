@@ -3,10 +3,11 @@ import { RuntimeState } from "../lifecycle/RuntimeState";
 
 const VALID_TRANSITIONS: Readonly<Record<RuntimeState, readonly RuntimeState[]>> = {
   [RuntimeState.Created]: [RuntimeState.Initializing],
-  [RuntimeState.Initializing]: [RuntimeState.Running],
+  [RuntimeState.Initializing]: [RuntimeState.Running, RuntimeState.Failed],
   [RuntimeState.Running]: [RuntimeState.Stopping],
   [RuntimeState.Stopping]: [RuntimeState.Stopped],
   [RuntimeState.Stopped]: [RuntimeState.Disposed],
+  [RuntimeState.Failed]: [RuntimeState.Disposed],
   [RuntimeState.Disposed]: [],
 };
 

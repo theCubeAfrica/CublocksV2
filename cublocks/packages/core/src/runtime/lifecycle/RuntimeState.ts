@@ -27,6 +27,8 @@ export enum RuntimeState {
    */
   Stopped = "stopped",
 
+  Failed = "failed",
+
   /**
    * The runtime has released its resources.
    */
