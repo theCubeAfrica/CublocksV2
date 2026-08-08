@@ -1,5 +1,17 @@
 {
   "$schema": "https://turbo.build/schema.json",
-
-  "extends": ["./configs/turbo/turbo.json"]
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "lint": {},
+    "typecheck": {},
+    "clean": {
+      "cache": false
+    }
+  }
 }

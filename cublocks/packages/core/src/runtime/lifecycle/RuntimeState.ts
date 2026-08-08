@@ -1,8 +1,5 @@
 /**
  * Represents the lifecycle state of the Cublocks Platform Runtime.
- *
- * This state describes the operational lifecycle of the runtime itself,
- * not the state of domain objects such as Workspaces or Documents.
  */
 export enum RuntimeState {
   /**
@@ -11,7 +8,7 @@ export enum RuntimeState {
   Created = "created",
 
   /**
-   * The runtime is initializing internal services.
+   * The runtime is currently initializing.
    */
   Initializing = "initializing",
 
@@ -21,7 +18,7 @@ export enum RuntimeState {
   Running = "running",
 
   /**
-   * The runtime is shutting down.
+   * The runtime is currently shutting down.
    */
   Stopping = "stopping",
 
@@ -31,7 +28,7 @@ export enum RuntimeState {
   Stopped = "stopped",
 
   /**
-   * The runtime has released all resources.
+   * The runtime has released its resources.
    */
   Disposed = "disposed",
 }
