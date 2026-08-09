@@ -51,4 +51,20 @@ describe("public API", () => {
     expect(runtime.configuration.has("theme")).toBe(true);
     expect(runtime.configuration.get("theme")).toBe("light");
   });
+
+  it("allows observing configuration changes", () => {
+    const runtime = createPlatformRuntime();
+
+    let theme = runtime.configuration.get("theme");
+
+    const unsubscribe = runtime.configuration.subscribe("theme", (value) => {
+      theme = value;
+    });
+
+    runtime.configuration.set("theme", "dark");
+
+    expect(theme).toBe("dark");
+
+    unsubscribe();
+  });
 });

@@ -78,4 +78,96 @@ describe("ConfigurationService", () => {
     await expect(configuration.initialize()).resolves.toBeUndefined();
     await expect(configuration.shutdown()).resolves.toBeUndefined();
   });
+  it("notifies subscribers when a value changes", () => {
+    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
+
+    const changes: Array<{
+      value: "light" | "dark";
+      previous: "light" | "dark" | undefined;
+    }> = [];
+
+    configuration.subscribe("theme", (value, previous) => {
+      changes.push({
+        value,
+        previous,
+      });
+    });
+
+    configuration.set("theme", "dark");
+
+    expect(changes).toEqual([
+      {
+        value: "dark",
+        previous: "light",
+      },
+    ]);
+  });
+  it("does not notify when the value does not change", () => {
+    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
+
+    let calls = 0;
+
+    configuration.subscribe("theme", () => {
+      calls += 1;
+    });
+
+    configuration.set("theme", "light");
+
+    expect(calls).toBe(0);
+  });
+  it("allows subscribers to unsubscribe", () => {
+    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
+
+    let calls = 0;
+
+    const unsubscribe = configuration.subscribe("theme", () => {
+      calls += 1;
+    });
+
+    configuration.set("theme", "dark");
+
+    unsubscribe();
+
+    configuration.set("theme", "light");
+
+    expect(calls).toBe(1);
+  });
+  it("resets a configuration value to its default", () => {
+    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
+
+    configuration.set("theme", "dark");
+
+    configuration.reset("theme");
+
+    expect(configuration.get("theme")).toBe("light");
+  });
+  it("notifies subscribers when a value is reset", () => {
+    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
+
+    const changes: Array<{
+      value: "light" | "dark";
+      previous: "light" | "dark" | undefined;
+    }> = [];
+
+    configuration.subscribe("theme", (value, previous) => {
+      changes.push({
+        value,
+        previous,
+      });
+    });
+
+    configuration.set("theme", "dark");
+    configuration.reset("theme");
+
+    expect(changes).toEqual([
+      {
+        value: "dark",
+        previous: "light",
+      },
+      {
+        value: "light",
+        previous: "dark",
+      },
+    ]);
+  });
 });
