@@ -4,6 +4,7 @@ import { ConfigurationService } from "../../../src/runtime/configuration/Configu
 import type { CublocksConfiguration } from "../../../src/runtime/configuration/CublocksConfiguration";
 import { CublocksConfigurationService } from "../../../src/runtime/configuration/CublocksConfigurationService";
 import { DEFAULT_CONFIGURATION } from "../../../src/runtime/configuration/defaultConfiguration";
+import { MemoryConfigurationStore } from "../../../src/runtime/configuration/MemoryConfigurationStore";
 
 describe("ConfigurationService", () => {
   it("starts with empty configuration by default", () => {
@@ -169,5 +170,60 @@ describe("ConfigurationService", () => {
         previous: "dark",
       },
     ]);
+  });
+  it("loads persisted configuration during initialization", async () => {
+    const store = new MemoryConfigurationStore<CublocksConfiguration>({
+      theme: "dark",
+      language: "sw",
+    });
+
+    const configuration = new ConfigurationService<CublocksConfiguration>(
+      DEFAULT_CONFIGURATION,
+      store,
+    );
+
+    await configuration.initialize();
+
+    expect(configuration.get("theme")).toBe("dark");
+    expect(configuration.get("language")).toBe("sw");
+    expect(configuration.get("autosave")).toBe(true);
+  });
+  it("saves configuration during shutdown", async () => {
+    const store = new MemoryConfigurationStore<CublocksConfiguration>();
+
+    const configuration = new ConfigurationService<CublocksConfiguration>(
+      DEFAULT_CONFIGURATION,
+      store,
+    );
+
+    configuration.set("theme", "dark");
+    configuration.set("language", "sw");
+
+    await configuration.shutdown();
+
+    await expect(store.load()).resolves.toEqual({
+      theme: "dark",
+      language: "sw",
+      autosave: true,
+    });
+  });
+  it("saves configuration during shutdown", async () => {
+    const store = new MemoryConfigurationStore<CublocksConfiguration>();
+
+    const configuration = new ConfigurationService<CublocksConfiguration>(
+      DEFAULT_CONFIGURATION,
+      store,
+    );
+
+    configuration.set("theme", "dark");
+    configuration.set("language", "sw");
+
+    await configuration.shutdown();
+
+    await expect(store.load()).resolves.toEqual({
+      theme: "dark",
+      language: "sw",
+      autosave: true,
+    });
   });
 });

@@ -1,3 +1,4 @@
+import type { ConfigurationStore } from "./ConfigurationStore";
 import type { ConfigurationChangeHandler, RuntimeConfiguration } from "./RuntimeConfiguration";
 
 export class ConfigurationService<TSchema> implements RuntimeConfiguration<TSchema> {
@@ -5,14 +6,17 @@ export class ConfigurationService<TSchema> implements RuntimeConfiguration<TSche
 
   private readonly defaults: Partial<TSchema>;
 
+  private readonly store: ConfigurationStore<TSchema> | undefined;
+
   private readonly listeners = new Map<
     keyof TSchema,
     Set<ConfigurationChangeHandler<TSchema, never>>
   >();
 
-  public constructor(defaults: Partial<TSchema> = {}) {
+  public constructor(defaults: Partial<TSchema> = {}, store?: ConfigurationStore<TSchema>) {
     this.defaults = { ...defaults };
     this.configuration = { ...defaults };
+    this.store = store;
   }
 
   public get<TKey extends keyof TSchema>(key: TKey): TSchema[TKey] | undefined {
@@ -54,6 +58,7 @@ export class ConfigurationService<TSchema> implements RuntimeConfiguration<TSche
       };
 
       this.emitChange(key, defaultValue as TSchema[TKey], previousValue);
+
       return;
     }
 
@@ -80,6 +85,7 @@ export class ConfigurationService<TSchema> implements RuntimeConfiguration<TSche
 
     if (!listeners) {
       listeners = new Set();
+
       this.listeners.set(key, listeners as Set<ConfigurationChangeHandler<TSchema, never>>);
     }
 
@@ -92,6 +98,27 @@ export class ConfigurationService<TSchema> implements RuntimeConfiguration<TSche
         this.listeners.delete(key);
       }
     };
+  }
+
+  public async initialize(): Promise<void> {
+    if (!this.store) {
+      return;
+    }
+
+    const persistedConfiguration = await this.store.load();
+
+    this.configuration = {
+      ...this.defaults,
+      ...persistedConfiguration,
+    };
+  }
+
+  public async shutdown(): Promise<void> {
+    if (!this.store) {
+      return;
+    }
+
+    await this.store.save(this.configuration);
   }
 
   private emitChange<TKey extends keyof TSchema>(
@@ -109,8 +136,4 @@ export class ConfigurationService<TSchema> implements RuntimeConfiguration<TSche
       (listener as ConfigurationChangeHandler<TSchema, TKey>)(value, previousValue);
     }
   }
-
-  public async initialize(): Promise<void> {}
-
-  public async shutdown(): Promise<void> {}
 }

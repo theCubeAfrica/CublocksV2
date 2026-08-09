@@ -1,5 +1,7 @@
+import type { CublocksConfiguration } from "../configuration/CublocksConfiguration";
 import { CublocksConfigurationService } from "../configuration/CublocksConfigurationService";
 import { DEFAULT_CONFIGURATION } from "../configuration/defaultConfiguration";
+import { MemoryConfigurationStore } from "../configuration/MemoryConfigurationStore";
 import { RuntimeContext } from "../context/RuntimeContext";
 import { RuntimeKernel } from "../kernel/RuntimeKernel";
 import { ServiceRegistry } from "../services/ServiceRegistry";
@@ -9,9 +11,11 @@ export function createPlatformRuntime(): PlatformRuntime {
   const context = new RuntimeContext();
   const services = new ServiceRegistry();
 
+  const configurationStore = new MemoryConfigurationStore<CublocksConfiguration>();
+
   services.register(
     CublocksConfigurationService,
-    new CublocksConfigurationService(DEFAULT_CONFIGURATION),
+    new CublocksConfigurationService(DEFAULT_CONFIGURATION, configurationStore),
   );
 
   const kernel = new RuntimeKernel(context, services);
