@@ -2,7 +2,9 @@ export type ConfigurationValue = string | number | boolean | null;
 
 export type Configuration = Readonly<Record<string, ConfigurationValue>>;
 
-export class ConfigurationService {
+import type { RuntimeConfiguration } from "./RuntimeConfiguration";
+
+export class ConfigurationService implements RuntimeConfiguration {
   private configuration: Configuration;
 
   public constructor(defaults: Configuration = {}) {

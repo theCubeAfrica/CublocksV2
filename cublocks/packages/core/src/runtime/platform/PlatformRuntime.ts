@@ -1,5 +1,8 @@
+import { ConfigurationService } from "../configuration/ConfigurationService";
+import type { RuntimeConfiguration } from "../configuration/RuntimeConfiguration";
 import type { RuntimeKernel } from "../kernel/RuntimeKernel";
 import type { RuntimeState } from "../lifecycle/RuntimeState";
+
 /**
  * Public entry point for the Cublocks Platform Runtime.
  *
@@ -12,23 +15,18 @@ export class PlatformRuntime {
     this.kernel = kernel;
   }
 
-  /**
-   * Current lifecycle state of the runtime.
-   */
   public get state(): RuntimeState {
     return this.kernel.state;
   }
 
-  /**
-   * Initializes the Cublocks runtime.
-   */
+  public get configuration(): RuntimeConfiguration {
+    return this.kernel.services.get(ConfigurationService);
+  }
+
   public async initialize(): Promise<void> {
     await this.kernel.initialize();
   }
 
-  /**
-   * Shuts down the Cublocks runtime.
-   */
   public async shutdown(): Promise<void> {
     await this.kernel.shutdown();
   }
