@@ -1,9 +1,7 @@
-import type { ConfigurationValue } from "./ConfigurationService";
+export interface RuntimeConfiguration<TSchema> {
+  get<TKey extends keyof TSchema>(key: TKey): TSchema[TKey] | undefined;
 
-export interface RuntimeConfiguration {
-  get<T extends ConfigurationValue>(key: string): T | undefined;
+  has<TKey extends keyof TSchema>(key: TKey): boolean;
 
-  has(key: string): boolean;
-
-  set(key: string, value: ConfigurationValue): void;
+  set<TKey extends keyof TSchema>(key: TKey, value: TSchema[TKey]): void;
 }

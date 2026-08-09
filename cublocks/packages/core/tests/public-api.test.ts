@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { CublocksConfiguration, RuntimeConfiguration } from "../src";
 import { createPlatformRuntime, PlatformRuntime, RuntimeState } from "../src";
 
 describe("public API", () => {
@@ -19,19 +20,35 @@ describe("public API", () => {
     expect(runtime.configuration).toBeDefined();
   });
 
+  it("exposes the typed configuration contract", () => {
+    const runtime = createPlatformRuntime();
+
+    const configuration: RuntimeConfiguration<CublocksConfiguration> = runtime.configuration;
+
+    expect(configuration).toBe(runtime.configuration);
+  });
+
+  it("provides typed default configuration", () => {
+    const runtime = createPlatformRuntime();
+
+    expect(runtime.configuration.get("theme")).toBe("light");
+    expect(runtime.configuration.get("language")).toBe("en");
+    expect(runtime.configuration.get("autosave")).toBe(true);
+  });
+
   it("allows configuration through the public runtime API", () => {
     const runtime = createPlatformRuntime();
 
     runtime.configuration.set("theme", "dark");
 
-    expect(runtime.configuration.get<string>("theme")).toBe("dark");
+    expect(runtime.configuration.get("theme")).toBe("dark");
     expect(runtime.configuration.has("theme")).toBe(true);
   });
 
   it("starts with the configuration defaults", () => {
     const runtime = createPlatformRuntime();
 
-    expect(runtime.configuration.has("theme")).toBe(false);
-    expect(runtime.configuration.get("theme")).toBeUndefined();
+    expect(runtime.configuration.has("theme")).toBe(true);
+    expect(runtime.configuration.get("theme")).toBe("light");
   });
 });

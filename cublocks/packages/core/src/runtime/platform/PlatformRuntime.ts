@@ -1,13 +1,9 @@
-import { ConfigurationService } from "../configuration/ConfigurationService";
+import type { CublocksConfiguration } from "../configuration/CublocksConfiguration";
+import { CublocksConfigurationService } from "../configuration/CublocksConfigurationService";
 import type { RuntimeConfiguration } from "../configuration/RuntimeConfiguration";
 import type { RuntimeKernel } from "../kernel/RuntimeKernel";
 import type { RuntimeState } from "../lifecycle/RuntimeState";
 
-/**
- * Public entry point for the Cublocks Platform Runtime.
- *
- * PlatformRuntime intentionally hides the internal RuntimeKernel.
- */
 export class PlatformRuntime {
   private readonly kernel: RuntimeKernel;
 
@@ -19,8 +15,8 @@ export class PlatformRuntime {
     return this.kernel.state;
   }
 
-  public get configuration(): RuntimeConfiguration {
-    return this.kernel.services.get(ConfigurationService);
+  public get configuration(): RuntimeConfiguration<CublocksConfiguration> {
+    return this.kernel.services.get(CublocksConfigurationService);
   }
 
   public async initialize(): Promise<void> {

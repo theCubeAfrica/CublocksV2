@@ -1,28 +1,28 @@
-export type ConfigurationValue = string | number | boolean | null;
-
-export type Configuration = Readonly<Record<string, ConfigurationValue>>;
-
 import type { RuntimeConfiguration } from "./RuntimeConfiguration";
 
-export class ConfigurationService implements RuntimeConfiguration {
-  private configuration: Configuration;
+export class ConfigurationService<TSchema> implements RuntimeConfiguration<TSchema> {
+  private configuration: Partial<TSchema>;
 
-  public constructor(defaults: Configuration = {}) {
+  public constructor(defaults: Partial<TSchema> = {}) {
     this.configuration = { ...defaults };
   }
 
-  public get<T extends ConfigurationValue>(key: string): T | undefined {
-    return this.configuration[key] as T | undefined;
+  public get<TKey extends keyof TSchema>(key: TKey): TSchema[TKey] | undefined {
+    return this.configuration[key];
   }
 
-  public has(key: string): boolean {
+  public has<TKey extends keyof TSchema>(key: TKey): boolean {
     return Object.hasOwn(this.configuration, key);
   }
 
-  public set(key: string, value: ConfigurationValue): void {
+  public set<TKey extends keyof TSchema>(key: TKey, value: TSchema[TKey]): void {
     this.configuration = {
       ...this.configuration,
       [key]: value,
     };
   }
+
+  public async initialize(): Promise<void> {}
+
+  public async shutdown(): Promise<void> {}
 }

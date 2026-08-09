@@ -1,63 +1,81 @@
 import { describe, expect, it } from "vitest";
 
 import { ConfigurationService } from "../../../src/runtime/configuration/ConfigurationService";
+import type { CublocksConfiguration } from "../../../src/runtime/configuration/CublocksConfiguration";
+import { CublocksConfigurationService } from "../../../src/runtime/configuration/CublocksConfigurationService";
+import { DEFAULT_CONFIGURATION } from "../../../src/runtime/configuration/defaultConfiguration";
 
 describe("ConfigurationService", () => {
   it("starts with empty configuration by default", () => {
-    const configuration = new ConfigurationService();
+    const configuration = new ConfigurationService<CublocksConfiguration>();
 
     expect(configuration.has("theme")).toBe(false);
     expect(configuration.get("theme")).toBeUndefined();
   });
 
   it("loads default configuration", () => {
-    const configuration = new ConfigurationService({
-      theme: "dark",
-      fontSize: 14,
-    });
+    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
 
-    expect(configuration.get<string>("theme")).toBe("dark");
-    expect(configuration.get<number>("fontSize")).toBe(14);
+    expect(configuration.get("theme")).toBe("light");
+    expect(configuration.get("language")).toBe("en");
+    expect(configuration.get("autosave")).toBe(true);
   });
 
   it("checks whether a configuration key exists", () => {
-    const configuration = new ConfigurationService({
-      theme: "dark",
-    });
+    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
 
     expect(configuration.has("theme")).toBe(true);
-    expect(configuration.has("language")).toBe(false);
+    expect(configuration.has("language")).toBe(true);
   });
 
-  it("sets a new configuration value", () => {
-    const configuration = new ConfigurationService();
+  it("sets a configuration value", () => {
+    const configuration = new ConfigurationService<CublocksConfiguration>();
 
     configuration.set("theme", "dark");
 
-    expect(configuration.get<string>("theme")).toBe("dark");
+    expect(configuration.get("theme")).toBe("dark");
   });
 
   it("updates an existing configuration value", () => {
-    const configuration = new ConfigurationService({
-      theme: "dark",
-    });
+    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
 
-    configuration.set("theme", "light");
+    configuration.set("theme", "dark");
 
-    expect(configuration.get<string>("theme")).toBe("light");
+    expect(configuration.get("theme")).toBe("dark");
   });
 
-  it("supports primitive configuration values", () => {
-    const configuration = new ConfigurationService();
+  it("sets different supported configuration types", () => {
+    const configuration = new ConfigurationService<CublocksConfiguration>();
 
-    configuration.set("name", "Cublocks");
-    configuration.set("version", 1);
-    configuration.set("enabled", true);
-    configuration.set("value", null);
+    configuration.set("theme", "dark");
+    configuration.set("language", "sw");
+    configuration.set("autosave", false);
 
-    expect(configuration.get<string>("name")).toBe("Cublocks");
-    expect(configuration.get<number>("version")).toBe(1);
-    expect(configuration.get<boolean>("enabled")).toBe(true);
-    expect(configuration.get("value")).toBeNull();
+    expect(configuration.get("theme")).toBe("dark");
+    expect(configuration.get("language")).toBe("sw");
+    expect(configuration.get("autosave")).toBe(false);
+  });
+
+  it("implements the runtime configuration contract", () => {
+    const configuration: import("../../../src/runtime/configuration/RuntimeConfiguration").RuntimeConfiguration<CublocksConfiguration> =
+      new ConfigurationService<CublocksConfiguration>();
+
+    configuration.set("theme", "dark");
+
+    expect(configuration.get("theme")).toBe("dark");
+  });
+  it("provides the Cublocks configuration through the concrete service", () => {
+    const configuration = new CublocksConfigurationService(DEFAULT_CONFIGURATION);
+
+    expect(configuration.get("theme")).toBe("light");
+    expect(configuration.get("language")).toBe("en");
+    expect(configuration.get("autosave")).toBe(true);
+  });
+
+  it("supports lifecycle initialization and shutdown", async () => {
+    const configuration = new ConfigurationService<CublocksConfiguration>();
+
+    await expect(configuration.initialize()).resolves.toBeUndefined();
+    await expect(configuration.shutdown()).resolves.toBeUndefined();
   });
 });
