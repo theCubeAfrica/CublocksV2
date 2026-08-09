@@ -1,6 +1,5 @@
-import { RuntimeKernel } from "../kernel/RuntimeKernel";
+import type { RuntimeKernel } from "../kernel/RuntimeKernel";
 import type { RuntimeState } from "../lifecycle/RuntimeState";
-
 /**
  * Public entry point for the Cublocks Platform Runtime.
  *
@@ -9,8 +8,8 @@ import type { RuntimeState } from "../lifecycle/RuntimeState";
 export class PlatformRuntime {
   private readonly kernel: RuntimeKernel;
 
-  public constructor() {
-    this.kernel = new RuntimeKernel();
+  public constructor(kernel: RuntimeKernel) {
+    this.kernel = kernel;
   }
 
   /**

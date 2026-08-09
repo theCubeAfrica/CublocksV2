@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import { RuntimeKernel } from "../../../src/runtime/kernel/RuntimeKernel";
 import { RuntimeState } from "../../../src/runtime/lifecycle/RuntimeState";
 import { PlatformRuntime } from "../../../src/runtime/platform/PlatformRuntime";
 
 describe("PlatformRuntime", () => {
   it("starts in the Created state", () => {
-    const runtime = new PlatformRuntime();
+    const runtime = new PlatformRuntime(new RuntimeKernel());
 
     expect(runtime.state).toBe(RuntimeState.Created);
   });
 
   it("initializes the runtime", async () => {
-    const runtime = new PlatformRuntime();
+    const runtime = new PlatformRuntime(new RuntimeKernel());
 
     await runtime.initialize();
 
@@ -19,7 +20,7 @@ describe("PlatformRuntime", () => {
   });
 
   it("shuts down the runtime", async () => {
-    const runtime = new PlatformRuntime();
+    const runtime = new PlatformRuntime(new RuntimeKernel());
 
     await runtime.initialize();
     await runtime.shutdown();
@@ -27,7 +28,7 @@ describe("PlatformRuntime", () => {
     expect(runtime.state).toBe(RuntimeState.Disposed);
   });
   it("rejects repeated initialization", async () => {
-    const runtime = new PlatformRuntime();
+    const runtime = new PlatformRuntime(new RuntimeKernel());
 
     await runtime.initialize();
 
@@ -35,7 +36,7 @@ describe("PlatformRuntime", () => {
   });
 
   it("rejects shutdown before initialization", async () => {
-    const runtime = new PlatformRuntime();
+    const runtime = new PlatformRuntime(new RuntimeKernel());
 
     await expect(runtime.shutdown()).rejects.toThrow("Invalid runtime state transition");
 
@@ -43,7 +44,7 @@ describe("PlatformRuntime", () => {
   });
 
   it("rejects repeated shutdown", async () => {
-    const runtime = new PlatformRuntime();
+    const runtime = new PlatformRuntime(new RuntimeKernel());
 
     await runtime.initialize();
     await runtime.shutdown();
