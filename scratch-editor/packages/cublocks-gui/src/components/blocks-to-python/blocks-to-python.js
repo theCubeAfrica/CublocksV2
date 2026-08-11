@@ -28,6 +28,34 @@ let reporterTouch;
 let reportergps;
 let reporterCsda;
 let reporterLTerminal;
+let reporterUltrasonic;
+let esp32serial_sendtext;
+let setup_gmno;
+let setup_enpin;
+let setup_in1pin;
+let setup_in2pin;
+let setup_servopin;
+let setup_touchpin;
+let setup_ghttype;
+let setup_dhtpin;
+let setup_hcsrtype;
+let setup_hcsrepin;
+let setup_hcsrtpin;
+let setup_ifultrasonic;
+let setup_blename;
+let setup_uartno;
+let setup_baudi;
+let setup_tx;
+let setup_rx;
+let setup_servoif;
+let setup_ifmovmotor;
+let setup_ifdhtmeasure;
+let setup_iflinkbright;
+let setup_iflinksendterm;
+let setup_ifcomcomserinit;
+let setup_ifcomcomsersend;
+let setup_ifcomcomprintterm;
+let setup_wait;
 
 const getInputValue = (input, blocks) => {
     if (!input || !input.block) return null;
@@ -100,6 +128,25 @@ const getInputValue = (input, blocks) => {
             setup_ghttype = dhtst;
             setup_dhtpin = dhtsp;
             return `sensor.${dtype}()`;
+        }
+        case "sensors_UltrasonicSensorRead": {
+            reporterUltrasonic = 1;
+            const udtype =
+                getInputOrFieldValue(block, "DATA_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "DATA_TYPE", blocks);
+            const hcsrt =
+                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_TYPE", blocks);
+            const hcsrep =
+                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_E_PIN", blocks) ||
+                getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_E_PIN", blocks);
+            const hcsrtp =
+                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_T_PIN", blocks) ||
+                getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_T_PIN", blocks);
+            setup_hcsrtype = hcsrt;
+            setup_hcsrepin = hcsrep;
+            setup_hcsrtpin = hcsrtp;
+            return `sensor${hcsrep}.distance()`;
         }
 
         // === Custom  link Reads (Reporters) ===
@@ -191,29 +238,6 @@ const getInputOrFieldValue = (block, inputName, blocks) => {
     return block.fields?.[inputName]?.value ?? null;
 };
 
-let esp32serial_sendtext;
-let setup_gmno;
-let setup_enpin;
-let setup_in1pin;
-let setup_in2pin;
-let setup_servopin;
-let setup_touchpin;
-let setup_ghttype;
-let setup_dhtpin;
-let setup_blename;
-let setup_uartno;
-let setup_baudi;
-let setup_tx;
-let setup_rx;
-let setup_servoif;
-let setup_ifmovmotor;
-let setup_ifdhtmeasure;
-let setup_iflinkbright;
-let setup_iflinksendterm;
-let setup_ifcomcomserinit;
-let setup_ifcomcomsersend;
-let setup_ifcomcomprintterm;
-let setup_wait;
 
 const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     if (!block || !block.opcode) return "";
@@ -291,9 +315,19 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             }
 
             if (
-                [...loopOpcodes].some((op) => op === "sensors_DHTSensorMesure")
+                [...loopOpcodes].some((op) => op === "sensors_DHTSensorMeasure")
             ) {
                 setup_ifdhtmeasure = 1;
+            }
+            if (
+                [...loopOpcodes].some((op) => op === "sensors_UltrasonicSensorMeasure")
+            ) {
+                setup_ifultrasonic = 1;
+            }
+            if (
+                [...loopOpcodes].some((op) => op === "sensors_UltrasonicSensorRead")
+            ) {
+                setup_ifultrasonic = 1;
             }
 
             if (
@@ -386,10 +420,19 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 setup_ifmovmotor = 1;
             }
 
-            if ([...ifOpcodes].some((op) => op === "sensors_DHTSensorMesure")) {
+            if ([...ifOpcodes].some((op) => op === "sensors_DHTSensorMeasure")) {
                 setup_ifdhtmeasure = 1;
             }
-
+            if (
+                [...loopOpcodes].some((op) => op === "sensors_UltrasonicSensorMeasure")
+            ) {
+                setup_ifultrasonic = 1;
+            }
+            if (
+                [...ifOpcodes].some((op) => op === "sensors_UltrasonicSensorRead")
+            ) {
+                setup_ifultrasonic = 1;
+            }
             if (
                 [...ifOpcodes].some((op) => op === "link_LinkBrightnessControl")
             ) {
@@ -476,10 +519,20 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
 
             if (
                 [...elseIfOpcodes].some(
-                    (op) => op === "sensors_DHTSensorMesure",
+                    (op) => op === "sensors_DHTSensorMeasure",
                 )
             ) {
                 setup_ifdhtmeasure = 1;
+            }
+            if (
+                [...loopOpcodes].some((op) => op === "sensors_UltrasonicSensorMeasure")
+            ) {
+                setup_ifultrasonic = 1;
+            }
+             if (
+                [...elseIfOpcodes].some((op) => op === "sensors_UltrasonicSensorRead")
+            ) {
+                setup_ifultrasonic = 1;
             }
 
             if (
@@ -760,7 +813,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `touch${stin}.read()`;
             break;
         }
-        case "sensors_DHTSensorMesure": {
+        case "sensors_DHTSensorMeasure": {
             line = `${indent}sensor.measure()\n`;
             break;
         }
@@ -779,7 +832,31 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `sensor.${dtype}()`;
             break;
         }
-
+         
+        case "sensors_UltrasonicSensorRead": {
+            const udtype =
+                getInputOrFieldValue(block, "DATA_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "DATA_TYPE", blocks);
+            const hcsrt =
+                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_TYPE", blocks) ||
+                getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_TYPE", blocks);
+            const hcsrep =
+                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_E_PIN", blocks) ||
+                getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_E_PIN", blocks);
+            const hcsrtp =
+                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_T_PIN", blocks) ||
+                getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_T_PIN", blocks);
+            setup_hcsrtype = hcsrt;
+            setup_hcsrepin = hcsrep;
+            setup_hcsrtpin = hcsrtp;
+            setup_ifultrasonic = 1;
+            line = `sensor${hcsrep}.distance()`;
+            break;
+        }
+        case "sensors_UltrasonicSensorMeasure": {
+            line = `${indent}sensor${setup_hcsrepin}.measure()\n`;
+            break;
+        }
         //..................................................................................................
 
         //..............................LINK............................................................
@@ -1137,7 +1214,7 @@ export const blocksToPython = (vm) => {
     }
 
     const sensorsdhtUsed = [...usedOpcodes].some((op) =>
-        ["sensors_DHTSensorRead", "sensors_DHTSensorMesure"].includes(op),
+        ["sensors_DHTSensorRead", "sensors_DHTSensorMeasure"].includes(op),
     );
 
     if (sensorsdhtUsed || setup_ifdhtmeasure) {
@@ -1146,6 +1223,46 @@ export const blocksToPython = (vm) => {
         preamblesetup += `sensor = dht.${setup_ghttype}(Pin(${setup_dhtpin}))\n`;
     }
 
+    const sensorsultrasonicUsed = [...usedOpcodes].some((op) =>
+        ["sensors_UltrasonicSensorRead", "sensors_UltrasonicSensorMeasure"].includes(op),
+    );
+
+    if (sensorsultrasonicUsed) {
+        setup_ifultrasonic = 0;
+        preambleimport += `import time_pulse_us\nimport time\n`;
+        preamblesetup +=  `
+def create_ultrasonic_sensor(trigger_pin, echo_pin):
+    trig = Pin(trigger_pin, Pin.OUT)
+    echo = Pin(echo_pin, Pin.IN)
+
+    data = {"last_distance": -1.00}
+
+def measure():
+    trig.value(0)
+    time.sleep_us(2)
+    trig.value(1)
+    time.sleep_us(10)
+    trig.value(0)
+    duration = time_pulse_us(echo, 1, 30000)
+    if duration < 0:
+        data["last_distance"] = -1.00
+    else:
+        data["last_distance"] = (duration * 0.0343) / 2
+            
+def distance():
+    return "{:.2f}".format(data["last_distance"])
+    
+class FunctionalSensor: pass
+    obj = FunctionalSensor()
+    obj.measure = measure
+    obj.distance = distance
+    return obj
+
+sensor${setup_hcsrepin} = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setup_hcsrepin})\n`;
+    }
+
+
+ 
     //..................................................................................................
 
     //....................................LINK..............................................................

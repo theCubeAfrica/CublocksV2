@@ -101,12 +101,12 @@ class SensorsExtension {
 
                 "---",
                 {
-                    opcode: "DHTSensorMesure",
+                    opcode: "DHTSensorMeasure",
                     text: formatMessage({
-                        id: "sensors.DHTSensorMesure.text",
+                        id: "sensors.DHTSensorMeasure.text",
                         default: "Update DHT sensor Measurements",
                         description:
-                            "label for DHTSensorMesure text in the Sensors extensions palette",
+                            "label for DHTSensorMeasure text in the Sensors extensions palette",
                     }),
 
                     blockType: "command",
@@ -137,6 +137,50 @@ class SensorsExtension {
                         DHT_SENSOR_PIN: {
                             type: "number",
                             menu: "DHT_SENSOR_PIN",
+                            defaultValue: 18,
+                        },
+                    },
+                },
+                
+                "---",
+                {
+                    opcode: "UltrasonicSensorMeasure",
+                    text: formatMessage({
+                        id: "sensors.UltrasonicSensorMeasure.text",
+                        default: "Update Ultrasonic sensor Measurements",
+                        description:
+                            "label for UltrasonicSensorMeasure text in the Sensors extensions palette",
+                    }),
+
+                    blockType: "command",
+                },
+                {
+                    opcode: "UltrasonicSensorRead",
+                    blockType: "reporter",
+
+                    text: formatMessage({
+                        id: "sensors.UltrasonicSensorRead.text",
+                        default:
+                            "Get Distance from [ULTRASONIC_SENSOR_TYPE] sensor Echo Pin [ULTRASONIC_SENSOR_E_PIN] Trig Pin [ULTRASONIC_SENSOR_T_PIN]",
+                        description:
+                            "label for UltrasonicSensorRead text in the Sensors extensions palette",
+                    }),
+
+                    arguments: {
+                        
+                        ULTRASONIC_SENSOR_TYPE: {
+                            type: "number",
+                            menu: "ULTRASONIC_SENSOR_TYPE",
+                            defaultValue: "HC-SR04",
+                        },
+                        ULTRASONIC_SENSOR_E_PIN: {
+                            type: "number",
+                            menu: "ULTRASONIC_SENSOR_E_PIN",
+                            defaultValue: 5,
+                        },
+                        ULTRASONIC_SENSOR_T_PIN: {
+                            type: "number",
+                            menu: "ULTRASONIC_SENSOR_T_PIN",
                             defaultValue: 18,
                         },
                     },
@@ -183,6 +227,7 @@ class SensorsExtension {
                         },
                     ],
                 },
+                  
                 DHT_SENSOR_PIN: {
                     acceptReporters: true,
                     items: [
@@ -219,7 +264,7 @@ class SensorsExtension {
                         {
                             text: "IO14",
 
-                            value: "4",
+                            value: "14",
                         },
                         {
                             text: "IO15",
@@ -283,6 +328,224 @@ class SensorsExtension {
                         },
                     ],
                 },
+ ULTRASONIC_SENSOR_TYPE: {
+                    acceptReporters: true,
+                    items: [
+                        {
+                            text: "HC-SR04",
+
+                            value: "HC-SR04",
+                        },
+                        {
+                            text: "HC-SR05",
+
+                            value: "HC-SR05",
+                        },
+                    ],
+                },
+
+                ULTRASONIC_SENSOR_E_PIN: {
+                    acceptReporters: true,
+                    items: [
+                        {
+                            text: "IO0",
+
+                            value: "0",
+                        },
+                        {
+                            text: "IO2",
+
+                            value: "2",
+                        },
+                        {
+                            text: "IO4",
+
+                            value: "4",
+                        },
+                        {
+                            text: "IO5",
+
+                            value: "5",
+                        },
+                        {
+                            text: "IO12",
+
+                            value: "12",
+                        },
+                        {
+                            text: "IO13",
+
+                            value: "13",
+                        },
+                        {
+                            text: "IO14",
+
+                            value: "14",
+                        },
+                        {
+                            text: "IO15",
+
+                            value: "15",
+                        },
+                        {
+                            text: "IO17",
+
+                            value: "17",
+                        },
+                        {
+                            text: "IO18",
+
+                            value: "18",
+                        },
+                        {
+                            text: "IO19",
+
+                            value: "19",
+                        },
+                        {
+                            text: "IO21",
+
+                            value: "21",
+                        },
+                        {
+                            text: "IO22",
+
+                            value: "22",
+                        },
+                        {
+                            text: "IO23",
+
+                            value: "23",
+                        },
+                        {
+                            text: "IO25",
+
+                            value: "25",
+                        },
+                        {
+                            text: "IO26",
+
+                            value: "26",
+                        },
+                        {
+                            text: "IO27",
+
+                            value: "27",
+                        },
+                        {
+                            text: "IO32",
+
+                            value: "32",
+                        },
+                        {
+                            text: "IO33",
+
+                            value: "33",
+                        },
+                    ],
+                },
+
+                ULTRASONIC_SENSOR_T_PIN: {
+                    acceptReporters: true,
+                    items: [
+                        {
+                            text: "IO0",
+
+                            value: "0",
+                        },
+                        {
+                            text: "IO2",
+
+                            value: "2",
+                        },
+                        {
+                            text: "IO4",
+
+                            value: "4",
+                        },
+                        {
+                            text: "IO5",
+
+                            value: "5",
+                        },
+                        {
+                            text: "IO12",
+
+                            value: "12",
+                        },
+                        {
+                            text: "IO13",
+
+                            value: "13",
+                        },
+                        {
+                            text: "IO14",
+
+                            value: "14",
+                        },
+                        {
+                            text: "IO15",
+
+                            value: "15",
+                        },
+                        {
+                            text: "IO17",
+
+                            value: "17",
+                        },
+                        {
+                            text: "IO18",
+
+                            value: "18",
+                        },
+                        {
+                            text: "IO19",
+
+                            value: "19",
+                        },
+                        {
+                            text: "IO21",
+
+                            value: "21",
+                        },
+                        {
+                            text: "IO22",
+
+                            value: "22",
+                        },
+                        {
+                            text: "IO23",
+
+                            value: "23",
+                        },
+                        {
+                            text: "IO25",
+
+                            value: "25",
+                        },
+                        {
+                            text: "IO26",
+
+                            value: "26",
+                        },
+                        {
+                            text: "IO27",
+
+                            value: "27",
+                        },
+                        {
+                            text: "IO32",
+
+                            value: "32",
+                        },
+                        {
+                            text: "IO33",
+
+                            value: "33",
+                        },
+                    ],
+                },
+
                 D_SENSOR_TYPE: {
                     acceptReporters: true,
                     items: [
@@ -436,7 +699,7 @@ class SensorsExtension {
                         {
                             text: "IO14",
 
-                            value: "4",
+                            value: "14",
                         },
                         {
                             text: "IO15",
@@ -585,8 +848,16 @@ class SensorsExtension {
         console.log("DHTSensorRead  called", args);
         return 0; // if it's a reporter block
     }
-    DHTSensorMesure(args) {
-        console.log("DHTSensorMesure  called", args);
+    DHTSensorMeasure(args) {
+        console.log("DHTSensorMeasure  called", args);
+    }
+
+    UltrasonicSensorRead(args) {
+        console.log("UltrasonicSensorRead  called", args);
+        return 0; // if it's a reporter block
+    }
+    UltrasonicSensorMeasure(args) {
+        console.log("UltrasonicSensorMeasure  called", args);
     }
 }
 
