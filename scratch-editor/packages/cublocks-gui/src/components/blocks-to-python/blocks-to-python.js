@@ -146,7 +146,7 @@ const getInputValue = (input, blocks) => {
             setup_hcsrtype = hcsrt;
             setup_hcsrepin = hcsrep;
             setup_hcsrtpin = hcsrtp;
-            return `sensor${hcsrep}.distance()`;
+            return `sensor.distance()`;
         }
 
         // === Custom  link Reads (Reporters) ===
@@ -850,11 +850,11 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             setup_hcsrepin = hcsrep;
             setup_hcsrtpin = hcsrtp;
             setup_ifultrasonic = 1;
-            line = `sensor${hcsrep}.distance()`;
+            line = `sensor.distance()`;
             break;
         }
         case "sensors_UltrasonicSensorMeasure": {
-            line = `${indent}sensor${setup_hcsrepin}.measure()\n`;
+            line = `${indent}sensor.measure()\n`;
             break;
         }
         //..................................................................................................
@@ -1258,7 +1258,7 @@ class FunctionalSensor: pass
     obj.distance = distance
     return obj
 
-sensor${setup_hcsrepin} = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setup_hcsrepin})\n`;
+sensor = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setup_hcsrepin})\n`;
     }
 
 
