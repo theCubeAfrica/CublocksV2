@@ -1229,7 +1229,7 @@ export const blocksToPython = (vm) => {
 
     if (sensorsultrasonicUsed) {
         setup_ifultrasonic = 0;
-        preambleimport += `import time_pulse_us\nimport time\n`;
+        preambleimport += `from machine import time_pulse_us\nimport time\n`;
         preamblesetup +=  `
 def create_ultrasonic_sensor(trigger_pin, echo_pin):
     trig = Pin(trigger_pin, Pin.OUT)
@@ -1237,22 +1237,26 @@ def create_ultrasonic_sensor(trigger_pin, echo_pin):
 
     data = {"last_distance": -1.00}
 
-def measure():
-    trig.value(0)
-    time.sleep_us(2)
-    trig.value(1)
-    time.sleep_us(10)
-    trig.value(0)
-    duration = time_pulse_us(echo, 1, 30000)
-    if duration < 0:
-        data["last_distance"] = -1.00
-    else:
-        data["last_distance"] = (duration * 0.0343) / 2
+    def measure():
+        trig.value(0)
+        time.sleep_us(2)
+        trig.value(1)
+        time.sleep_us(10)
+        trig.value(0)
+
+        duration = time_pulse_us(echo, 1, 30000)
+
+        if duration < 0:
+            data["last_distance"] = -1.00
+        else:
+            data["last_distance"] = (duration * 0.0343) / 2
             
-def distance():
-    return "{:.2f}".format(data["last_distance"])
+    def distance():
+        return "{:.2f}".format(data["last_distance"])
     
-class FunctionalSensor: pass
+    class FunctionalSensor: 
+        pass
+        
     obj = FunctionalSensor()
     obj.measure = measure
     obj.distance = distance
