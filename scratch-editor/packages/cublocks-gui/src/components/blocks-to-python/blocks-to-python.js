@@ -50,6 +50,7 @@ let setup_rx;
 let setup_servoif;
 let setup_ifmovmotor;
 let setup_ifdhtmeasure;
+let setup_iflinkble;
 let setup_iflinkbright;
 let setup_iflinksendterm;
 let setup_ifcomcomserinit;
@@ -1307,8 +1308,9 @@ sensor = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setu
         ["link_LinkBLEname"].includes(op),
     );
 
-    if (linkbleenUsed || setup_iflinkble) {
-        setup_iflinkble = 0;
+    if (linkbleenUsed) {
+        //|| setup_iflinkble) {
+        //setup_iflinkble = 0;
         preambleimport += `from link_module import LinkBLE\n`;
         preamblesetup += `ble = LinkBLE(${setup_blename})\n`;
     }
