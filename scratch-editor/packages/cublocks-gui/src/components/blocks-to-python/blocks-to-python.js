@@ -438,7 +438,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             }
 
             if (
-                [...loopOpcodes].some(
+                [...ifOpcodes].some(
                     (op) => op === "sensors_UltrasonicSensorMeasure",
                 )
             ) {
@@ -545,7 +545,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             }
 
             if (
-                [...loopOpcodes].some(
+                [...elseIfOpcodes].some(
                     (op) => op === "sensors_UltrasonicSensorMeasure",
                 )
             ) {
@@ -1262,7 +1262,7 @@ export const blocksToPython = (vm) => {
         ].includes(op),
     );
 
-    if (sensorsultrasonicUsed) {
+    if (sensorsultrasonicUsed || setup_ifultrasonic) {
         setup_ifultrasonic = 0;
         preambleimport += `from machine import time_pulse_us\nimport time\n`;
         preamblesetup += `
@@ -1307,7 +1307,8 @@ sensor = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setu
         ["link_LinkBLEname"].includes(op),
     );
 
-    if (linkbleenUsed) {
+    if (linkbleenUsed || setup_iflinkble) {
+        setup_iflinkble = 0;
         preambleimport += `from link_module import LinkBLE\n`;
         preamblesetup += `ble = LinkBLE(${setup_blename})\n`;
     }
