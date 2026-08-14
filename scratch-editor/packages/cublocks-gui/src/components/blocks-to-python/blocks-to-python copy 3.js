@@ -129,6 +129,7 @@ const getInputValue = (input, blocks) => {
             setup_dhtpin = dhtsp;
             return `sensor.${dtype}()`;
         }
+
         case "sensors_UltrasonicSensorRead": {
             reporterUltrasonic = 1;
             const udtype =
@@ -138,10 +139,18 @@ const getInputValue = (input, blocks) => {
                 getInputOrFieldValue(block, "ULTRASONIC_SENSOR_TYPE", blocks) ||
                 getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_TYPE", blocks);
             const hcsrep =
-                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_E_PIN", blocks) ||
+                getInputOrFieldValue(
+                    block,
+                    "ULTRASONIC_SENSOR_E_PIN",
+                    blocks,
+                ) ||
                 getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_E_PIN", blocks);
             const hcsrtp =
-                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_T_PIN", blocks) ||
+                getInputOrFieldValue(
+                    block,
+                    "ULTRASONIC_SENSOR_T_PIN",
+                    blocks,
+                ) ||
                 getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_T_PIN", blocks);
             setup_hcsrtype = hcsrt;
             setup_hcsrepin = hcsrep;
@@ -238,7 +247,6 @@ const getInputOrFieldValue = (block, inputName, blocks) => {
     return block.fields?.[inputName]?.value ?? null;
 };
 
-
 const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     if (!block || !block.opcode) return "";
 
@@ -315,17 +323,22 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             }
 
             if (
-                [...loopOpcodes].some((op) => op === "sensors_DHTSensorMeasure")
+                [...loopOpcodes].some((op) => op === "sensors_DHTSensorMesure")
             ) {
                 setup_ifdhtmeasure = 1;
             }
+
             if (
-                [...loopOpcodes].some((op) => op === "sensors_UltrasonicSensorMeasure")
+                [...loopOpcodes].some(
+                    (op) => op === "sensors_UltrasonicSensorMeasure",
+                )
             ) {
                 setup_ifultrasonic = 1;
             }
             if (
-                [...loopOpcodes].some((op) => op === "sensors_UltrasonicSensorRead")
+                [...loopOpcodes].some(
+                    (op) => op === "sensors_UltrasonicSensorRead",
+                )
             ) {
                 setup_ifultrasonic = 1;
             }
@@ -420,19 +433,25 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 setup_ifmovmotor = 1;
             }
 
-            if ([...ifOpcodes].some((op) => op === "sensors_DHTSensorMeasure")) {
+            if ([...ifOpcodes].some((op) => op === "sensors_DHTSensorMesure")) {
                 setup_ifdhtmeasure = 1;
             }
+
             if (
-                [...loopOpcodes].some((op) => op === "sensors_UltrasonicSensorMeasure")
+                [...loopOpcodes].some(
+                    (op) => op === "sensors_UltrasonicSensorMeasure",
+                )
             ) {
                 setup_ifultrasonic = 1;
             }
             if (
-                [...ifOpcodes].some((op) => op === "sensors_UltrasonicSensorRead")
+                [...ifOpcodes].some(
+                    (op) => op === "sensors_UltrasonicSensorRead",
+                )
             ) {
                 setup_ifultrasonic = 1;
             }
+
             if (
                 [...ifOpcodes].some((op) => op === "link_LinkBrightnessControl")
             ) {
@@ -519,18 +538,23 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
 
             if (
                 [...elseIfOpcodes].some(
-                    (op) => op === "sensors_DHTSensorMeasure",
+                    (op) => op === "sensors_DHTSensorMesure",
                 )
             ) {
                 setup_ifdhtmeasure = 1;
             }
+
             if (
-                [...loopOpcodes].some((op) => op === "sensors_UltrasonicSensorMeasure")
+                [...loopOpcodes].some(
+                    (op) => op === "sensors_UltrasonicSensorMeasure",
+                )
             ) {
                 setup_ifultrasonic = 1;
             }
-             if (
-                [...elseIfOpcodes].some((op) => op === "sensors_UltrasonicSensorRead")
+            if (
+                [...elseIfOpcodes].some(
+                    (op) => op === "sensors_UltrasonicSensorRead",
+                )
             ) {
                 setup_ifultrasonic = 1;
             }
@@ -813,7 +837,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `touch${stin}.read()`;
             break;
         }
-        case "sensors_DHTSensorMeasure": {
+        case "sensors_DHTSensorMesure": {
             line = `${indent}sensor.measure()\n`;
             break;
         }
@@ -832,7 +856,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `sensor.${dtype}()`;
             break;
         }
-         
+
         case "sensors_UltrasonicSensorRead": {
             const udtype =
                 getInputOrFieldValue(block, "DATA_TYPE", blocks) ||
@@ -841,10 +865,18 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "ULTRASONIC_SENSOR_TYPE", blocks) ||
                 getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_TYPE", blocks);
             const hcsrep =
-                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_E_PIN", blocks) ||
+                getInputOrFieldValue(
+                    block,
+                    "ULTRASONIC_SENSOR_E_PIN",
+                    blocks,
+                ) ||
                 getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_E_PIN", blocks);
             const hcsrtp =
-                getInputOrFieldValue(block, "ULTRASONIC_SENSOR_T_PIN", blocks) ||
+                getInputOrFieldValue(
+                    block,
+                    "ULTRASONIC_SENSOR_T_PIN",
+                    blocks,
+                ) ||
                 getMenuValueFromBlock(block, "ULTRASONIC_SENSOR_T_PIN", blocks);
             setup_hcsrtype = hcsrt;
             setup_hcsrepin = hcsrep;
@@ -1214,7 +1246,7 @@ export const blocksToPython = (vm) => {
     }
 
     const sensorsdhtUsed = [...usedOpcodes].some((op) =>
-        ["sensors_DHTSensorRead", "sensors_DHTSensorMeasure"].includes(op),
+        ["sensors_DHTSensorRead", "sensors_DHTSensorMesure"].includes(op),
     );
 
     if (sensorsdhtUsed || setup_ifdhtmeasure) {
@@ -1224,13 +1256,16 @@ export const blocksToPython = (vm) => {
     }
 
     const sensorsultrasonicUsed = [...usedOpcodes].some((op) =>
-        ["sensors_UltrasonicSensorRead", "sensors_UltrasonicSensorMeasure"].includes(op),
+        [
+            "sensors_UltrasonicSensorRead",
+            "sensors_UltrasonicSensorMeasure",
+        ].includes(op),
     );
 
     if (sensorsultrasonicUsed) {
         setup_ifultrasonic = 0;
         preambleimport += `from machine import time_pulse_us\nimport time\n`;
-        preamblesetup +=  `
+        preamblesetup += `
 def create_ultrasonic_sensor(trigger_pin, echo_pin):
     trig = Pin(trigger_pin, Pin.OUT)
     echo = Pin(echo_pin, Pin.IN)
@@ -1265,8 +1300,6 @@ def create_ultrasonic_sensor(trigger_pin, echo_pin):
 sensor = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setup_hcsrepin})\n`;
     }
 
-
- 
     //..................................................................................................
 
     //....................................LINK..............................................................
