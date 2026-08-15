@@ -211,6 +211,7 @@ const getInputValue = (input, blocks) => {
 
             return `uart${cspn}.read().decode('utf-8') == '${newcsdtc}'`;
         }
+
         // === Operators (already handled recursively) ===
         default:
             if (block.opcode.startsWith("operator_")) {
@@ -835,6 +836,38 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const finalsecondstring = secondstring.replace(/^['"]|['"]$/g, "");
 
             line = `${indent}${firststring} + ${secondstring}`;
+            break;
+        }
+
+        //..............................data(Variables)............................................................
+
+        case "data_setvariableto": {
+            const variableName =
+                getInputOrFieldValue(block, "VARIABLE", blocks) ||
+                getMenuValueFromBlock(block, "VARIABLE", blocks) ||
+                block.fields?.VARIABLE?.value;
+            const variableValue = getInputOrFieldValue(block, "VALUE", blocks);
+            const finalvariableValue = variableValue.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+
+            line = `${indent}${variableName} = ${finalvariableValue}\n`;
+            break;
+        }
+
+        case "data_changevariableby": {
+            const variableName =
+                getInputOrFieldValue(block, "VARIABLE", blocks) ||
+                getMenuValueFromBlock(block, "VARIABLE", blocks) ||
+                block.fields?.VARIABLE?.value;
+            const variableValue = getInputOrFieldValue(block, "VALUE", blocks);
+            const finalvariableValue = variableValue.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+
+            line = `${indent}${variableName} = ${variableName} + ${finalvariableValue}\n`;
             break;
         }
         //.......................................................................................
