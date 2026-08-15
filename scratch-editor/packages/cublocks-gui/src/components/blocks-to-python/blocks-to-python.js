@@ -635,6 +635,100 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `${indent}# When ESP32 Start\n`;
             break;
         //...........................operator.....................................................
+
+        case "operator_add": {
+            const leftValueadd =
+                getInputOrFieldValue(block, "NUM1", blocks) ||
+                getMenuValueFromBlock(block, "NUM1", blocks) ||
+                "0";
+
+            const rightValueadd =
+                getInputOrFieldValue(block, "NUM2", blocks) ||
+                getMenuValueFromBlock(block, "NUM2", blocks) ||
+                "0";
+
+            const finalleftValueadd = leftValueadd.replace(/^['"]|['"]$/g, "");
+            const finalrightValueadd = rightValueadd.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+
+            line = `${indent}${finalleftValueadd} + ${finalrightValueadd}`;
+            break;
+        }
+
+        case "operator_subtract": {
+            const leftValuesubtract =
+                getInputOrFieldValue(block, "NUM1", blocks) ||
+                getMenuValueFromBlock(block, "NUM1", blocks) ||
+                "0";
+
+            const rightValuesubtract =
+                getInputOrFieldValue(block, "NUM2", blocks) ||
+                getMenuValueFromBlock(block, "NUM2", blocks) ||
+                "0";
+
+            const finalleftValuesubtract = leftValuesubtract.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+            const finalrightValuesubtract = rightValuesubtract.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+
+            line = `${indent}${finalleftValuesubtract} - ${finalrightValuesubtract}`;
+            break;
+        }
+
+        case "operator_multiply": {
+            const leftValuemultiply =
+                getInputOrFieldValue(block, "NUM1", blocks) ||
+                getMenuValueFromBlock(block, "NUM1", blocks) ||
+                "0";
+
+            const rightValuemultiply =
+                getInputOrFieldValue(block, "NUM2", blocks) ||
+                getMenuValueFromBlock(block, "NUM2", blocks) ||
+                "0";
+
+            const finalleftValuemultiply = leftValuemultiply.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+            const finalrightValuemultiply = rightValuemultiply.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+
+            line = `${indent}${finalleftValuemultiply} * ${finalrightValuemultiply}`;
+            break;
+        }
+
+        case "operator_divide": {
+            const leftValuedivide =
+                getInputOrFieldValue(block, "NUM1", blocks) ||
+                getMenuValueFromBlock(block, "NUM1", blocks) ||
+                "0";
+
+            const rightValuedivide =
+                getInputOrFieldValue(block, "NUM2", blocks) ||
+                getMenuValueFromBlock(block, "NUM2", blocks) ||
+                "0";
+
+            const finalleftValuedivide = leftValuedivide.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+            const finalrightValuedivide = rightValuedivide.replace(
+                /^['"]|['"]$/g,
+                "",
+            );
+
+            line = `${indent}${finalleftValuedivide} / ${finalrightValuedivide}`;
+            break;
+        }
+
         case "operator_lt": {
             const leftValuelt =
                 getInputOrFieldValue(block, "OPERAND1", blocks) ||

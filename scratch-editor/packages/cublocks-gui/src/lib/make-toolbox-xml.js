@@ -914,9 +914,10 @@ const makeToolboxXML = function (
         // gap,
         operatorsXML,
         gap,
-        // variablesXML,
-        // gap,
-        // myBlocksXML,
+        variablesXML,
+        gap,
+        //myBlocksXML,
+        //gap,
     ];
 
     for (const extensionCategory of categoriesXML) {
