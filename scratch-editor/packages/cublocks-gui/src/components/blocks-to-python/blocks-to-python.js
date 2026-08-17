@@ -1415,7 +1415,7 @@ def create_ultrasonic_sensor(trigger_pin, echo_pin):
             data["last_distance"] = (duration * 0.0343) / 2
             
     def distance():
-        return "{:.2f}".format(data["last_distance"])
+        return round(data["last_distance"], 2)
     
     class FunctionalSensor: 
         pass
