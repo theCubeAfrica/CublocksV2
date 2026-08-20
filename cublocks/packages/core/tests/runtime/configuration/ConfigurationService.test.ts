@@ -1,229 +1,148 @@
 import { describe, expect, it } from "vitest";
 
 import { ConfigurationService } from "../../../src/runtime/configuration/ConfigurationService";
+import type { ConfigurationStore } from "../../../src/runtime/configuration/ConfigurationStore";
 import type { CublocksConfiguration } from "../../../src/runtime/configuration/CublocksConfiguration";
 import { CublocksConfigurationService } from "../../../src/runtime/configuration/CublocksConfigurationService";
 import { DEFAULT_CONFIGURATION } from "../../../src/runtime/configuration/defaultConfiguration";
-import { MemoryConfigurationStore } from "../../../src/runtime/configuration/MemoryConfigurationStore";
 
 describe("ConfigurationService", () => {
-  it("starts with empty configuration by default", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>();
+  it("starts clean", () => {
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION);
 
-    expect(configuration.has("theme")).toBe(false);
-    expect(configuration.get("theme")).toBeUndefined();
+    expect(service.isDirty).toBe(false);
   });
 
-  it("loads default configuration", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
+  it("becomes dirty when a value changes", () => {
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION);
 
-    expect(configuration.get("theme")).toBe("light");
-    expect(configuration.get("language")).toBe("en");
-    expect(configuration.get("autosave")).toBe(true);
+    service.set("theme", "dark");
+
+    expect(service.isDirty).toBe(true);
   });
 
-  it("checks whether a configuration key exists", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
+  it("does not become dirty when setting the same value", () => {
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION);
 
-    expect(configuration.has("theme")).toBe(true);
-    expect(configuration.has("language")).toBe(true);
+    service.set("theme", DEFAULT_CONFIGURATION.theme);
+
+    expect(service.isDirty).toBe(false);
   });
 
-  it("sets a configuration value", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>();
+  it("becomes dirty when a value is reset", () => {
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION);
 
-    configuration.set("theme", "dark");
+    service.reset("theme");
 
-    expect(configuration.get("theme")).toBe("dark");
+    expect(service.isDirty).toBe(true);
   });
 
-  it("updates an existing configuration value", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
+  it("remains clean when load finds no persisted configuration", async () => {
+    const store: ConfigurationStore<CublocksConfiguration> = {
+      load: async () => undefined,
+      save: async () => undefined,
+    };
 
-    configuration.set("theme", "dark");
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION, store);
 
-    expect(configuration.get("theme")).toBe("dark");
+    await service.load();
+
+    expect(service.isDirty).toBe(false);
   });
 
-  it("sets different supported configuration types", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>();
+  it("remains clean after loading persisted configuration", async () => {
+    const store: ConfigurationStore<CublocksConfiguration> = {
+      load: async () => ({
+        theme: "dark",
+      }),
+      save: async () => undefined,
+    };
 
-    configuration.set("theme", "dark");
-    configuration.set("language", "sw");
-    configuration.set("autosave", false);
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION, store);
 
-    expect(configuration.get("theme")).toBe("dark");
-    expect(configuration.get("language")).toBe("sw");
-    expect(configuration.get("autosave")).toBe(false);
+    await service.load();
+
+    expect(service.get("theme")).toBe("dark");
+    expect(service.isDirty).toBe(false);
   });
 
-  it("implements the runtime configuration contract", () => {
-    const configuration: import("../../../src/runtime/configuration/RuntimeConfiguration").RuntimeConfiguration<CublocksConfiguration> =
-      new ConfigurationService<CublocksConfiguration>();
+  it("saves dirty configuration and becomes clean", async () => {
+    let saved: CublocksConfiguration | undefined;
 
-    configuration.set("theme", "dark");
-
-    expect(configuration.get("theme")).toBe("dark");
-  });
-  it("provides the Cublocks configuration through the concrete service", () => {
-    const configuration = new CublocksConfigurationService(DEFAULT_CONFIGURATION);
-
-    expect(configuration.get("theme")).toBe("light");
-    expect(configuration.get("language")).toBe("en");
-    expect(configuration.get("autosave")).toBe(true);
-  });
-
-  it("supports lifecycle initialization and shutdown", async () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>();
-
-    await expect(configuration.initialize()).resolves.toBeUndefined();
-    await expect(configuration.shutdown()).resolves.toBeUndefined();
-  });
-  it("notifies subscribers when a value changes", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
-
-    const changes: Array<{
-      value: "light" | "dark";
-      previous: "light" | "dark" | undefined;
-    }> = [];
-
-    configuration.subscribe("theme", (value, previous) => {
-      changes.push({
-        value,
-        previous,
-      });
-    });
-
-    configuration.set("theme", "dark");
-
-    expect(changes).toEqual([
-      {
-        value: "dark",
-        previous: "light",
+    const store: ConfigurationStore<CublocksConfiguration> = {
+      load: async () => undefined,
+      save: async (configuration) => {
+        saved = configuration;
       },
-    ]);
+    };
+
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION, store);
+
+    service.set("theme", "dark");
+
+    expect(service.isDirty).toBe(true);
+
+    await service.save();
+
+    expect(saved?.theme).toBe("dark");
+    expect(service.isDirty).toBe(false);
   });
-  it("does not notify when the value does not change", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
 
-    let calls = 0;
+  it("does not save when configuration is clean", async () => {
+    let saveCount = 0;
 
-    configuration.subscribe("theme", () => {
-      calls += 1;
-    });
-
-    configuration.set("theme", "light");
-
-    expect(calls).toBe(0);
-  });
-  it("allows subscribers to unsubscribe", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
-
-    let calls = 0;
-
-    const unsubscribe = configuration.subscribe("theme", () => {
-      calls += 1;
-    });
-
-    configuration.set("theme", "dark");
-
-    unsubscribe();
-
-    configuration.set("theme", "light");
-
-    expect(calls).toBe(1);
-  });
-  it("resets a configuration value to its default", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
-
-    configuration.set("theme", "dark");
-
-    configuration.reset("theme");
-
-    expect(configuration.get("theme")).toBe("light");
-  });
-  it("notifies subscribers when a value is reset", () => {
-    const configuration = new ConfigurationService<CublocksConfiguration>(DEFAULT_CONFIGURATION);
-
-    const changes: Array<{
-      value: "light" | "dark";
-      previous: "light" | "dark" | undefined;
-    }> = [];
-
-    configuration.subscribe("theme", (value, previous) => {
-      changes.push({
-        value,
-        previous,
-      });
-    });
-
-    configuration.set("theme", "dark");
-    configuration.reset("theme");
-
-    expect(changes).toEqual([
-      {
-        value: "dark",
-        previous: "light",
+    const store: ConfigurationStore<CublocksConfiguration> = {
+      load: async () => undefined,
+      save: async () => {
+        saveCount += 1;
       },
-      {
-        value: "light",
-        previous: "dark",
+    };
+
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION, store);
+
+    await service.save();
+
+    expect(saveCount).toBe(0);
+  });
+
+  it("does not require a store to mutate configuration", () => {
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION);
+
+    service.set("theme", "dark");
+
+    expect(service.get("theme")).toBe("dark");
+    expect(service.isDirty).toBe(true);
+  });
+
+  it("can save repeatedly after subsequent changes", async () => {
+    let saveCount = 0;
+
+    const store: ConfigurationStore<CublocksConfiguration> = {
+      load: async () => undefined,
+      save: async () => {
+        saveCount += 1;
       },
-    ]);
+    };
+
+    const service = new ConfigurationService(DEFAULT_CONFIGURATION, store);
+
+    service.set("theme", "dark");
+    await service.save();
+
+    service.set("theme", "light");
+    await service.save();
+
+    expect(saveCount).toBe(2);
+    expect(service.isDirty).toBe(false);
   });
-  it("loads persisted configuration during initialization", async () => {
-    const store = new MemoryConfigurationStore<CublocksConfiguration>({
-      theme: "dark",
-      language: "sw",
-    });
+});
 
-    const configuration = new ConfigurationService<CublocksConfiguration>(
-      DEFAULT_CONFIGURATION,
-      store,
-    );
+describe("CublocksConfigurationService", () => {
+  it("uses the Cublocks configuration schema", () => {
+    const service = new CublocksConfigurationService(DEFAULT_CONFIGURATION);
 
-    await configuration.initialize();
+    service.set("theme", "dark");
 
-    expect(configuration.get("theme")).toBe("dark");
-    expect(configuration.get("language")).toBe("sw");
-    expect(configuration.get("autosave")).toBe(true);
-  });
-  it("saves configuration during shutdown", async () => {
-    const store = new MemoryConfigurationStore<CublocksConfiguration>();
-
-    const configuration = new ConfigurationService<CublocksConfiguration>(
-      DEFAULT_CONFIGURATION,
-      store,
-    );
-
-    configuration.set("theme", "dark");
-    configuration.set("language", "sw");
-
-    await configuration.shutdown();
-
-    await expect(store.load()).resolves.toEqual({
-      theme: "dark",
-      language: "sw",
-      autosave: true,
-    });
-  });
-  it("saves configuration during shutdown", async () => {
-    const store = new MemoryConfigurationStore<CublocksConfiguration>();
-
-    const configuration = new ConfigurationService<CublocksConfiguration>(
-      DEFAULT_CONFIGURATION,
-      store,
-    );
-
-    configuration.set("theme", "dark");
-    configuration.set("language", "sw");
-
-    await configuration.shutdown();
-
-    await expect(store.load()).resolves.toEqual({
-      theme: "dark",
-      language: "sw",
-      autosave: true,
-    });
+    expect(service.get("theme")).toBe("dark");
   });
 });

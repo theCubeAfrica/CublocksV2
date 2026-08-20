@@ -1,5 +1,5 @@
 export interface ConfigurationStore<TSchema> {
-  load(): Promise<Partial<TSchema>>;
+  load(): Promise<Partial<TSchema> | undefined>;
 
-  save(configuration: Partial<TSchema>): Promise<void>;
+  save(configuration: TSchema): Promise<void>;
 }

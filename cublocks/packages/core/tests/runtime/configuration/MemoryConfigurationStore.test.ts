@@ -4,49 +4,50 @@ import type { CublocksConfiguration } from "../../../src/runtime/configuration/C
 import { MemoryConfigurationStore } from "../../../src/runtime/configuration/MemoryConfigurationStore";
 
 describe("MemoryConfigurationStore", () => {
-  it("starts empty", async () => {
+  it("returns undefined when no configuration has been saved", async () => {
     const store = new MemoryConfigurationStore<CublocksConfiguration>();
 
-    await expect(store.load()).resolves.toEqual({});
+    expect(await store.load()).toBeUndefined();
   });
 
-  it("loads initial configuration", async () => {
-    const store = new MemoryConfigurationStore<CublocksConfiguration>({
+  it("loads the initial configuration", async () => {
+    const initial: Partial<CublocksConfiguration> = {
       theme: "dark",
-    });
+    };
 
-    await expect(store.load()).resolves.toEqual({
-      theme: "dark",
-    });
+    const store = new MemoryConfigurationStore(initial);
+
+    expect(await store.load()).toEqual(initial);
   });
 
-  it("saves configuration", async () => {
+  it("saves and loads configuration", async () => {
     const store = new MemoryConfigurationStore<CublocksConfiguration>();
 
-    await store.save({
+    const configuration: CublocksConfiguration = {
       theme: "dark",
-      language: "sw",
-      autosave: false,
-    });
+      language: "en",
+      autosave: true,
+    };
 
-    await expect(store.load()).resolves.toEqual({
-      theme: "dark",
-      language: "sw",
-      autosave: false,
-    });
+    await store.save(configuration);
+
+    expect(await store.load()).toEqual(configuration);
   });
 
-  it("returns copies instead of internal state", async () => {
-    const store = new MemoryConfigurationStore<CublocksConfiguration>({
+  it("returns a copy rather than the internal object", async () => {
+    const store = new MemoryConfigurationStore<CublocksConfiguration>();
+
+    const configuration: CublocksConfiguration = {
       theme: "dark",
-    });
+      language: "en",
+      autosave: true,
+    };
 
-    const configuration = await store.load();
+    await store.save(configuration);
 
-    configuration.theme = "light";
+    const loaded = await store.load();
 
-    await expect(store.load()).resolves.toEqual({
-      theme: "dark",
-    });
+    expect(loaded).toEqual(configuration);
+    expect(loaded).not.toBe(configuration);
   });
 });

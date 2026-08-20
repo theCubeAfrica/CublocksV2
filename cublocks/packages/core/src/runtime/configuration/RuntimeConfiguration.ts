@@ -1,9 +1,4 @@
-export type ConfigurationChangeHandler<TSchema, TKey extends keyof TSchema> = (
-  value: TSchema[TKey],
-  previousValue: TSchema[TKey] | undefined,
-) => void;
-
-export interface RuntimeConfiguration<TSchema> {
+export interface RuntimeConfiguration<TSchema extends object> {
   get<TKey extends keyof TSchema>(key: TKey): TSchema[TKey] | undefined;
 
   has<TKey extends keyof TSchema>(key: TKey): boolean;
@@ -14,6 +9,10 @@ export interface RuntimeConfiguration<TSchema> {
 
   subscribe<TKey extends keyof TSchema>(
     key: TKey,
-    handler: ConfigurationChangeHandler<TSchema, TKey>,
+    listener: (value: TSchema[TKey] | undefined) => void,
   ): () => void;
+
+  load(): Promise<void>;
+
+  save(): Promise<void>;
 }
