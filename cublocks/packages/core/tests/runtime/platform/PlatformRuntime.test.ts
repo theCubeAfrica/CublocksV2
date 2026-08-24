@@ -11,6 +11,29 @@ describe("PlatformRuntime", () => {
     expect(runtime.state).toBe(RuntimeState.Created);
   });
 
+  it("exposes the runtime identifier", () => {
+    const runtime = new PlatformRuntime(new RuntimeKernel());
+
+    expect(runtime.id).toEqual(expect.any(String));
+    expect(runtime.id.length).toBeGreaterThan(0);
+  });
+
+  it("exposes the runtime creation time", () => {
+    const before = new Date();
+    const runtime = new PlatformRuntime(new RuntimeKernel());
+    const after = new Date();
+
+    expect(runtime.createdAt.getTime()).toBeGreaterThanOrEqual(before.getTime());
+    expect(runtime.createdAt.getTime()).toBeLessThanOrEqual(after.getTime());
+  });
+
+  it("creates runtimes with unique identifiers", () => {
+    const first = new PlatformRuntime(new RuntimeKernel());
+    const second = new PlatformRuntime(new RuntimeKernel());
+
+    expect(first.id).not.toBe(second.id);
+  });
+
   it("initializes the runtime", async () => {
     const runtime = new PlatformRuntime(new RuntimeKernel());
 
@@ -27,6 +50,7 @@ describe("PlatformRuntime", () => {
 
     expect(runtime.state).toBe(RuntimeState.Disposed);
   });
+
   it("rejects repeated initialization", async () => {
     const runtime = new PlatformRuntime(new RuntimeKernel());
 
