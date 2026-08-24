@@ -1,6 +1,10 @@
 import { createRuntimeIdentifier } from "../identity/RuntimeIdentifier";
 import { WorkspaceState } from "./WorkspaceState";
 
+interface WorkspaceOptions {
+  readonly id?: string;
+}
+
 export class Workspace {
   private _state: WorkspaceState;
 
@@ -8,12 +12,12 @@ export class Workspace {
 
   public readonly name: string;
 
-  public constructor(name: string) {
+  public constructor(name: string, options: WorkspaceOptions = {}) {
     if (name.trim().length === 0) {
       throw new Error("Workspace name cannot be empty.");
     }
 
-    this.id = createRuntimeIdentifier();
+    this.id = options.id ?? createRuntimeIdentifier();
     this.name = name;
     this._state = WorkspaceState.Created;
   }
