@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CublocksConfiguration, RuntimeConfiguration } from "../src";
-import { createPlatformRuntime, PlatformRuntime, RuntimeState } from "../src";
+import { createPlatformRuntime, PlatformRuntime, RuntimeState, WorkspaceState } from "../src";
 
 describe("public API", () => {
   it("exports the platform runtime", () => {
@@ -66,5 +66,22 @@ describe("public API", () => {
     expect(theme).toBe("dark");
 
     unsubscribe();
+  });
+  it("exposes workspace management through the public runtime API", () => {
+    const runtime = createPlatformRuntime();
+
+    const workspace = runtime.workspace.create("Cublocks");
+
+    expect(workspace.state).toBe(WorkspaceState.Created);
+
+    runtime.workspace.open(workspace.id);
+
+    expect(runtime.workspace.current).toBe(workspace);
+    expect(workspace.state).toBe(WorkspaceState.Open);
+
+    runtime.workspace.close();
+
+    expect(runtime.workspace.current).toBeUndefined();
+    expect(workspace.state).toBe(WorkspaceState.Closed);
   });
 });

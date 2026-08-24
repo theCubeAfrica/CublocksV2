@@ -3,6 +3,7 @@ import { CublocksConfigurationService } from "../configuration/CublocksConfigura
 import type { RuntimeConfiguration } from "../configuration/RuntimeConfiguration";
 import type { RuntimeKernel } from "../kernel/RuntimeKernel";
 import type { RuntimeState } from "../lifecycle/RuntimeState";
+import { WorkspaceService } from "../workspace/WorkspaceService";
 
 export class PlatformRuntime {
   private readonly kernel: RuntimeKernel;
@@ -11,32 +12,24 @@ export class PlatformRuntime {
     this.kernel = kernel;
   }
 
-  /**
-   * Unique identifier for this runtime instance.
-   */
   public get id(): string {
     return this.kernel.context.id;
   }
 
-  /**
-   * Time at which this runtime instance was created.
-   */
   public get createdAt(): Date {
     return this.kernel.context.createdAt;
   }
 
-  /**
-   * Current lifecycle state of the runtime.
-   */
   public get state(): RuntimeState {
     return this.kernel.state;
   }
 
-  /**
-   * Runtime configuration.
-   */
   public get configuration(): RuntimeConfiguration<CublocksConfiguration> {
     return this.kernel.services.get(CublocksConfigurationService);
+  }
+
+  public get workspace(): WorkspaceService {
+    return this.kernel.services.get(WorkspaceService);
   }
 
   public async initialize(): Promise<void> {

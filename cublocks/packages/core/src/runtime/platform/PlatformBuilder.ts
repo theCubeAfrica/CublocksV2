@@ -5,6 +5,7 @@ import { MemoryConfigurationStore } from "../configuration/MemoryConfigurationSt
 import { RuntimeContext } from "../context/RuntimeContext";
 import { RuntimeKernel } from "../kernel/RuntimeKernel";
 import { ServiceRegistry } from "../services/ServiceRegistry";
+import { WorkspaceService } from "../workspace/WorkspaceService";
 import { PlatformRuntime } from "./PlatformRuntime";
 
 export function createPlatformRuntime(): PlatformRuntime {
@@ -17,6 +18,8 @@ export function createPlatformRuntime(): PlatformRuntime {
     CublocksConfigurationService,
     new CublocksConfigurationService(DEFAULT_CONFIGURATION, configurationStore),
   );
+
+  services.register(WorkspaceService, new WorkspaceService());
 
   const kernel = new RuntimeKernel(context, services);
 
