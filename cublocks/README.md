@@ -1,3 +1,4 @@
+- pnpm biome format --write .
 - pnpm biome check . --write
 - pnpm biome check .
 - pnpm typecheck
