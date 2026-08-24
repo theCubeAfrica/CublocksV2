@@ -122,4 +122,42 @@ describe("WorkspaceService", () => {
       expect(loaded[0]).not.toBe((await store.load())[0]);
     });
   });
+  it("loads workspaces during initialization", async () => {
+    const store = new MemoryWorkspaceStore([
+      {
+        id: "workspace-1",
+        name: "Cublocks",
+      },
+    ]);
+
+    const service = new WorkspaceService(store);
+
+    await service.initialize();
+
+    const workspace = service.get("workspace-1");
+
+    expect(workspace.id).toBe("workspace-1");
+    expect(workspace.name).toBe("Cublocks");
+    expect(workspace.state).toBe(WorkspaceState.Created);
+    expect(service.isDirty).toBe(false);
+  });
+
+  it("saves workspaces during shutdown", async () => {
+    const store = new MemoryWorkspaceStore();
+    const service = new WorkspaceService(store);
+
+    const workspace = service.create("Cublocks");
+
+    expect(service.isDirty).toBe(true);
+
+    await service.shutdown();
+
+    expect(service.isDirty).toBe(false);
+    expect(await store.load()).toEqual([
+      {
+        id: workspace.id,
+        name: workspace.name,
+      },
+    ]);
+  });
 });

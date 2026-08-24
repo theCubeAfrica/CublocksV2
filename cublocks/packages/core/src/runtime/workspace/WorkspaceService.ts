@@ -1,8 +1,9 @@
+import type { RuntimeService } from "../services/RuntimeService";
 import { Workspace } from "./Workspace";
 import type { WorkspaceMetadata } from "./WorkspaceMetadata";
 import type { WorkspaceStore } from "./WorkspaceStore";
 
-export class WorkspaceService {
+export class WorkspaceService implements RuntimeService {
   private readonly workspaces = new Map<string, Workspace>();
 
   private _current: Workspace | undefined;
@@ -68,6 +69,14 @@ export class WorkspaceService {
     this._current = undefined;
   }
 
+  public async initialize(): Promise<void> {
+    await this.load();
+  }
+
+  public async shutdown(): Promise<void> {
+    await this.save();
+  }
+
   public async load(): Promise<void> {
     if (!this.store) {
       return;
@@ -85,6 +94,7 @@ export class WorkspaceService {
       this.workspaces.set(workspace.id, workspace);
     }
 
+    this._current = undefined;
     this.dirty = false;
   }
 

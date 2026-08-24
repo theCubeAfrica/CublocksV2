@@ -4,6 +4,9 @@ import { RuntimeKernel } from "../../../src/runtime/kernel/RuntimeKernel";
 import { RuntimeState } from "../../../src/runtime/lifecycle/RuntimeState";
 import { PlatformRuntime } from "../../../src/runtime/platform/PlatformRuntime";
 
+import { MemoryWorkspaceStore } from "../../../src/runtime/workspace/MemoryWorkspaceStore";
+import { WorkspaceService } from "../../../src/runtime/workspace/WorkspaceService";
+
 describe("PlatformRuntime", () => {
   it("starts in the Created state", () => {
     const runtime = new PlatformRuntime(new RuntimeKernel());
@@ -76,5 +79,46 @@ describe("PlatformRuntime", () => {
     await expect(runtime.shutdown()).rejects.toThrow("Invalid runtime state transition");
 
     expect(runtime.state).toBe(RuntimeState.Disposed);
+  });
+  it("initializes registered workspace services", async () => {
+    const kernel = new RuntimeKernel();
+    const workspaceStore = new MemoryWorkspaceStore([
+      {
+        id: "workspace-1",
+        name: "Cublocks",
+      },
+    ]);
+
+    const workspaceService = new WorkspaceService(workspaceStore);
+
+    kernel.services.register(WorkspaceService, workspaceService);
+
+    const runtime = new PlatformRuntime(kernel);
+
+    await runtime.initialize();
+
+    expect(workspaceService.get("workspace-1").name).toBe("Cublocks");
+  });
+  it("persists workspace services during runtime shutdown", async () => {
+    const kernel = new RuntimeKernel();
+    const workspaceStore = new MemoryWorkspaceStore();
+    const workspaceService = new WorkspaceService(workspaceStore);
+
+    kernel.services.register(WorkspaceService, workspaceService);
+
+    const runtime = new PlatformRuntime(kernel);
+
+    await runtime.initialize();
+
+    const workspace = workspaceService.create("Cublocks");
+
+    await runtime.shutdown();
+
+    expect(await workspaceStore.load()).toEqual([
+      {
+        id: workspace.id,
+        name: workspace.name,
+      },
+    ]);
   });
 });
