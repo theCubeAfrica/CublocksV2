@@ -10,9 +10,11 @@ const UsbElement = () => {
     useEffect(() => {
         const listener = (_event, usbDeviceList) => {
             setDeviceList(usbDeviceList);
-            if (!usbDeviceList.some(device => device.deviceId === selectedDeviceId)) {
-                setSelectedDeviceId(null);
-            }
+            // Use the functional form: this listener is registered once, so the
+            // selectedDeviceId it closes over would always be null.
+            setSelectedDeviceId(current => (
+                usbDeviceList.some(device => device.deviceId === current) ? current : null
+            ));
         };
 
         ipcRenderer.on('usb-device-list', listener);

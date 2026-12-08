@@ -149,6 +149,21 @@ module.exports = makeConfig(
                         to: "static/assets",
                     },
                     {
+                        // Sprite, costume, backdrop and sound library files
+                        // (named <md5>.<ext>). They live in the scratch-gui
+                        // package's own static/assets folder, not in dist/, so
+                        // without this the library thumbnails were blank and
+                        // chosen sprites showed "?" in the desktop app.
+                        from: path.join(
+                            getModulePath("@scratch/scratch-gui"),
+                            "..",
+                            "static",
+                            "assets"
+                        ),
+                        to: "static/assets",
+                        noErrorOnMissing: true,
+                    },
+                    {
                         from: "extension-worker.{js,js.map}",
                         context: getModulePath("@scratch/scratch-gui"),
                     },

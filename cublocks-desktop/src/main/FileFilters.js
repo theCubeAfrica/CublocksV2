@@ -19,8 +19,12 @@ const saveFilters = {
         name: "Cublocks Project",
         extensions: ["sb2"],
     },
+    SB3: {
+        name: "Cublocks Games & Animation Project",
+        extensions: ["sb3"],
+    },
     CUBE: {
-        name: "Cublocks Project",
+        name: "Cublocks Robotics Project",
         extensions: ["cube"],
     },
     Sprite2: {
@@ -62,6 +66,7 @@ const loadFilters = {
         name: "All Cublocks Projects",
         extensions: [
             ...saveFilters.CUBE.extensions,
+            ...saveFilters.SB3.extensions,
             ...saveFilters.SB2.extensions,
             ...saveFilters.SB.extensions,
         ],

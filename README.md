@@ -2,6 +2,112 @@
 
 ## IDE for both Games & Animations Development as well as physical computing from 3+Age
 
+## Quick Start: Run the Editor and the App
+
+### 1. Requirements
+
+- **Node.js 20** (the version in `scratch-editor/.nvmrc`). Node 22 usually works too; if you get build errors such as `gyp ERR!` or `ERR_OSSL_EVP_UNSUPPORTED`, switch to Node 20.
+- **Git**
+
+Check your Node version:
+
+```bash
+node -v
+```
+
+To install and use Node 20 with nvm:
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+source ~/.bashrc
+nvm install 20
+nvm use 20
+```
+
+### 2. Get the code
+
+```bash
+git clone https://github.com/theCubeAfrica/CublocksV2.git
+cd CublocksV2
+git checkout cublocksDesktop
+```
+
+### 3. Set up the block library (`scratch-blocks-develop`), first time only
+
+The editor uses the block library in `scratch-blocks-develop`. It needs its own small install, plus three compiled files that git does not track (they are in `.gitignore`):
+
+- `blockly_compressed_vertical.js`
+- `blocks_compressed.js`
+- `blocks_compressed_vertical.js`
+
+```bash
+cd ~/CublocksV2/scratch-blocks-develop
+npm install --omit=dev --ignore-scripts
+ls *compressed*.js
+```
+
+If `ls` does not list the three files, get them from a teammate (or the shared "scratch-blocks compiled files.zip") and put them in `scratch-blocks-develop/`. To rebuild them yourself you need Python and Java: run `python build.py` in this folder. `--ignore-scripts` stops `npm install` from trying that build.
+
+### 4. Build the editor (`scratch-editor`)
+
+Close Chrome, Firefox and VS Code first: the build needs a lot of memory, and running out makes Linux close programs.
+
+**First time** (builds every package in the right order):
+
+```bash
+cd ~/CublocksV2/scratch-editor
+npm install
+for p in scratch-svg-renderer scratch-render scratch-storage scratch-l10n scratch-vm scratch-gui cublocks-gui; do
+  echo "=== Building $p" && NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/$p || break
+done
+```
+
+**After a change**, rebuild only the package you changed:
+
+```bash
+cd ~/CublocksV2/scratch-editor
+NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/scratch-gui    # Games & Animations
+NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/cublocks-gui   # Robotics
+```
+
+- Size warnings ("asset size limit") are normal. Only `ERROR` lines matter.
+- Do not use plain `npm run build` in `scratch-editor`: it builds `scratch-gui` before `scratch-l10n`, which fails on a fresh clone.
+- Keep the memory limit at 2048: the build starts many processes and each one gets this limit.
+- If the computer still runs out of memory, add swap:
+  ```bash
+  sudo fallocate -l 8G /swapfile_extra && sudo chmod 600 /swapfile_extra
+  sudo mkswap /swapfile_extra && sudo swapon /swapfile_extra
+  echo '/swapfile_extra none swap sw 0 0' | sudo tee -a /etc/fstab
+  ```
+
+### 5. Deploy Games & Animations online
+
+Copy the contents of `scratch-editor/packages/scratch-gui/build` to the `/GamesAnimations/` folder on the server.
+
+### 6. Run the desktop app (`cublocks-desktop`)
+
+```bash
+cd ~/CublocksV2/cublocks-desktop
+npm install
+npm start
+```
+
+- The Cublocks window opens after a minute or two. Keep the terminal open; press **Ctrl+C** to stop the app.
+- After every rebuild of `scratch-editor`, run `npm install` here again so the app picks up the new build.
+
+### 7. Run the telemetry server (optional)
+
+```bash
+cd ~/CublocksV2/telemetry-server
+npm install
+DASHBOARD_USER=admin DASHBOARD_PASS='choose-a-strong-password' npm start
+```
+
+- Dashboard: `http://localhost:3000/dashboard`
+- Without `DASHBOARD_PASS` the dashboard and CSV export stay disabled. The password is no longer stored in the code.
+
+---
+
 ## Recent Changes (November 27, 2025)
 
 ### PowerShell-Style Terminal Implementation
@@ -76,8 +182,9 @@ Result: Terminal shows only actual command output like Windows Terminal/PowerShe
 
 ## inital project setting up after cloning
 
-- navigate to scratch-editor and run "npm install" then "npm run build"
-- navigate to cublocks and run "npm install" then " npm start
+- See **Quick Start** at the top of this file.
+- navigate to `scratch-editor` and run `npm install` then `npm run build`
+- navigate to `cublocks-desktop` and run `npm install` then `npm start`
 
 ## updating features and rebuiling
 
@@ -246,3 +353,196 @@ fi
 - NODE_OPTIONS="--max-old-space-size=4000" npm run build
 
 - node --max-old-space-size=4096 node_modules/.bin/webpack --env NODE_ENV=production BUILD_TYPE=dist-standalone
+
+---
+
+# Code Review Fixes (December 8, 2026)
+
+**Date**: December 8, 2026
+**Branch**: `cublocksDesktop`
+**Scope**: CubeAfrica code (desktop app, robotics GUI, Python generator, telemetry server) and the Games & Animations editor's asset loading (section 5). Other upstream Scratch, esptool and driver code was not changed.
+
+Line numbers below are where each fix is in the file after the change.
+
+## 1. Blocks to Python generator
+
+**File**: `scratch-editor/packages/cublocks-gui/src/components/blocks-to-python/blocks-to-python.js`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Reporters inside conditions/inputs did not add their imports (e.g. `Pin` for a digital read inside `if`) | New `reporterOpcodes` set records them; merged into the used blocks before imports are written | `reporterOpcodes` (64), `getInputValue` (110), merge in `blocksToPython` (1324) |
+| Quotes and backslashes in text broke the Python string | New helper `pyString()` escapes text | `pyString` (67) |
+| Words in comparisons became undefined Python names; numbers typed as text must stay numbers | New helper `unquoteIfNumeric()` removes quotes only from numbers | `unquoteIfNumeric` (76), used in `operator_lt/gt/equals/and/or/not` (738 onwards) |
+| Empty `forever` / `repeat` / `if` / `else` gave `IndentationError` | New helper `bodyOrPass()` writes `pass` | `bodyOrPass` (102) |
+| "repeat N" always generated `range(10)` (number block type not recognised) | `math_positive_number`, `math_whole_number`, `math_integer`, `math_angle` handled | `getInputValue` (113), `control_repeat` (335) |
+| Nested `and`/`or`/`not` lost their order | Operator results are put in brackets | `getInputValue` default case (266) |
+| "when flag clicked" / "when key pressed" produced invalid lines | Written as comments | `convertBlockToPython` (316) |
+| `wait` could output `sleep(None)` | Value cleaned, default 1 | `control_wait` (325) |
+| Blocks inside loops/ifs did not trigger imports; empty bodies | Body shares the caller's block list; `pass` for empty bodies | `control_repeat` (335), `control_forever` (441), `control_if` (471), `control_if_else` (561) |
+| Duplicate verbose `+ - * /` handlers | One combined handler with clean values | `operator_add/subtract/multiply/divide` (719) |
+| `join` of text and number raised `TypeError` | Uses `str(a) + str(b)` | `operator_join` (829) |
+| Variable names with spaces were invalid; empty value crashed; "change by" before "set" crashed | New `pyVarName()`; values cleaned; all variables declared `= 0` at the top | `pyVarName` (92), `data_setvariableto` (847), `data_changevariableby` (862), declarations (1548) |
+| Several servos: only the last one was created | Pins kept in a set, one `ServoMotor` per pin | `actuators_ActuatorMoveServo` (926), setup (1394) |
+| Several touch pins: only the last one was created | Pins kept in a set, one `TouchPad` per pin | setup (1411) |
+| Ultrasonic and DHT both used the name `sensor` | Ultrasonic object renamed `ultrasonic` | read (1016), measure (1019), setup (1467) |
+| Ultrasonic setup used `Pin` without importing it | Sensor blocks added to the `Pin, PWM, ADC` import list | imports (1358) |
+| UART `write` produced `""hello""` | `write(str(value))` | `communication_CommunicationSrialSend` (1097) |
+| UART setup typo `baudirate` (MicroPython rejects it) | `baudrate`, and only written when a serial init block exists | UART setup (1543) |
+| Blocks after a loop could be written before the loop body | Body first, then the next block | `processBlockRecursively` (1259) |
+| Settings from deleted blocks stayed in the code | All state reset at the start of every generation | `blocksToPython` (1275) |
+
+## 2. Robotics GUI (serial connection)
+
+**File**: `scratch-editor/packages/cublocks-gui/src/components/gui/gui.jsx`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Debounce timer overwrote the Blockly listener, so the listener was never removed | Separate `codeUpdateTimerRef` | 243, 270 |
+| Disconnect did not close the port (reader still locked), so reconnecting failed | Reader lock released before `close()`, also when the read loop ends | 319 |
+| One failed write left the port locked; Run/Stop/Upload then all failed | New `writeSerial()` always releases the writer | `writeSerial` (408) |
+| Stop / Reset / Run had no error handling | `try/catch` added | `stopExecution` (431), `softReset` (445), `runCode` (459) |
+| Upload kept the writer locked after an error | Writer released in `finally` | `uploadToMainPy` (489) |
+
+**File**: `scratch-editor/packages/cublocks-gui/src/components/Toast/Toast.jsx`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Timer restarted on every re-render, so messages could stay forever | `onClose` kept in a ref; timer restarts only for a new message | 6 |
+
+## 3. Desktop app (Electron)
+
+**File**: `cublocks-desktop/src/main/index.js`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Window sizes used `_windows.main.width`, which does not exist | New `getMainWindowSize()` | 98 |
+| Camera and microphone always blocked on Linux | Allowed on Windows and Linux | `handlePermissionRequest` (269) |
+| Web links opened inside the app with Node.js access (Electron 22+ removed the `new-window` event) | `http(s)` links open in the system browser | `setWindowOpenHandler` (336) |
+| AI window gave the Teachable Machine website Node.js access | Node integration off, context isolation on | `createAiWindow` (500) |
+| Project saves never detected (wrong MIME type) | Accepts `.sb3` / `.cube` and their MIME types | `getIsProjectSave` (622) |
+| Opening a non-project file could crash the main process | Checks the file was accepted first | `second-instance` (767), `open-file` (788) |
+| Double-clicked project files never loaded (context cleared too early) | Launch context only cleared after the GUI reads the data | `get-initial-launch-context` (1057) |
+| No message when the file could not be read | Error dialog | `get-initial-project-data` (1079) |
+| "Failed to load project" dialog never appeared (no handler) | New `show-error-dialog` handler | 1088 |
+
+**File**: `cublocks-desktop/src/main/ScratchDesktopTelemetry.js`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| "App closed" recorded twice per session | Recorded once | `appWillClose` (50) |
+| Save could show "Save Failed" when telemetry data was missing | Empty data used instead of crashing | `projectSaveCompleted` (76) |
+
+**File**: `cublocks-desktop/src/main/telemetry/TelemetryClient.js`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Online check always said "online" (looked up an IP address locally) | Resolves the telemetry server's host name | `_updateNetworkStatus` (283) |
+
+**File**: `cublocks-desktop/src/renderer/index.js`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| micro:bit picker showed the splash screen (`usb` route missing) | `usb` route added | 19 |
+| Whole project file sent to an IPC channel nobody listened to | Removed; the GUI loads the file itself | 49 |
+
+**File**: `cublocks-desktop/src/renderer/usb.jsx`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Device selection reset whenever the list updated | Keeps the selection if the device is still there | 15 |
+
+**File**: `cublocks-desktop/src/main/FileFilters.js`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| No `.sb3` filter in save/open dialogs | `SB3` filter added | 22, 69 |
+
+## 4. Telemetry server
+
+**File**: `telemetry-server/server.js`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Anyone could send 10 MB requests | Limit 100 KB | 12 |
+| Dashboard password written in the code (now public) | Read from `DASHBOARD_USER` / `DASHBOARD_PASS`; dashboard off if not set | 22, `auth` (30) |
+| One event without a valid timestamp crashed the dashboard and CSV export | Bad events skipped | `loadEvents` (77) |
+| Event data could inject scripts into the dashboard | New `safeJson()` escapes data put into `<script>` | `safeJson` (88), used at 513 |
+| Event without platform crashed the dashboard | Missing platform handled | `calculateOnline` (137) |
+| Session length and retention always 0 (events read newest first) | Analytics run on events sorted oldest first | dashboard route (448) |
+
+**File**: `telemetry-server/views/dashboard.ejs`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Event without platform crashed the "Recent events" table | Missing platform shows `-` | 140 |
+
+**File**: `.gitignore` (line 146) and `telemetry-server/telemetry-events.jsonl`
+
+- Real user telemetry data is no longer tracked by git and is ignored from now on.
+
+## 5. Games & Animations online: sprites not appearing on the stage
+
+**Problem**: On the hosted editor (`https://cublocks.thecubeafrica.com/GamesAnimations/`), the sprite library showed its pictures, but a chosen sprite (for example Abby) never appeared on the stage. Costumes, backdrops and sounds did not load.
+
+**Cause**: Commit `797279de` ("updating gui to fetch assets locally") made the editor load assets from `/static/assets/...`. The leading `/` points at the root of the website, not at the `/GamesAnimations/` folder:
+
+- Requested: `https://cublocks.thecubeafrica.com/static/assets/<file>.svg/` (does not exist, error)
+- Real location: `https://cublocks.thecubeafrica.com/GamesAnimations/static/assets/<file>.svg`
+
+The library thumbnails used a relative address, which is why they still showed. All 1,331 library files are in the build; only the address was wrong.
+
+**File**: `scratch-editor/packages/scratch-gui/src/lib/legacy-storage.ts`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Costumes, backdrops, sounds and library thumbnails requested from the site root (`/static/assets/...`) with a stray `/` after the file name | Full address built from the page's own address (`new URL("static/assets/<file>", document.baseURI)`), so it works in any folder, in the desktop app and inside scratch-storage's fetch worker (a plain relative path resolved to `chunks/static/assets/...` there); if an asset host is set, it is still used | `getAssetGetConfig` (148) |
+
+**File**: `scratch-editor/packages/scratch-gui/src/components/library/library.jsx`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| Stray `/` after the file name in thumbnail addresses | Removed, so thumbnails and costumes use the same address | `getItemIcons` (99, 109) |
+
+**File**: `cublocks-desktop/webpack.renderer.js`
+
+| What was wrong | What was fixed | Where (line) |
+|---|---|---|
+| The desktop app copied `scratch-gui/dist/static`, which does not contain the 1,331 library files (`<md5>.svg/png/wav`), so thumbnails were blank and chosen sprites showed "?" (error: `Cannot read properties of null (reading 'encodeDataURI')`) | Also copies `scratch-gui/static/assets` (the library) into the app's `static/assets` | `CopyWebpackPlugin` patterns |
+
+**Deploy the fix**:
+
+- Website: rebuild scratch-gui, then copy the contents of `scratch-editor/packages/scratch-gui/build` to the `/GamesAnimations/` folder on the server.
+- Desktop: rebuild scratch-gui, then restart the app (`npm start` in `cublocks-desktop`). The copy settings are only read when the app starts.
+
+The desktop app uses the same address, so both parts of the fix are needed there. Robotics mode still loads sprites from Scratch's servers, which needs internet.
+
+## 6. How to check the fixes
+
+Build the editor and start the app (first-time setup: see **Quick Start**, steps 3 and 4):
+
+```bash
+cd ~/CublocksV2/scratch-editor
+NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/scratch-gui
+NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/cublocks-gui
+
+cd ~/CublocksV2/cublocks-desktop
+npm install
+npm start
+```
+
+Then check:
+
+1. The Cublocks window opens (keep the terminal open; **Ctrl+C** stops the app).
+2. Open **Robotics**, connect an ESP32, then use **Run** and **Upload**.
+3. Disconnect and connect again: it should work without restarting.
+4. Build a program with a repeat block, a variable and the ultrasonic sensor, and check the Python tab.
+5. Double-click a `.cube` file: the app should open with the project loaded.
+6. Start the telemetry server with `DASHBOARD_PASS` set and open `/dashboard`.
+7. Online: open `https://cublocks.thecubeafrica.com/GamesAnimations/`, choose a sprite (for example Abby): it should appear on the stage. If not, press **F12**, open the **Network** tab, choose the sprite again and look for red (failed) addresses.
+
+## 7. Known issues (not fixed yet)
+
+- Opening a second file while the same mode is already on screen does not load it.
+- Leftover copies could be deleted: `gui copy.jsx`, `server copy.js`, `blocks-to-python/temp.js`.
+- The `scratch-editor` workspace list still includes `*-mobile` packages that do not exist (harmless).
+- **Action needed**: change the telemetry dashboard password on the live server; the old one was public.

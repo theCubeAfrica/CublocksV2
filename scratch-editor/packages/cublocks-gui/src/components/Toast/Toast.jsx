@@ -1,10 +1,17 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 
 const Toast = ({ message, duration = 3000, onClose }) => {
+    // The parent passes a new onClose on every render, so depending on it
+    // restarted the timer on each re-render and the toast could stay forever.
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     useEffect(() => {
-        const timer = setTimeout(onClose, duration);
+        const timer = setTimeout(() => {
+            if (onCloseRef.current) onCloseRef.current();
+        }, duration);
         return () => clearTimeout(timer);
-    }, [duration, onClose]);
+    }, [message, duration]);
 
     return (
         <div

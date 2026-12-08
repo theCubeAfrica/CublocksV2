@@ -137,7 +137,7 @@
                         <td title="<%= event.clientID %>"><%= event.shortID %></td>
                         <td><strong><%= event.name %></strong></td>
                         <td><%= event.projectName || '-' %></td>
-                        <td><%= event.platform.split(', ')[0] %></td>
+                        <td><%= String(event.platform || '-').split(', ')[0] %></td>
                     </tr>
                 <% }) %>
             </tbody>

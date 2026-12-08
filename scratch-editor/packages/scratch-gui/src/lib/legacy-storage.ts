@@ -146,7 +146,22 @@ export class LegacyStorage implements GUIStorage {
     }
 
     private getAssetGetConfig(asset: Asset) {
-        return `${this.assetHost}/static/assets/${asset.assetId}.${asset.dataFormat}/`;
+        const file = `static/assets/${asset.assetId}.${asset.dataFormat}`;
+        if (this.assetHost) {
+            return `${this.assetHost.replace(/\/+$/, "")}/${file}`;
+        }
+        // No asset host: resolve against the page into a full URL.
+        // - A leading "/" pointed at the site root, so on a sub-folder deployment
+        //   (https://cublocks.thecubeafrica.com/GamesAnimations/) costumes were
+        //   requested from /static/assets/... and never loaded.
+        // - A plain relative path is not enough either: scratch-storage fetches
+        //   in a Web Worker that lives in chunks/, so it would become
+        //   chunks/static/assets/... Building the full URL here, on the page,
+        //   avoids both problems.
+        if (typeof document !== "undefined" && document.baseURI) {
+            return new URL(file, document.baseURI).href;
+        }
+        return file;
     }
 
     private getAssetCreateConfig(asset: Asset) {

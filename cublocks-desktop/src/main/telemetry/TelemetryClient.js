@@ -281,7 +281,15 @@ class TelemetryClient {
     }
 
     _updateNetworkStatus() {
-        dns.lookup("8.8.8.8", { family: 4 }, (err) => {
+        // dns.lookup() on an IP literal never touches the network, so it always
+        // reported "online". Resolve the telemetry host itself instead.
+        let host;
+        try {
+            host = new URL(this._serverURL).hostname;
+        } catch (e) {
+            host = "cublockstelemetry.thecubeafrica.com";
+        }
+        dns.resolve(host, (err) => {
             const nowOnline = !err;
 
             if (nowOnline && !this._wasOnline) {

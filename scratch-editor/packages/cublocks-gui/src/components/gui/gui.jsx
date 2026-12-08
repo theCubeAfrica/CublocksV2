@@ -240,6 +240,7 @@ const GUIComponent = (props) => {
     const [generatedPythonCode, setGeneratedPythonCode] =
         useState("# Loading...");
     const blockListenerRef = useRef(null);
+    const codeUpdateTimerRef = useRef(null);
 
     // === CLEAN & SIMPLE Python generation ===
     useEffect(() => {
@@ -265,8 +266,8 @@ const GUIComponent = (props) => {
             const workspace = Blockly.getMainWorkspace();
             if (workspace) {
                 const listener = () => {
-                    clearTimeout(blockListenerRef.current);
-                    blockListenerRef.current = setTimeout(updateCode, 150);
+                    clearTimeout(codeUpdateTimerRef.current);
+                    codeUpdateTimerRef.current = setTimeout(updateCode, 150);
                 };
                 workspace.addChangeListener(listener);
                 blockListenerRef.current = listener;
@@ -281,8 +282,9 @@ const GUIComponent = (props) => {
                 Blockly.getMainWorkspace()?.removeChangeListener(
                     blockListenerRef.current,
                 );
+                blockListenerRef.current = null;
             }
-            clearTimeout(blockListenerRef.current);
+            clearTimeout(codeUpdateTimerRef.current);
         };
     }, [vm]);
 
@@ -311,7 +313,17 @@ const GUIComponent = (props) => {
         if (serialPort) {
             // Disconnect
             try {
-                if (readerRef.current) await readerRef.current.cancel();
+                const reader = readerRef.current;
+                if (reader) {
+                    await reader.cancel();
+                    // close() fails while the stream is still locked, which
+                    // left the port open and broke the next connect.
+                    try {
+                        reader.releaseLock();
+                    } catch (e) {
+                        // already released by the read loop
+                    }
+                }
                 await serialPort.close();
                 // showToast("Connected to ESP32!", 3000);
             } catch (e) {
@@ -371,6 +383,11 @@ const GUIComponent = (props) => {
                         3000,
                     );
                 } finally {
+                    try {
+                        reader.releaseLock();
+                    } catch (e) {
+                        // already released
+                    }
                     readerRef.current = null;
                     setSerialPort(null);
                     setConnectionStatus("Disconnected");
@@ -386,24 +403,39 @@ const GUIComponent = (props) => {
             );
         }
     };
-    const sendTerminalCommand = async (command) => {
-        if (!serialPort?.writable) return;
+    // Write to the port and always release the writer lock, even on error;
+    // a leaked lock made every later Run/Stop/Upload fail until reconnect.
+    const writeSerial = async (text) => {
+        if (!serialPort?.writable) return false;
         const writer = serialPort.writable.getWriter();
-        await writer.write(new TextEncoder().encode(command + "\r"));
-        writer.releaseLock();
-        setTerminalOutput((prev) => prev + ">>> " + command + "\n");
+        try {
+            await writer.write(new TextEncoder().encode(text));
+            return true;
+        } finally {
+            writer.releaseLock();
+        }
     };
 
-    const sendCtrl = async (char) => {
-        if (!serialPort?.writable) return;
-        const writer = serialPort.writable.getWriter();
-        await writer.write(new TextEncoder().encode(char));
-        writer.releaseLock();
+    const sendTerminalCommand = async (command) => {
+        try {
+            if (await writeSerial(command + "\r")) {
+                setTerminalOutput((prev) => prev + ">>> " + command + "\n");
+            }
+        } catch (e) {
+            console.error("Terminal command failed:", e);
+        }
     };
+
+    const sendCtrl = (char) => writeSerial(char);
 
     const stopExecution = async () => {
         if (!serialPort) return;
-        await sendCtrl("\x03"); // Ctrl-C
+        try {
+            await sendCtrl("\x03"); // Ctrl-C
+        } catch (e) {
+            console.error("Stop failed:", e);
+            return;
+        }
         setConnectionStatus("Stopped (Ctrl-C)");
         // showToast("Execution stopped (Ctrl-C)", 2000);
         showToast(<FormattedMessage {...messages.toastStopped} />, 2000);
@@ -412,7 +444,12 @@ const GUIComponent = (props) => {
 
     const softReset = async () => {
         if (!serialPort) return;
-        await sendCtrl("\x04"); // Ctrl-D
+        try {
+            await sendCtrl("\x04"); // Ctrl-D
+        } catch (e) {
+            console.error("Soft reset failed:", e);
+            return;
+        }
         setConnectionStatus("Soft reset sent");
         // showToast("Soft reset sent to Microntroller", 2000);
         showToast(<FormattedMessage {...messages.toastReset} />, 2000);
@@ -432,13 +469,17 @@ const GUIComponent = (props) => {
         setConnectionStatus("Running...");
         // showToast("Running code on Microcontroller...", 2000);
         showToast(<FormattedMessage {...messages.toastRunning} />, 2000);
-        await sendCtrl("\x03");
-        await new Promise((r) => setTimeout(r, 300));
-        await sendCtrl("\x01");
-        const writer = serialPort.writable.getWriter();
-        await writer.write(new TextEncoder().encode(aceCode + "\x04"));
-        writer.releaseLock();
-        await sendCtrl("\x02");
+        try {
+            await sendCtrl("\x03");
+            await new Promise((r) => setTimeout(r, 300));
+            await sendCtrl("\x01");
+            await writeSerial(aceCode + "\x04");
+            await sendCtrl("\x02");
+        } catch (e) {
+            console.error("Run failed:", e);
+            setConnectionStatus("Run failed");
+            return;
+        }
         setConnectionStatus("Run complete");
         // showToast("Code is running", 2000);
         showToast(<FormattedMessage {...messages.toastRunComplete} />, 2000);
@@ -506,34 +547,36 @@ const GUIComponent = (props) => {
             await sleep(200);
 
             const writer = serialPort.writable.getWriter();
+            try {
+                // 2. Open file + get write handle
+                await writer.write(
+                    new TextEncoder().encode("f=open('main.py','wb')\nw=f.write\n"),
+                );
 
-            // 2. Open file + get write handle
-            await writer.write(
-                new TextEncoder().encode("f=open('main.py','wb')\nw=f.write\n"),
-            );
+                // 3. Send code in safe 48-byte chunks
+                const encoder = new TextEncoder();
+                const data = encoder.encode(aceCode);
+                const chunkSize = 48;
+                let uploaded = 0;
 
-            // 3. Send code in safe 48-byte chunks
-            const encoder = new TextEncoder();
-            const data = encoder.encode(aceCode);
-            const chunkSize = 48;
-            let uploaded = 0;
+                for (let i = 0; i < data.length; i += chunkSize) {
+                    const chunk = data.slice(i, i + chunkSize);
+                    const chunkArray = Array.from(chunk);
+                    const cmd = `w(bytes(${JSON.stringify(chunkArray)}))\n`;
+                    await writer.write(new TextEncoder().encode(cmd));
 
-            for (let i = 0; i < data.length; i += chunkSize) {
-                const chunk = data.slice(i, i + chunkSize);
-                const chunkArray = Array.from(chunk);
-                const cmd = `w(bytes(${JSON.stringify(chunkArray)}))\n`;
-                await writer.write(new TextEncoder().encode(cmd));
+                    uploaded += chunk.length;
+                    const progress = Math.round((uploaded / data.length) * 100);
+                    setConnectionStatus(`Uploading... ${progress}%`);
+                }
 
-                uploaded += chunk.length;
-                const progress = Math.round((uploaded / data.length) * 100);
-                setConnectionStatus(`Uploading... ${progress}%`);
+                // 4. Close file + end raw REPL input
+                await writer.write(
+                    new TextEncoder().encode("f.close()\ndel f,w\n\x04"),
+                );
+            } finally {
+                writer.releaseLock();
             }
-
-            // 4. Close file + end raw REPL input
-            await writer.write(
-                new TextEncoder().encode("f.close()\ndel f,w\n\x04"),
-            );
-            writer.releaseLock();
 
             // 5. Exit raw REPL
             await sendCtrl("\x02");

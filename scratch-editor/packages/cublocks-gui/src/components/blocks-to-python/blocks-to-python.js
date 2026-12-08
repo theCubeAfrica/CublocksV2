@@ -34,8 +34,8 @@ let setup_gmno;
 let setup_enpin;
 let setup_in1pin;
 let setup_in2pin;
-let setup_servopin;
-let setup_touchpin;
+const setup_servopins = new Set();
+const setup_touchpins = new Set();
 let setup_ghttype;
 let setup_dhtpin;
 let setup_hcsrtype;
@@ -58,21 +58,70 @@ let setup_ifcomcomsersend;
 let setup_ifcomcomprintterm;
 let setup_wait;
 
+// Opcodes of reporter blocks used inside inputs (conditions, values). They are
+// not visited by processBlockRecursively, so they are tracked here to make
+// sure the matching imports and setup lines are generated.
+const reporterOpcodes = new Set();
+
+// Python string literal with quotes and backslashes escaped.
+const pyString = (value) =>
+    `"${String(value ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, "\\n")}"`;
+
+// Text inputs arrive quoted ("50"). Drop the quotes only when the content is a
+// number, so 50 stays numeric but words stay strings instead of becoming
+// undefined Python names.
+const unquoteIfNumeric = (value, fallback = "0") => {
+    if (value === null || value === undefined || value === "") return fallback;
+    const str = String(value);
+    const m = str.match(/^"(.*)"$/s) || str.match(/^'(.*)'$/s);
+    if (m && m[1].trim() !== "" && !isNaN(Number(m[1]))) return m[1].trim();
+    return str;
+};
+
+// Scratch variable names may contain spaces or symbols; make them valid
+// Python identifiers and remember them so they can be declared up front.
+const PY_KEYWORDS = new Set(
+    "False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(
+        " ",
+    ),
+);
+const usedVariables = new Set();
+const pyVarName = (name) => {
+    let id = String(name ?? "my_var")
+        .trim()
+        .replace(/[^A-Za-z0-9_]/g, "_");
+    if (!id || /^[0-9]/.test(id) || PY_KEYWORDS.has(id)) id = `var_${id}`;
+    usedVariables.add(id);
+    return id;
+};
+
+// Python source for an empty block body.
+const bodyOrPass = (body, indentLevel) =>
+    body && body.trim() ? body : `${"    ".repeat(indentLevel)}pass\n`;
+
 const getInputValue = (input, blocks) => {
     if (!input || !input.block) return null;
     const block = blocks.getBlock(input.block);
     if (!block) return null;
+    if (block.opcode) reporterOpcodes.add(block.opcode);
 
     switch (block.opcode) {
         case "math_number":
+        case "math_positive_number":
+        case "math_whole_number":
+        case "math_integer":
+        case "math_angle":
             return block.fields?.NUM?.value || "0";
         case "text":
-            return `"${block.fields?.TEXT?.value || ""}"`;
+            return pyString(block.fields?.TEXT?.value || "");
         case "argument_reporter_string_number":
         case "argument_reporter_boolean":
             return block.fields?.VALUE?.value || "0";
         case "data_variable":
-            return block.fields?.VARIABLE?.value || "my_var";
+            return pyVarName(block.fields?.VARIABLE?.value || "my_var");
 
         // === Custom ESP32 pin Reads (Reporters) ===
         case "esp32serial_Esp32DigitalRead": {
@@ -113,7 +162,7 @@ const getInputValue = (input, blocks) => {
             const stin =
                 getInputOrFieldValue(block, "SENSOR_TPIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_TPIN_IN", blocks);
-            setup_touchpin = stin;
+            setup_touchpins.add(stin);
             return `touch${stin}.read()`;
         }
         case "sensors_DHTSensorRead": {
@@ -156,7 +205,7 @@ const getInputValue = (input, blocks) => {
             setup_hcsrtype = hcsrt;
             setup_hcsrepin = hcsrep;
             setup_hcsrtpin = hcsrtp;
-            return `sensor.distance()`;
+            return `ultrasonic.distance()`;
         }
 
         // === Custom  link Reads (Reporters) ===
@@ -207,15 +256,15 @@ const getInputValue = (input, blocks) => {
                 "CS_DATA_TO_COMPARE",
                 blocks,
             );
-            const newcsdtc = csdtc.replace(/^['"]|['"]$/g, "");
 
-            return `uart${cspn}.read().decode('utf-8') == '${newcsdtc}'`;
+            return `uart${cspn}.read().decode('utf-8') == str(${csdtc || '""'})`;
         }
 
         // === Operators (already handled recursively) ===
         default:
             if (block.opcode.startsWith("operator_")) {
-                return convertBlockToPython(block, blocks, 0).trim();
+                // Parenthesise so nested and/or/not keep the block's precedence
+                return `(${convertBlockToPython(block, blocks, 0).trim()})`;
             }
             return null;
     }
@@ -249,7 +298,12 @@ const getInputOrFieldValue = (block, inputName, blocks) => {
     return block.fields?.[inputName]?.value ?? null;
 };
 
-const convertBlockToPython = (block, blocks, indentLevel = 0) => {
+const convertBlockToPython = (
+    block,
+    blocks,
+    indentLevel = 0,
+    usedOpcodes = null,
+) => {
     if (!block || !block.opcode) return "";
 
     const indent = "    ".repeat(indentLevel);
@@ -258,21 +312,25 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
     switch (block.opcode) {
         // === Standard Scratch ===
         case "event_whenflagclicked":
-            line = `${indent}when flag clicked:\n`;
+            // Hat blocks are not Python statements; emit a comment
+            line = `${indent}# when flag clicked\n`;
             break;
-        case "event_whenkeypressed":
+        case "event_whenkeypressed": {
             const key = block.fields?.KEY_OPTION?.value || "space";
-            line = `${indent}when key "${key}" pressed:\n`;
+            line = `${indent}# when key "${key}" pressed\n`;
             break;
+        }
 
         // Control
-        case "control_wait":
-            // const wait = getInputValue(block.inputs?.DURATION, blocks) || 1;
-            const wait =
+        case "control_wait": {
+            const wait = unquoteIfNumeric(
                 getInputOrFieldValue(block, "DURATION", blocks) ||
-                getMenuValueFromBlock(block, "DURATION", blocks);
+                    getMenuValueFromBlock(block, "DURATION", blocks),
+                "1",
+            );
             line = `${indent}sleep(${wait})\n`;
             break;
+        }
 
         case "control_repeat": {
             // Get the number of times (from the TIMES input)
@@ -283,11 +341,14 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                   ).trim()
                 : "10";
 
-            line = `${indent}for _ in range(${times}):\n`;
-            const loopOpcodes = new Set();
+            line = `${indent}for _ in range(int(${unquoteIfNumeric(times, "10")})):\n`;
+            // Share the caller's opcode set so blocks inside the loop also
+            // trigger their imports (e.g. Pin for a digital write).
+            const loopOpcodes = usedOpcodes || new Set();
             // Process the body (SUBSTACK) with proper indentation
+            let loopBody = "";
             if (block.inputs?.SUBSTACK?.block) {
-                line += processBlockRecursively(
+                loopBody = processBlockRecursively(
                     block.inputs.SUBSTACK.block,
                     blocks,
                     new Set(),
@@ -295,6 +356,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                     loopOpcodes,
                 );
             }
+            line += bodyOrPass(loopBody, indentLevel + 1);
             // Now use loopOpcodes to trigger imports/setup if needed
             // Example: check if certain opcodes appear inside the loop
             if ([...loopOpcodes].some((op) => op.includes("control_wait"))) {
@@ -376,9 +438,21 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             // Prevent generic SUBSTACK processing from adding duplicate code
             return line;
         }
-        case "control_forever":
+        case "control_forever": {
             line = `${indent}while True:\n`;
-            break;
+            let foreverBody = "";
+            if (block.inputs?.SUBSTACK?.block) {
+                foreverBody = processBlockRecursively(
+                    block.inputs.SUBSTACK.block,
+                    blocks,
+                    new Set(),
+                    indentLevel + 1,
+                    usedOpcodes,
+                );
+            }
+            line += bodyOrPass(foreverBody, indentLevel + 1);
+            return line;
+        }
         // case "control_forever":
         //     line = `${indent}while True:\n`;
 
@@ -404,10 +478,11 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 : "True";
 
             line = `${indent}if ${condition}:\n`;
-            const ifOpcodes = new Set();
+            const ifOpcodes = usedOpcodes || new Set();
             // Manually process SUBSTACK with correct indentation
+            let ifBody = "";
             if (block.inputs?.SUBSTACK?.block) {
-                line += processBlockRecursively(
+                ifBody = processBlockRecursively(
                     block.inputs.SUBSTACK.block,
                     blocks,
                     new Set(),
@@ -415,6 +490,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                     ifOpcodes,
                 );
             }
+            line += bodyOrPass(ifBody, indentLevel + 1);
             // Use opcodes from inside the if-branch
             if ([...ifOpcodes].some((op) => op === "control_wait")) {
                 setup_wait = 1;
@@ -492,9 +568,10 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 : "True";
 
             line = `${indent}if ${condition}:\n`;
-            const trueOpcodes = new Set();
+            const trueOpcodes = usedOpcodes || new Set();
+            let trueBody = "";
             if (block.inputs?.SUBSTACK?.block) {
-                line += processBlockRecursively(
+                trueBody = processBlockRecursively(
                     block.inputs.SUBSTACK.block,
                     blocks,
                     new Set(),
@@ -502,11 +579,13 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                     trueOpcodes,
                 );
             }
+            line += bodyOrPass(trueBody, indentLevel + 1);
 
             line += `${indent}else:\n`;
-            const falseOpcodes = new Set();
+            const falseOpcodes = usedOpcodes || new Set();
+            let falseBody = "";
             if (block.inputs?.SUBSTACK2?.block) {
-                line += processBlockRecursively(
+                falseBody = processBlockRecursively(
                     block.inputs.SUBSTACK2.block,
                     blocks,
                     new Set(),
@@ -514,6 +593,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                     falseOpcodes,
                 );
             }
+            line += bodyOrPass(falseBody, indentLevel + 1);
 
             // Combine both branches
             const elseIfOpcodes = new Set([...trueOpcodes, ...falseOpcodes]);
@@ -636,100 +716,25 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             line = `${indent}# When ESP32 Start\n`;
             break;
         //...........................operator.....................................................
-
-        case "operator_add": {
-            const leftValueadd =
-                getInputOrFieldValue(block, "NUM1", blocks) ||
-                getMenuValueFromBlock(block, "NUM1", blocks) ||
-                "0";
-
-            const rightValueadd =
-                getInputOrFieldValue(block, "NUM2", blocks) ||
-                getMenuValueFromBlock(block, "NUM2", blocks) ||
-                "0";
-
-            const finalleftValueadd = leftValueadd.replace(/^['"]|['"]$/g, "");
-            const finalrightValueadd = rightValueadd.replace(
-                /^['"]|['"]$/g,
-                "",
-            );
-
-            line = `${indent}${finalleftValueadd} + ${finalrightValueadd}`;
-            break;
-        }
-
-        case "operator_subtract": {
-            const leftValuesubtract =
-                getInputOrFieldValue(block, "NUM1", blocks) ||
-                getMenuValueFromBlock(block, "NUM1", blocks) ||
-                "0";
-
-            const rightValuesubtract =
-                getInputOrFieldValue(block, "NUM2", blocks) ||
-                getMenuValueFromBlock(block, "NUM2", blocks) ||
-                "0";
-
-            const finalleftValuesubtract = leftValuesubtract.replace(
-                /^['"]|['"]$/g,
-                "",
-            );
-            const finalrightValuesubtract = rightValuesubtract.replace(
-                /^['"]|['"]$/g,
-                "",
-            );
-
-            line = `${indent}${finalleftValuesubtract} - ${finalrightValuesubtract}`;
-            break;
-        }
-
-        case "operator_multiply": {
-            const leftValuemultiply =
-                getInputOrFieldValue(block, "NUM1", blocks) ||
-                getMenuValueFromBlock(block, "NUM1", blocks) ||
-                "0";
-
-            const rightValuemultiply =
-                getInputOrFieldValue(block, "NUM2", blocks) ||
-                getMenuValueFromBlock(block, "NUM2", blocks) ||
-                "0";
-
-            const finalleftValuemultiply = leftValuemultiply.replace(
-                /^['"]|['"]$/g,
-                "",
-            );
-            const finalrightValuemultiply = rightValuemultiply.replace(
-                /^['"]|['"]$/g,
-                "",
-            );
-
-            line = `${indent}${finalleftValuemultiply} * ${finalrightValuemultiply}`;
-            break;
-        }
-
+        case "operator_add":
+        case "operator_subtract":
+        case "operator_multiply":
         case "operator_divide": {
-            const leftValuedivide =
-                getInputOrFieldValue(block, "NUM1", blocks) ||
-                getMenuValueFromBlock(block, "NUM1", blocks) ||
-                "0";
-
-            const rightValuedivide =
-                getInputOrFieldValue(block, "NUM2", blocks) ||
-                getMenuValueFromBlock(block, "NUM2", blocks) ||
-                "0";
-
-            const finalleftValuedivide = leftValuedivide.replace(
-                /^['"]|['"]$/g,
-                "",
+            const ops = {
+                operator_add: "+",
+                operator_subtract: "-",
+                operator_multiply: "*",
+                operator_divide: "/",
+            };
+            const a = unquoteIfNumeric(
+                getInputOrFieldValue(block, "NUM1", blocks),
             );
-            const finalrightValuedivide = rightValuedivide.replace(
-                /^['"]|['"]$/g,
-                "",
+            const b = unquoteIfNumeric(
+                getInputOrFieldValue(block, "NUM2", blocks),
             );
-
-            line = `${indent}${finalleftValuedivide} / ${finalrightValuedivide}`;
+            line = `${indent}${a} ${ops[block.opcode]} ${b}`;
             break;
         }
-
         case "operator_lt": {
             const leftValuelt =
                 getInputOrFieldValue(block, "OPERAND1", blocks) ||
@@ -739,8 +744,8 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "OPERAND2", blocks) ||
                 getMenuValueFromBlock(block, "OPERAND2", blocks);
 
-            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
-            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+            const finalleftValuelt = unquoteIfNumeric(leftValuelt);
+            const finalrightValuelt = unquoteIfNumeric(rightValuelt);
 
             line = `${indent}${finalleftValuelt} < ${finalrightValuelt}`;
             break;
@@ -754,8 +759,8 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "OPERAND2", blocks) ||
                 getMenuValueFromBlock(block, "OPERAND2", blocks);
 
-            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
-            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+            const finalleftValuelt = unquoteIfNumeric(leftValuelt);
+            const finalrightValuelt = unquoteIfNumeric(rightValuelt);
 
             line = `${indent}${finalleftValuelt} > ${finalrightValuelt}`;
             break;
@@ -769,8 +774,8 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "OPERAND2", blocks) ||
                 getMenuValueFromBlock(block, "OPERAND2", blocks);
 
-            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
-            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+            const finalleftValuelt = unquoteIfNumeric(leftValuelt);
+            const finalrightValuelt = unquoteIfNumeric(rightValuelt);
 
             line = `${indent}${finalleftValuelt} == ${finalrightValuelt}`;
             break;
@@ -786,8 +791,8 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getMenuValueFromBlock(block, "OPERAND2", blocks) ||
                 "1";
 
-            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
-            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+            const finalleftValuelt = unquoteIfNumeric(leftValuelt);
+            const finalrightValuelt = unquoteIfNumeric(rightValuelt);
 
             line = `${indent}${finalleftValuelt} and ${finalrightValuelt}`;
             break;
@@ -804,8 +809,8 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getMenuValueFromBlock(block, "OPERAND2", blocks) ||
                 "0";
 
-            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
-            const finalrightValuelt = rightValuelt.replace(/^['"]|['"]$/g, "");
+            const finalleftValuelt = unquoteIfNumeric(leftValuelt);
+            const finalrightValuelt = unquoteIfNumeric(rightValuelt);
 
             line = `${indent}${finalleftValuelt} or ${finalrightValuelt}`;
             break;
@@ -816,7 +821,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getMenuValueFromBlock(block, "OPERAND", blocks) ||
                 "0";
 
-            const finalleftValuelt = leftValuelt.replace(/^['"]|['"]$/g, "");
+            const finalleftValuelt = unquoteIfNumeric(leftValuelt);
 
             line = `${indent}not(${finalleftValuelt})`;
             break;
@@ -825,31 +830,29 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const firststring =
                 getInputOrFieldValue(block, "STRING1", blocks) ||
                 getMenuValueFromBlock(block, "STRING1", blocks) ||
-                "0";
+                '""';
 
             const secondstring =
                 getInputOrFieldValue(block, "STRING2", blocks) ||
                 getMenuValueFromBlock(block, "STRING2", blocks) ||
-                "0";
+                '""';
 
-            const finalfirststring = firststring.replace(/^['"]|['"]$/g, "");
-            const finalsecondstring = secondstring.replace(/^['"]|['"]$/g, "");
-
-            line = `${indent}${firststring} + ${secondstring}`;
+            // str() so joining a number and text does not raise TypeError
+            line = `${indent}str(${firststring}) + str(${secondstring})`;
             break;
         }
 
         //..............................data(Variables)............................................................
 
         case "data_setvariableto": {
-            const variableName =
+            const variableName = pyVarName(
                 getInputOrFieldValue(block, "VARIABLE", blocks) ||
-                getMenuValueFromBlock(block, "VARIABLE", blocks) ||
-                block.fields?.VARIABLE?.value;
-            const variableValue = getInputOrFieldValue(block, "VALUE", blocks);
-            const finalvariableValue = variableValue.replace(
-                /^['"]|['"]$/g,
-                "",
+                    getMenuValueFromBlock(block, "VARIABLE", blocks) ||
+                    block.fields?.VARIABLE?.value,
+            );
+            // Numbers stay numbers, words stay strings, empty becomes 0
+            const finalvariableValue = unquoteIfNumeric(
+                getInputOrFieldValue(block, "VALUE", blocks),
             );
 
             line = `${indent}${variableName} = ${finalvariableValue}\n`;
@@ -857,14 +860,14 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         }
 
         case "data_changevariableby": {
-            const variableName =
+            const variableName = pyVarName(
                 getInputOrFieldValue(block, "VARIABLE", blocks) ||
-                getMenuValueFromBlock(block, "VARIABLE", blocks) ||
-                block.fields?.VARIABLE?.value;
-            const variableValue = getInputOrFieldValue(block, "VALUE", blocks);
-            const finalvariableValue = variableValue.replace(
-                /^['"]|['"]$/g,
-                "",
+                    getMenuValueFromBlock(block, "VARIABLE", blocks) ||
+                    block.fields?.VARIABLE?.value,
+            );
+            const finalvariableValue = unquoteIfNumeric(
+                getInputOrFieldValue(block, "VALUE", blocks),
+                "1",
             );
 
             line = `${indent}${variableName} = ${variableName} + ${finalvariableValue}\n`;
@@ -925,7 +928,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "SERVO_PIN_NO", blocks) ||
                 getMenuValueFromBlock(block, "SERVO_PIN_NO", blocks);
             const sangle = getInputOrFieldValue(block, "SERVO_ANGLE", blocks);
-            setup_servopin = spno;
+            setup_servopins.add(spno);
             line = `${indent}servo${spno}.set_angle(${sangle})\n`;
             break;
         }
@@ -961,7 +964,7 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             const stin =
                 getInputOrFieldValue(block, "SENSOR_TPIN_IN", blocks) ||
                 getMenuValueFromBlock(block, "SENSOR_TPIN_IN", blocks);
-            setup_touchpin = stin;
+            setup_touchpins.add(stin);
             line = `touch${stin}.read()`;
             break;
         }
@@ -1010,11 +1013,11 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
             setup_hcsrepin = hcsrep;
             setup_hcsrtpin = hcsrtp;
             setup_ifultrasonic = 1;
-            line = `sensor.distance()`;
+            line = `ultrasonic.distance()`;
             break;
         }
         case "sensors_UltrasonicSensorMeasure": {
-            line = `${indent}sensor.measure()\n`;
+            line = `${indent}ultrasonic.measure()\n`;
             break;
         }
         //..................................................................................................
@@ -1022,11 +1025,11 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         //..............................LINK............................................................
 
         case "link_LinkBLEname": {
-            const lbn = getInputOrFieldValue(block, "LINK_BLE_NAME", blocks);
-            // Remove wrapping quotes if they exist
-            const newlbn = lbn.replace(/^['"]|['"]$/g, "");
+            const lbn =
+                getInputOrFieldValue(block, "LINK_BLE_NAME", blocks) ||
+                pyString("Cublocks");
             setup_blename = lbn;
-            line = `${indent}print("BLE initialized as ${newlbn}")\n`;
+            line = `${indent}print("BLE initialized as", ${lbn})\n`;
             break;
         }
 
@@ -1056,7 +1059,8 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
         }
 
         case "link_LinkisDFTerminal": {
-            const lic = getInputOrFieldValue(block, "LINK_IDFT_CHECK", blocks);
+            const lic =
+                getInputOrFieldValue(block, "LINK_IDFT_CHECK", blocks) || '""';
 
             line = `terminal.get_message() == ${lic}`;
             break;
@@ -1096,7 +1100,9 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 getInputOrFieldValue(block, "CS_PORT_NO", blocks) ||
                 getMenuValueFromBlock(block, "CS_PORT_NO", blocks);
 
-            line = `${indent}uart${cspn}.write("${cssd}")\n`;
+            // cssd is already a Python expression (a quoted string or a value);
+            // wrapping it in more quotes produced invalid code.
+            line = `${indent}uart${cspn}.write(str(${cssd || '""'}))\n`;
             break;
         }
 
@@ -1127,15 +1133,15 @@ const convertBlockToPython = (block, blocks, indentLevel = 0) => {
                 "CS_DATA_TO_COMPARE",
                 blocks,
             );
-            const newcsdtc = csdtc.replace(/^['"]|['"]$/g, "");
-            line = `uart${cspn}.read().decode('utf-8') == '${newcsdtc}'`;
+            line = `uart${cspn}.read().decode('utf-8') == str(${csdtc || '""'})`;
             break;
         }
 
         case "communication_CommunicationTerminalPrint": {
             const cspd =
                 getInputOrFieldValue(block, "CS_PRINT_DATA", blocks) ||
-                getMenuValueFromBlock(block, "CS_PRINT_DATA", blocks);
+                getMenuValueFromBlock(block, "CS_PRINT_DATA", blocks) ||
+                '""';
 
             line = `${indent}print(${cspd})\n`;
             break;
@@ -1217,23 +1223,14 @@ const processBlockRecursively = (
         usedOpcodes.add(block.opcode);
     }
 
-    let result = convertBlockToPython(block, blocks, level);
+    let result = convertBlockToPython(block, blocks, level, usedOpcodes);
 
-    if (block.next) {
-        result += processBlockRecursively(
-            block.next,
-            blocks,
-            processed,
-            level,
-            usedOpcodes,
-        );
-    }
-
-    // Only process SUBSTACK generically if NOT control_if or control_if_else
+    // Blocks that generate their own body (and condition)
     const isIfBlock =
         block.opcode === "control_if" ||
         block.opcode === "control_if_else" ||
-        block.opcode === "control_repeat";
+        block.opcode === "control_repeat" ||
+        block.opcode === "control_forever";
     if (!isIfBlock) {
         ["SUBSTACK", "SUBSTACK1", "SUBSTACK2"].forEach((name) => {
             if (block.inputs?.[name]?.block) {
@@ -1259,10 +1256,36 @@ const processBlockRecursively = (
         );
     }
 
+    // The next block comes after this block's body, not before it
+    if (block.next) {
+        result += processBlockRecursively(
+            block.next,
+            blocks,
+            processed,
+            level,
+            usedOpcodes,
+        );
+    }
+
     return result;
 };
 export const blocksToPython = (vm) => {
     if (!vm?.runtime) return "# No project loaded\n";
+
+    // Module-level state survives between calls; start every generation clean
+    // so deleted blocks do not leave stale imports or setup lines behind.
+    reporterOpcodes.clear();
+    usedVariables.clear();
+    reporterUltrasonic = setup_ifultrasonic = 0;
+    setup_hcsrtype = setup_hcsrepin = setup_hcsrtpin = undefined;
+    setup_servopins.clear();
+    setup_touchpins.clear();
+    reporterTouch = reportergps = reporterCsda = reporterLTerminal = 0;
+    setup_servoif = setup_ifmovmotor = setup_ifdhtmeasure = 0;
+    setup_iflinkbright = setup_iflinksendterm = 0;
+    setup_ifcomcomserinit = setup_ifcomcomsersend = setup_wait = 0;
+    setup_blename = setup_uartno = setup_baudi = setup_tx = setup_rx = undefined;
+    setup_ghttype = setup_dhtpin = undefined;
 
     const usedOpcodes = new Set();
     let mainCode = "";
@@ -1298,6 +1321,9 @@ export const blocksToPython = (vm) => {
 
     if (!hasScripts) return "# No scripts found\n";
 
+    // Include reporters used inside conditions and inputs
+    reporterOpcodes.forEach((op) => usedOpcodes.add(op));
+
     // Smart imports
     let preambleimport = `# This text based code is generated by Cublocks\n\n`;
     preambleimport += `# Imported modules\n`;
@@ -1322,6 +1348,14 @@ export const blocksToPython = (vm) => {
             "esp32serial_Esp32AnalogWrite",
             "esp32serial_Esp32DigitalRead",
             "esp32serial_Esp32AnalogRead",
+            // sensors also use Pin / ADC
+            "sensors_DigitalSensorRead",
+            "sensors_AnalogSensorRead",
+            "sensors_TouchSensorRead",
+            "sensors_DHTSensorRead",
+            "sensors_DHTSensorMesure",
+            "sensors_UltrasonicSensorRead",
+            "sensors_UltrasonicSensorMeasure",
         ].includes(op),
     );
 
@@ -1357,7 +1391,10 @@ export const blocksToPython = (vm) => {
     if (actuatorsservoUsed || setup_servoif) {
         setup_servoif = 0;
         preambleimport += `from motor_module import ServoMotor\n`;
-        preamblesetup += `servo${setup_servopin} = ServoMotor(${setup_servopin})\n`;
+        // one object per servo pin used
+        setup_servopins.forEach((pin) => {
+            preamblesetup += `servo${pin} = ServoMotor(${pin})\n`;
+        });
     }
 
     //..................................................................................................
@@ -1370,7 +1407,9 @@ export const blocksToPython = (vm) => {
     if (sensorsTouchUsed || reporterTouch) {
         reporterTouch = 0;
         preambleimport += `from machine import TouchPad\n`;
-        preamblesetup += `touch${setup_touchpin} = TouchPad(Pin(${setup_touchpin}))\n`;
+        setup_touchpins.forEach((pin) => {
+            preamblesetup += `touch${pin} = TouchPad(Pin(${pin}))\n`;
+        });
     }
 
     const sensorsdhtUsed = [...usedOpcodes].some((op) =>
@@ -1425,7 +1464,7 @@ def create_ultrasonic_sensor(trigger_pin, echo_pin):
     obj.distance = distance
     return obj
 
-sensor = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setup_hcsrepin})\n`;
+ultrasonic = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setup_hcsrepin})\n`;
     }
 
     //..................................................................................................
@@ -1498,7 +1537,20 @@ sensor = create_ultrasonic_sensor(trigger_pin=${setup_hcsrtpin}, echo_pin=${setu
         setup_ifcomcomserinit = 0;
         reporterCsda = 0;
         preambleimport += `from machine import UART\n`;
-        preamblesetup += `uart${setup_uartno} = UART(${setup_uartno},baudirate = ${setup_baudi},tx = ${setup_tx},rx = ${setup_rx})\n`;
+        // Only when a "serial init" block gave the settings ("baudrate", not
+        // "baudirate", which MicroPython rejects).
+        if (setup_uartno !== undefined) {
+            preamblesetup += `uart${setup_uartno} = UART(${setup_uartno}, baudrate = ${setup_baudi}, tx = ${setup_tx}, rx = ${setup_rx})\n`;
+        }
+    }
+    //..................................................................................................
+
+    //....................................Variables..............................................................
+    if (usedVariables.size > 0) {
+        preamblesetup += `# Variables\n`;
+        usedVariables.forEach((name) => {
+            preamblesetup += `${name} = 0\n`;
+        });
     }
     //..................................................................................................
 

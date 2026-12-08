@@ -48,6 +48,10 @@ class ScratchDesktopTelemetry {
     }
 
     appWillClose() {
+        // Called from both the window "close" handler and app "before-quit";
+        // only record one close event per session.
+        if (this._didRecordClose) return;
+        this._didRecordClose = true;
         this._telemetryClient.addEvent("app::close", {
             ...EVENT_TEMPLATE,
             ...APP_INFO,
@@ -70,7 +74,9 @@ class ScratchDesktopTelemetry {
     }
 
     projectSaveCompleted(newProjectTitle) {
-        const metadata = this._pendingProjectSave;
+        // If the GUI never sent projectDidSave, metadata is null; without this
+        // guard the TypeError made a successful save show "Save Failed".
+        const metadata = this._pendingProjectSave || {};
         this._pendingProjectSave = null;
 
         metadata.projectName = newProjectTitle;

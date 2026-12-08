@@ -6,6 +6,7 @@ import log from "../common/log.js";
 import AppElement from "./app.jsx";
 import AppRoboticsElement from "./appRobotics.jsx";
 import SplashElement from "./splash.jsx";
+import UsbElement from "./usb.jsx";
 
 // =====================================================
 // Route → Component mapping
@@ -14,6 +15,8 @@ const ROUTES = {
     app: AppElement,
     robotics: AppRoboticsElement,
     splash: SplashElement,
+    // The main process opens the micro:bit device picker with route=usb
+    usb: UsbElement,
 };
 
 // =====================================================
@@ -43,16 +46,9 @@ const AppRouter = () => {
 
                 log.info(`Initial launch: ${ctx.filePath} → ${ctx.route}`);
 
-                // Route first
+                // Route to the right app; it loads the file itself through
+                // "get-initial-project-data" once it has mounted.
                 setRoute(ctx.route);
-
-                // Forward project data to target app
-                ipcRenderer.send("project-data-loaded", {
-                    route: ctx.route,
-                    filePath: ctx.filePath,
-                    fileType: ctx.fileType,
-                    data: ctx.data,
-                });
             } catch (err) {
                 log.error("Failed to load launch context", err);
             }

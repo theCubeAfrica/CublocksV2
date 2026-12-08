@@ -95,6 +95,14 @@ const devToolKey =
         ? { alt: true, control: false, meta: true, shift: false, code: "KeyI" }
         : { alt: false, control: true, meta: false, shift: true, code: "KeyI" };
 
+const getMainWindowSize = () => {
+    if (_windows.main && !_windows.main.isDestroyed()) {
+        const [width, height] = _windows.main.getSize();
+        return { width, height };
+    }
+    return defaultSize;
+};
+
 let splashfullUrl;
 let roboticsfullUrl;
 
@@ -258,9 +266,9 @@ const handlePermissionRequest = async (
         return callback(false);
     }
 
-    // ===== WINDOWS =====
-    if (process.platform === "win32") {
-        log.info("Media permission requested (Windows) → granted silently");
+    // ===== WINDOWS / LINUX =====
+    if (process.platform !== "darwin") {
+        log.info(`Media permission requested (${process.platform}) → granted`);
         return callback(true);
     }
 
@@ -325,7 +333,15 @@ const createWindow = ({
                 .catch((err) => log.error("Failed to open mailto:", err));
             return { action: "deny" };
         }
-        // For all other external URLs, let the "new-window" handler below take care of it
+        // Open web links in the system browser. Electron 22+ no longer emits the
+        // "new-window" event, so without this they would open inside the app with
+        // Node integration enabled.
+        if (/^https?:/i.test(url)) {
+            shell
+                .openExternal(url)
+                .catch((err) => log.error(`Error opening external URL: ${err}`));
+            return { action: "deny" };
+        }
         return { action: "allow" };
     });
 
@@ -483,8 +499,8 @@ const createAboutWindow = () =>
 // === Window Creators ===
 const createAiWindow = () =>
     createWindow({
-        width: _windows.main?.width * 0.95 || defaultSize.width * 0.95,
-        height: _windows.main?.height * 0.95 || defaultSize.height * 0.95,
+        width: getMainWindowSize().width * 0.95 || defaultSize.width * 0.95,
+        height: getMainWindowSize().height * 0.95 || defaultSize.height * 0.95,
         parent: _windows.main,
         resizable: false,
         minimizable: true,
@@ -492,14 +508,21 @@ const createAiWindow = () =>
         frame: true,
         title: `AI ${packageJson.productName}`,
         url: "https://teachablemachine.withgoogle.com/train",
+        search: "",
         autoHideMenuBar: false,
+        // Remote website: never give it Node.js access
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            devTools: isDevelopment,
+        },
     });
 
 const createlinkAppWindow = () => {
     log.info("Creating linkApp window");
     const window = createWindow({
-        width: _windows.main?.width * 0.5 || defaultSize.width * 0.5,
-        height: _windows.main?.height * 0.5 || defaultSize.height * 0.8,
+        width: getMainWindowSize().width * 0.5 || defaultSize.width * 0.5,
+        height: getMainWindowSize().height * 0.5 || defaultSize.height * 0.8,
         parent: _windows.main,
         url: "LinkWebdist/index.html",
         title: `${packageJson.productName} linkApp`,
@@ -596,8 +619,13 @@ const createUsbWindow = () => {
     });
 };
 
+const PROJECT_MIME_TYPES = [
+    "application/x.scratch.sb3",
+    "application/x.cublocks.cube",
+];
 const getIsProjectSave = (item) =>
-    item.getMimeType() === "application/x.cublocks.cube";
+    PROJECT_MIME_TYPES.includes(item.getMimeType()) ||
+    [".sb3", ".cube"].includes(path.extname(item.getFilename()).toLowerCase());
 const getIsMicroBit = (d) => d.vendorId === 0x0d28 && d.productId === 0x0204;
 
 // === Main Window ===
@@ -743,7 +771,11 @@ if (!gotLock) {
 
         if (file) {
             loadProjectFromPath(file);
-            if (_windows.main && !_windows.main.isDestroyed()) {
+            if (
+                pendingLaunchContext &&
+                _windows.main &&
+                !_windows.main.isDestroyed()
+            ) {
                 _windows.main.focus();
                 _windows.main.webContents.send(
                     "navigate-to",
@@ -757,7 +789,11 @@ app.on("open-file", (event, filePath) => {
     event.preventDefault();
     loadProjectFromPath(filePath);
 
-    if (_windows.main && !_windows.main.isDestroyed()) {
+    if (
+        pendingLaunchContext &&
+        _windows.main &&
+        !_windows.main.isDestroyed()
+    ) {
         _windows.main.focus();
         _windows.main.webContents.send(
             "navigate-to",
@@ -919,8 +955,8 @@ ipcMain.on("open-privacy-policy-window", async (event, sentLocale) => {
 
     try {
         _windows.privacy = await createWindow({
-            width: _windows.main?.width * 0.5 || defaultSize.width * 0.5,
-            height: _windows.main?.height * 0.8 || defaultSize.height * 0.8,
+            width: getMainWindowSize().width * 0.5 || defaultSize.width * 0.5,
+            height: getMainWindowSize().height * 0.8 || defaultSize.height * 0.8,
             parent: _windows.main,
             url: privacyFile,
             title: `${packageJson.productName} - ${titleKey}`,
@@ -941,8 +977,8 @@ ipcMain.on("open-privacy-policy-window", async (event, sentLocale) => {
 ipcMain.on("open-flash-firmware-window", () => {
     if (!_windows.main?.isDestroyed()) {
         _windows.flashFirmware = createWindow({
-            width: _windows.main?.width * 0.7 || defaultSize.width * 0.7,
-            height: _windows.main?.height * 0.9 || defaultSize.height * 0.9,
+            width: getMainWindowSize().width * 0.7 || defaultSize.width * 0.7,
+            height: getMainWindowSize().height * 0.9 || defaultSize.height * 0.9,
             parent: _windows.main,
             minimizable: false,
             maximizable: false,
@@ -1018,23 +1054,17 @@ ipcMain.on("usb-device-selected", (_e, msg) => {
 
 //.................................................................................
 
-ipcMain.handle("get-initial-launch-context", async () => {
+ipcMain.handle("get-initial-launch-context", () => {
     if (!pendingLaunchContext) return null;
 
-    try {
-        const data = await pendingLaunchContext.data;
-        return {
-            filePath: pendingLaunchContext.filePath,
-            fileType: pendingLaunchContext.fileType,
-            route: pendingLaunchContext.route,
-            data,
-        };
-    } catch (err) {
-        dialog.showErrorBox("Open Failed", err.message);
-        return null;
-    } finally {
-        pendingLaunchContext = null; // Clear after fetch to prevent reuse
-    }
+    // Only report where to go. The context is consumed by
+    // "get-initial-project-data", which the GUI calls once it has mounted;
+    // clearing it here meant double-clicked project files never loaded.
+    return {
+        filePath: pendingLaunchContext.filePath,
+        fileType: pendingLaunchContext.fileType,
+        route: pendingLaunchContext.route,
+    };
 });
 
 // Renderer can now call this to get the initial file/project
@@ -1046,6 +1076,7 @@ ipcMain.handle("get-initial-project-data", async () => {
         return data; // Return only the data buffer for compatibility
     } catch (err) {
         log.error(`Failed to read initial project data: ${err}`);
+        dialog.showErrorBox("Open Failed", err.message);
         return null;
     } finally {
         pendingLaunchContext = null; // Clear after fetch to prevent reuse
@@ -1053,6 +1084,21 @@ ipcMain.handle("get-initial-project-data", async () => {
 });
 
 //...........................................................................................
+
+ipcMain.on("show-error-dialog", (_event, { title, message, detail } = {}) => {
+    const win =
+        _windows.main && !_windows.main.isDestroyed() ? _windows.main : null;
+    const options = {
+        type: "error",
+        title: title || "Error",
+        message: message || "Something went wrong.",
+        detail: detail || "",
+    };
+    (win
+        ? dialog.showMessageBox(win, options)
+        : dialog.showMessageBox(options)
+    ).catch((err) => log.error("Failed to show error dialog", err));
+});
 
 ipcMain.handle("set-window-size", (_event, minWidth, minHeight) => {
     if (cublocksWin) {

@@ -141,3 +141,6 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Telemetry server data (live user events, written at runtime)
+telemetry-server/telemetry-events.jsonl

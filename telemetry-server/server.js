@@ -8,17 +8,29 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const LOG_FILE = path.join(__dirname, "telemetry-events.jsonl");
 
-app.use(express.json({ limit: "10mb" }));
+// Telemetry events are small; a low limit stops anyone filling the disk
+app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true }));
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use("/public", express.static(path.join(__dirname, "public")));
 
-// BASIC AUTH - CHANGE PASSWORD!
-const DASHBOARD_USER = "admin";
-const DASHBOARD_PASS = "cublocks2025"; // ← CHANGE THIS!
+// BASIC AUTH - credentials come from the environment, never from source code
+// (this repository is public). Example:
+//   DASHBOARD_USER=admin DASHBOARD_PASS='a-long-secret' npm start
+const DASHBOARD_USER = process.env.DASHBOARD_USER || "admin";
+const DASHBOARD_PASS = process.env.DASHBOARD_PASS;
+
+if (!DASHBOARD_PASS) {
+  console.warn(
+    "⚠️  DASHBOARD_PASS is not set: the dashboard and CSV export are disabled."
+  );
+}
 
 const auth = (req, res, next) => {
+  if (!DASHBOARD_PASS) {
+    return res.status(503).send("Dashboard disabled: DASHBOARD_PASS not set");
+  }
   const user = basicAuth(req);
   if (!user || user.name !== DASHBOARD_USER || user.pass !== DASHBOARD_PASS) {
     res.set("WWW-Authenticate", 'Basic realm="Cublocks Telemetry Dashboard"');
@@ -58,13 +70,28 @@ function loadEvents() {
           return null;
         }
       })
-      .filter((e) => e !== null)
+      .filter(
+        (e) =>
+          e !== null &&
+          typeof e === "object" &&
+          Number.isFinite(e.timestamp)
+      )
       .reverse();
   } catch (err) {
     console.error("Error loading events:", err);
     return [];
   }
 }
+
+// JSON for embedding inside <script>: event names and platforms come from
+// unauthenticated clients, so "</script>" in them must not end the tag.
+const safeJson = (value) =>
+  JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 
 // Apply filters
 function applyFilters(events, from, to) {
@@ -107,7 +134,7 @@ function calculateOnline(allEvents) {
       clientID: id.slice(0, 8) + "...",
       fullClientID: id,
       since: new Date(e.timestamp).toLocaleString(),
-      platform: e.platform.split(",")[0],
+      platform: String(e.platform || "unknown").split(",")[0],
       version: e.version || "unknown",
     }));
 }
@@ -175,7 +202,7 @@ function calculateAnalytics(allEvents) {
   const versionUsers = {};
   allEvents.forEach((e) => {
     if (e.platform) {
-      const plat = e.platform.split(",")[0];
+      const plat = String(e.platform).split(",")[0];
       platformUsers[plat] = platformUsers[plat] || new Set();
       platformUsers[plat].add(e.clientID);
     }
@@ -416,20 +443,25 @@ app.get("/dashboard", auth, (req, res) => {
   }));
 
   const allEvents = loadEvents();
+  // loadEvents() returns newest first, but sessions and retention must walk
+  // events oldest first (otherwise every session and retention rate was 0).
+  const chronological = allEvents
+    .slice()
+    .sort((a, b) => a.timestamp - b.timestamp);
 
   const basicStats = calculateBasicStats(allEvents);
   const currentlyOnline = calculateOnline(allEvents);
   const dailyActive = calculateDailyActive(allEvents);
   const topEvents = calculateTopEvents(allEvents);
-  const analytics = calculateAnalytics(allEvents);
-  const retention = calculateRetention(allEvents);
-  const cohortRetention = calculateCohortRetention(allEvents);
+  const analytics = calculateAnalytics(chronological);
+  const retention = calculateRetention(chronological);
+  const cohortRetention = calculateCohortRetention(chronological);
   const funnel = calculateFunnel(allEvents);
   const conversion = calculateConversion(funnel);
 
   // Chart data
   const eventTypeData = topEvents.map(([name, count]) => ({
-    label: name.replace("::", " → "),
+    label: String(name).replace("::", " → "),
     value: count,
   }));
   const platformPie = analytics.topPlatforms.map((p) => ({
@@ -478,7 +510,7 @@ app.get("/dashboard", auth, (req, res) => {
     recent: recentEvents,
     currentlyOnline,
     onlineCount: currentlyOnline.length,
-    chartData: JSON.stringify(dailyActive),
+    chartData: safeJson(dailyActive),
     topEvents,
     exportUrl,
     analytics,
@@ -487,12 +519,12 @@ app.get("/dashboard", auth, (req, res) => {
     funnel,
     conversion,
     chartExtras: {
-      eventTypeData: JSON.stringify(eventTypeData),
-      platformPie: JSON.stringify(platformPie),
-      versionBar: JSON.stringify(versionBar),
-      retentionChart: JSON.stringify(retentionChart),
-      funnelChart: JSON.stringify(funnelChart),
-      cohortChartData: JSON.stringify(cohortChartData),
+      eventTypeData: safeJson(eventTypeData),
+      platformPie: safeJson(platformPie),
+      versionBar: safeJson(versionBar),
+      retentionChart: safeJson(retentionChart),
+      funnelChart: safeJson(funnelChart),
+      cohortChartData: safeJson(cohortChartData),
     },
     filters: {
       ranges,
@@ -510,5 +542,5 @@ app.listen(PORT, "0.0.0.0", () => {
   );
   console.log(`   • Dashboard: http://localhost:${PORT}/dashboard`);
   console.log(`   • Export CSV: Available on dashboard`);
-  console.log(`   • Change password in server.js!\n`);
+  console.log(`   • Set DASHBOARD_USER / DASHBOARD_PASS to log in\n`);
 });
