@@ -1,297 +1,312 @@
+/* ============================================================
+   Cublocks start screen
+   Brand red: #E53A4C (same as the editor's menu bar)
+   ============================================================ */
+
 .splashWrap {
-    background: linear-gradient(135deg, #ff9cee, #a2d9ff);
+    position: relative;
+    min-height: 100vh;
     height: 100%;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
-    color: white;
-    text-align: center;
     overflow: hidden;
-    transition: all 0.5s ease;
-    position: relative;
-    z-index: 0;
+    padding: 0 24px;
+    box-sizing: border-box;
+
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #2d2340;
+    background:
+        radial-gradient(circle at 12% 18%, rgba(229, 58, 76, 0.12), transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(76, 151, 255, 0.14), transparent 42%),
+        linear-gradient(180deg, #fff8f6 0%, #fdf1f3 100%);
+    transition: opacity 0.6s ease, transform 0.6s ease;
 }
 
+/* The Cube logo, large and faint, behind everything (kept from the original design) */
 .splashWrap::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     background-image: url("../icon/icon.png");
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
-    opacity: 0.05;
-    z-index: -1;
+    opacity: 0.07;
+    pointer-events: none;
+    z-index: 0;
 }
 
-.splashWrap.fade-out {
+/* Fade out when a mode is chosen */
+.splashWrap.leaving {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.97);
 }
 
-.tagline {
-    margin-bottom: 2rem;
-    font-size: 3.5rem;
-    text-shadow: 3px 3px 0 #ff6b6b, 6px 6px 0 #ffd166;
-    color: #4ecdc4;
-    font-family: "Baloo 2", cursive;
-    letter-spacing: 2px;
-    animation: bounce 2s infinite;
+/* ---------- Floating block shapes ---------- */
+
+.blocks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.block {
+    position: absolute;
+    border-radius: 22%;
+    opacity: 0.18;
+    transform: rotate(12deg);
+    animation: drift 9s ease-in-out infinite;
+}
+
+@keyframes drift {
+    0%, 100% { transform: translateY(0) rotate(12deg); }
+    50%      { transform: translateY(-18px) rotate(-6deg); }
+}
+
+/* ---------- Header / logo ---------- */
+
+.header {
     position: relative;
-    z-index: 3;
+    z-index: 1;
+    padding-top: 6vh;
 }
 
-@keyframes bounce {
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-    50% {
-        transform: translateY(-20px);
-    }
+.logo {
+    height: clamp(48px, 8vh, 84px);
+    width: auto;
+    display: block;
 }
 
-.buttons {
-    display: flex;
-    gap: 2rem;
-    flex-wrap: wrap;
-    justify-content: center;
-    perspective: 1000px;
-    z-index: 3;
-}
+/* ---------- Title and cards ---------- */
 
-.modeButton {
+.main {
     position: relative;
-    padding: 2rem 4rem;
-    border: none;
-    border-radius: 20px;
-    font-size: 1.5rem;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    color: white;
-    overflow: hidden;
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-    min-width: 280px;
+    z-index: 1;
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    z-index: 3;
-    transform-style: preserve-3d;
-    border: 5px dashed rgba(255, 255, 255, 0.3);
-    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
-    margin-bottom: 150px;
+    justify-content: center;
+    width: 100%;
+    max-width: 920px;
+    padding-bottom: 150px; /* room for the mascot */
 }
 
-.modeButton::before {
+.title {
+    margin: 0;
+    font-size: clamp(2rem, 4.6vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #2d2340;
+    text-align: center;
+}
+
+.subtitle {
+    margin: 10px 0 36px;
+    font-size: 1.1rem;
+    color: #6b6380;
+    text-align: center;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    width: 100%;
+}
+
+.card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 28px 28px 26px;
+    border: none;
+    border-radius: 24px;
+    text-align: left;
+    color: #ffffff;
+    cursor: pointer;
+    font-family: inherit;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(45, 35, 64, 0.16);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Soft circle decoration in the corner of each card */
+.card::after {
     content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-        45deg,
-        transparent,
-        rgba(255, 255, 255, 0.4),
-        transparent
-    );
-    transform: translateX(-100%);
-    transition: transform 0.6s;
-    z-index: -1;
+    right: -40px;
+    top: -40px;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
 }
 
-.modeButton:hover::before {
-    transform: translateX(100%);
+.card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 40px rgba(45, 35, 64, 0.24);
 }
 
-.gamesBtn {
-    background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
-    animation: rainbow 8s infinite alternate;
+.card:active {
+    transform: translateY(-2px);
 }
 
-.roboticsBtn {
-    background: linear-gradient(45deg, #4ecdc4, #88d8b0);
-    animation: rainbow 8s infinite alternate-reverse;
+.card:focus-visible {
+    outline: 4px solid #ffbf00;
+    outline-offset: 4px;
 }
 
-@keyframes rainbow {
-    0% {
-        filter: hue-rotate(0deg);
-    }
-    100% {
-        filter: hue-rotate(360deg);
-    }
+.gamesCard {
+    background: linear-gradient(135deg, #ff6b57 0%, #e53a4c 100%);
 }
 
-.modeButton:hover {
-    transform: translateY(-10px) rotate(5deg) scale(1.1);
-    box-shadow: 0 20px 30px rgba(0, 0, 0, 0.3);
-    z-index: 4;
+.roboticsCard {
+    background: linear-gradient(135deg, #25b4e8 0%, #1a7fd1 100%);
 }
 
-.modeButton:active {
-    transform: translateY(0) scale(0.98);
+.iconCircle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: 6px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+    transition: transform 0.25s ease;
 }
 
-.emoji {
-    font-size: 4rem;
-    margin-bottom: 1rem;
-    transition: all 0.3s;
-    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.2));
+.card:hover .iconCircle {
+    transform: rotate(-8deg) scale(1.06);
 }
 
-.modeButton:hover .emoji {
-    transform: scale(1.3) rotate(15deg);
-    animation: bounce 0.5s infinite alternate;
+.cardTitle {
+    font-size: 1.55rem;
+    font-weight: 800;
 }
 
-.floatingShapes {
+.cardDesc {
+    font-size: 1rem;
+    line-height: 1.45;
+    opacity: 0.95;
+    min-height: 2.9em;
+}
+
+.startPill {
+    margin-top: 8px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    background: #ffffff;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.gamesCard .startPill {
+    color: #e53a4c;
+}
+
+.roboticsCard .startPill {
+    color: #1a7fd1;
+}
+
+/* ---------- Mascot ---------- */
+
+.mascot {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
     z-index: 1;
-    pointer-events: none;
-    overflow: hidden;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
 }
 
-.shape {
+.robot {
+    width: 96px;
+    height: 96px;
+    animation: hop 3s ease-in-out infinite;
+}
+
+@keyframes hop {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+}
+
+.speechBubble {
+    position: relative;
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #2d2340;
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(45, 35, 64, 0.12);
+    animation: pop 0.35s ease;
+}
+
+/* Tail pointing at the robot */
+.speechBubble::before {
+    content: "";
     position: absolute;
-    font-size: 2rem;
-    opacity: 0.8;
-    animation: float linear infinite;
-    z-index: 1;
+    left: -8px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    transform: translateY(-50%) rotate(45deg);
+    border-radius: 3px;
 }
 
-.shape:nth-child(1) {
-    top: 10%;
-    left: 10%;
-    animation-duration: 15s;
+@keyframes pop {
+    from { transform: scale(0.85); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
 }
 
-.shape:nth-child(2) {
-    top: 70%;
-    left: 80%;
-    animation-duration: 20s;
-}
-
-.shape:nth-child(3) {
-    top: 30%;
-    left: 60%;
-    animation-duration: 25s;
-}
-
-.shape:nth-child(4) {
-    top: 80%;
-    left: 20%;
-    animation-duration: 18s;
-}
-
-@keyframes float {
-    0% {
-        transform: translateY(0) translateX(0) rotate(0deg);
-    }
-    50% {
-        transform: translateY(-100px) translateX(100px) rotate(180deg);
-    }
-    100% {
-        transform: translateY(0) translateX(200px) rotate(360deg);
-    }
-}
+/* ---------- Confetti (added to <body> when a mode is chosen) ---------- */
 
 .confetti {
     position: fixed;
-    width: 15px;
-    height: 15px;
-    top: -10px;
-    opacity: 1;
-    animation: confetti-fall linear forwards;
+    top: -12px;
     z-index: 1000;
-    border-radius: 50%;
-    box-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+    width: 10px;
+    height: 14px;
+    border-radius: 3px;
+    pointer-events: none;
+    animation: confetti-fall linear forwards;
 }
 
 @keyframes confetti-fall {
     to {
-        transform: translateY(100vh) rotate(720deg);
-        opacity: 0;
+        transform: translateY(105vh) rotate(720deg);
+        opacity: 0.8;
     }
 }
 
-.character {
-    position: absolute;
-    width: 100px;
-    height: 100px;
-    bottom: 60px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 2;
-}
+/* ---------- Small windows ---------- */
 
-.speechBubble {
-    position: absolute;
-    background: white;
-    color: #333;
-    padding: 15px;
-    border-radius: 20px;
-    font-size: 1.2rem;
-    bottom: 170px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 250px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-    animation: bubblePulse 2s infinite;
-    z-index: 3;
-}
-
-.speechBubble::after {
-    content: "";
-    position: absolute;
-    bottom: -10px;
-    left: 50%;
-    transform: translateX(-50%);
-    border-width: 10px 10px 0;
-    border-style: solid;
-    border-color: white transparent transparent;
-}
-
-@keyframes bubblePulse {
-    0%,
-    100% {
-        transform: translateX(-50%) scale(1);
+@media (max-width: 760px) {
+    .cards {
+        grid-template-columns: 1fr;
+        gap: 18px;
     }
-    50% {
-        transform: translateX(-50%) scale(1.05);
+
+    .main {
+        padding-bottom: 130px;
     }
 }
 
-.stars {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    top: 0;
-    left: 0;
-    z-index: -1;
-}
-
-.star {
-    position: absolute;
-    background-color: white;
-    border-radius: 50%;
-    animation: twinkle 2s infinite alternate;
-}
-
-@keyframes twinkle {
-    0% {
-        opacity: 0.2;
-    }
-    100% {
-        opacity: 1;
+@media (prefers-reduced-motion: reduce) {
+    .block,
+    .robot,
+    .speechBubble {
+        animation: none;
     }
 }

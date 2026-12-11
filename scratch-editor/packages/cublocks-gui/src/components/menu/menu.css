@@ -1,19 +1,18 @@
 @import "../../css/colors.css";
 
+/* Dropdown menus (File, Edit, Settings, ...): plain white list */
 .menu {
     position: absolute;
-   border-radius: 12px;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        color: #7b3306;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        
-        outline: white;
+    min-width: 200px;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    border: 1px solid #d9d9d9;
+    border-radius: 0;
+    background-color: $ui-white;
+    color: #3a3a3a;
+    font-size: 14px;
+    font-weight: 400;
 }
 
 .menu.left {
@@ -26,33 +25,27 @@
 
 .menu-item {
     display: block;
-    border-radius: 12px;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        color: #7b3306;
-        font-size: 14px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        
-        outline: white;
     position: relative;
+    padding: 8px 16px;
+    background-color: transparent;
+    color: #3a3a3a;
+    white-space: nowrap;
 }
 
 .menu-item.active,
 .menu-item:hover,
 .menu-item.expanded {
-    background-color: $ui-black-transparent;
+    background-color: hsla(354.8, 76.89%, 55.88%, 0.1);
+    color: $looks-secondary;
 }
 
 .menu-item.hoverable {
     cursor: pointer;
 }
 
+/* Divider between groups of items */
 .menu-section {
-    border-top: 1px solid $ui-black-transparent;
+    border-top: 1px solid #e5e5e5;
 }
 
 .submenu {
@@ -63,7 +56,6 @@
     max-width: 260px;
     height: max-content;
     overflow: hidden;
-    border-radius: 8px;
 }
 
 .submenu.right {
@@ -78,8 +70,7 @@
     position: relative;
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-color: $ui-black-transparent $looks-secondary;
-    border-radius: 8px;
+    scrollbar-color: #c4c4c4 $ui-white;
 }
 
 .menu-item.expanded > .submenu {
@@ -97,11 +88,11 @@
 }
 
 .submenu > .menu::-webkit-scrollbar-track {
-    background: $looks-secondary;
+    background: $ui-white;
 }
 
 .submenu > .menu::-webkit-scrollbar-thumb {
-    background-color: $ui-black-transparent;
+    background-color: #c4c4c4;
     border-radius: 12px;
-    border: 3px solid $looks-secondary;
+    border: 3px solid $ui-white;
 }

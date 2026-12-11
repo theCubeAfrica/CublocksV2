@@ -58,7 +58,7 @@ class LanguageMenu extends React.PureComponent {
                     onClick={this.props.onRequestOpen}
                     onMouseOver={this.handleMouseOver}
                 >
-                    <img className={styles.icon} src={languageIcon} />
+                    <img className={classNames(styles.icon, styles.whiteIcon)} src={languageIcon} />
                     <span className={styles.submenuLabel}>
                         <FormattedMessage
                             defaultMessage="Language"

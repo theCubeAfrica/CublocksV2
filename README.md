@@ -546,3 +546,139 @@ Then check:
 - Leftover copies could be deleted: `gui copy.jsx`, `server copy.js`, `blocks-to-python/temp.js`.
 - The `scratch-editor` workspace list still includes `*-mobile` packages that do not exist (harmless).
 - **Action needed**: change the telemetry dashboard password on the live server; the old one was public.
+
+---
+
+# Design and Usability Updates (December 11, 2026)
+
+**Date**: December 11, 2026
+**Branch**: `cublocksDesktop`
+**Scope**: Look and feel of both modes (Games & Animations and Robotics), the desktop start screen, a first-run tutorial and a new serial terminal. Changes are made in both GUIs (`scratch-gui` = Games & Animations, `cublocks-gui` = Robotics) unless a section says otherwise.
+
+Line numbers below are where each change is in the file after the change.
+
+## 1. Dropdown menus: plain white
+
+The File, Edit and Settings menus (and the Language / Color Mode submenus) were see-through with brown text, hard to read over the editor. They are now a plain white list: thin grey border, square corners, no shadow, normal-weight dark text, full-width items with a light red highlight and red text on hover, and a thin line between groups.
+
+**Files**: `components/menu/menu.css` (both GUIs)
+
+| What changed | Where (line) |
+|---|---|
+| Plain white menu panel, dark text | `.menu` (3) |
+| Light red hover / active / expanded item | `.menu-item.active` (35) |
+| Thin divider between groups | `.menu-section` (47) |
+| Submenus and their scrollbar match the white menu | `.submenu > .menu` (69) |
+
+**Files**: `components/menu-bar/settings-menu.css` and `components/menu-bar/language-menu.jsx` (both GUIs)
+
+| What changed | Where (line) |
+|---|---|
+| The check mark, submenu arrow and language globe are white images; they are now shown dark grey so they are visible on the white menu | `settings-menu.css` `.check, .expand-caret, .white-icon` (71); `language-menu.jsx` `styles.whiteIcon` (61) |
+
+## 2. Tab labels easier to read
+
+The inactive tabs (Costumes, Sounds in Games & Animations; Python, Terminal in Robotics) used a faint 75% transparent grey on pink.
+
+**File**: `components/gui/gui.css` (both GUIs)
+
+| What changed | Where (line) |
+|---|---|
+| Solid dark red (`#4a1018`), bold text on inactive tabs | `.tab` (90) |
+| Dark icons on inactive tabs (`grayscale(100%) brightness(0.3)`) | `.tab img` (142) |
+
+## 3. Logo: the "b" is visible
+
+The "b" in the Cublocks logo was orange-red (`#F05000`), almost the same colour as the red menu bar, so it disappeared. Only the "b" was recoloured to bright yellow, keeping its shading and smooth edges.
+
+**File**: `components/menu-bar/cublocks.svg` (both GUIs; the logo is a PNG inside the SVG)
+
+Note: if the designer has the original logo file, update it there too.
+
+## 4. Desktop start screen redesigned
+
+**Folder**: `cublocks-desktop/src/renderer` (desktop app only; no editor rebuild needed, just restart the app)
+
+- Light, warm background in the brand colours instead of the strong pink-to-blue gradient.
+- The large faint Cube logo stays in the background (`icon/icon.png`, 7% opacity).
+- Cublocks logo at the top, bold "Choose Your Adventure!" title and a short subtitle.
+- Two large mode cards: **Games & Animations** (red) and **Robotics Playground** (blue), each with an SVG icon, a one-line description and a **Start** button. Cards lift on hover and show a yellow outline with the keyboard.
+- Emojis replaced with SVG icons drawn in the card colours (controller and robot), so they look the same on every computer.
+- Floating emojis and stars replaced with a few faint floating blocks.
+- The mascot with its rotating speech bubble stays at the bottom.
+- Confetti in the chosen mode's colours, then a fade-out. **Bug fixed**: the fade-out never ran before (the class was added to `<body>` but the style expected it on the splash).
+- Cards stack on small windows; animations stop if the computer asks for reduced motion.
+
+| File | What changed | Where (line) |
+|---|---|---|
+| `splash.jsx` | Floating block list | `BLOCKS` (10) |
+| `splash.jsx` | SVG icons | `GamepadIcon` (21), `RobotIcon` (35) |
+| `splash.jsx` | Fade-out state (bug fix) | `leaving` (54), `handleSelect` (116) |
+| `splash.jsx` | New layout: logo, title, cards, mascot | from `<header>` (168) |
+| `splash.css` | Background Cube logo | `.splashWrap::before` (27) |
+| `splash.css` | Fade-out | `.splashWrap.leaving` (41) |
+| `splash.css` | Mode cards | `.card` (120) |
+| `splash.css` | Mascot and speech bubble | `.mascot` (220) |
+| `i18n.js` | New English and Swahili texts: `splash_subtitle`, `games_desc`, `robotics_desc`, `start` | English (20), Swahili (37) |
+
+## 5. "Getting Started" tutorial on first use
+
+The first time someone opens a mode, the "Getting Started" tutorial cards (`intro-move-sayhello`) open automatically once the project has loaded, at their usual place: bottom of the code area, next to the block palette. It is shown only once per mode; users can still open it from **Tutorials**. The flag is stored in localStorage, so it is once per computer (desktop) or per browser (website).
+
+**Files**: `containers/gui.jsx` (both GUIs)
+
+| What changed | Where (line) |
+|---|---|
+| Flag name: `cublocks:firstRunTutorialShown` (Games & Animations), `cublocks:firstRunTutorialShown:robotics` (Robotics) | `FIRST_RUN_TUTORIAL_KEY` (34) |
+| Opens the tutorial when the project finishes loading | `componentDidUpdate` (76) |
+| Checks and saves the flag; skipped in player-only mode or if cards are already open | `showFirstRunTutorial` (82) |
+| Redux action that opens the deck (Robotics line number; same in both) | `onShowFirstRunTutorial` (212) |
+
+To see it again for testing, run in the app's developer console (**Ctrl+Shift+I** → Console), then restart:
+
+```js
+localStorage.removeItem('cublocks:firstRunTutorialShown')           // Games & Animations
+localStorage.removeItem('cublocks:firstRunTutorialShown:robotics')  // Robotics
+```
+
+## 6. Serial terminal redesigned (Robotics)
+
+The terminal was a black box built from inline styles in `gui.jsx`, with no status, no controls and no command history. It is now its own component with a soft slate colour scheme (lighter than before) and the Cublocks red as accent.
+
+- **Header**: "Serial Terminal" title, status badge (green "Connected" with a soft pulse, grey "Not connected"), and **Connect/Disconnect**, **Stop** (Ctrl+C), **Reset** (soft reset) and **Clear** buttons.
+- **Output**: readable monospace text, scrolls to the newest line; when empty it explains what to do ("No board connected…" / "Waiting for output…").
+- **Input**: `>>>` prompt, text box and **Send** button; **↑ / ↓** recall previous commands, **Ctrl+C** stops, **Ctrl+L** clears. Disabled while no board is connected.
+- **Tab icons**: the Terminal tab reused the white Python icon, which vanished when the tab was selected. New red SVG icons: `</>` for Python and `>_` for Terminal (they also replace an icons8 image that needed an attribution credit).
+
+| File | What changed | Where (line) |
+|---|---|---|
+| `cublocks-gui/src/components/terminal-panel/terminal-panel.jsx` | New terminal component | new file |
+| `cublocks-gui/src/components/terminal-panel/terminal-panel.css` | Terminal styles (slate theme) | new file |
+| `cublocks-gui/src/components/gui/icon--python.svg`, `icon--terminal.svg` | New tab icons | new files |
+| `cublocks-gui/src/components/gui/gui.jsx` | New icon imports | `pythonIcon` (47), `terminalIcon` (832) |
+| `cublocks-gui/src/components/gui/gui.jsx` | Import and use of the new terminal (replaces about 110 lines of inline styles) | `import TerminalPanel` (58), `<TerminalPanel>` (926) |
+
+## 7. How to apply and check today's changes
+
+```bash
+cd ~/CublocksV2/scratch-editor
+NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/scratch-gui
+NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/cublocks-gui
+
+cd ~/CublocksV2/cublocks-desktop
+npm start
+```
+
+Then check:
+
+1. The start screen shows the new design, with the faint Cube logo behind it and the SVG icons on the cards.
+2. Open **File**, **Edit** and **Settings**: plain white menus, icons visible.
+3. Inactive tabs are easy to read; the "b" in the logo is yellow.
+4. On first open of each mode, the "Getting Started" tutorial appears at the bottom of the code area.
+5. In Robotics, open **Terminal**: connect an ESP32, send `print("Hello")`, try ↑ for history, **Stop**, **Reset** and **Clear**.
+
+## 8. Notes and open items
+
+- The terminal still shows a typed command twice (the terminal adds `>>> command` and the board echoes it). Not changed yet.
+- The first-run tutorial in Robotics uses Scratch's "Getting Started" content (sprites, not robotics). A robotics-specific tutorial could be made.
+- The website build (`scratch-gui/build`) needs to be copied to `/GamesAnimations/` on the server again to get today's Games & Animations changes online.

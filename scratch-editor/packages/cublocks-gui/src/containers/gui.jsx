@@ -27,6 +27,13 @@ import {
 } from '../reducers/modals';
 
 import {setPlatform} from '../reducers/platform';
+import {activateDeck} from '../reducers/cards';
+
+// Show the "Getting Started" tutorial the first time someone opens the editor.
+// The flag lives in localStorage, so it is per computer (desktop app) or per browser (website).
+const FIRST_RUN_TUTORIAL_KEY = 'cublocks:firstRunTutorialShown:robotics';
+const FIRST_RUN_TUTORIAL_DECK = 'intro-move-sayhello'; // "Getting Started"
+
 
 import FontLoaderHOC from '../lib/font-loader-hoc.jsx';
 import LocalizationHOC from '../lib/localization-hoc.jsx';
@@ -66,10 +73,22 @@ class GUI extends React.Component {
             // this only notifies container when a project changes from not yet loaded to loaded
             // At this time the project view in www doesn't need to know when a project is unloaded
             this.props.onProjectLoaded();
+            this.showFirstRunTutorial();
         }
         if (this.props.shouldStopProject && !prevProps.shouldStopProject) {
             this.props.vm.stopAll();
         }
+    }
+    showFirstRunTutorial () {
+        if (this.props.isPlayerOnly || this.props.cardsVisible) return;
+        try {
+            if (window.localStorage.getItem(FIRST_RUN_TUTORIAL_KEY)) return;
+            window.localStorage.setItem(FIRST_RUN_TUTORIAL_KEY, 'true');
+        } catch (e) {
+            return; // storage unavailable: do not risk showing it on every start
+        }
+        // Opens at the cards' default place: bottom of the code area, next to the block palette
+        this.props.onShowFirstRunTutorial(FIRST_RUN_TUTORIAL_DECK);
     }
     render () {
         if (this.props.isError) {
@@ -84,6 +103,7 @@ class GUI extends React.Component {
             isError,
             isShowingProject,
             onProjectLoaded,
+            onShowFirstRunTutorial,
             onStorageInit,
             onUpdateProjectId,
             onVmInit,
@@ -124,6 +144,7 @@ GUI.propTypes = {
     isTotallyNormal: PropTypes.bool,
     loadingStateVisible: PropTypes.bool,
     onProjectLoaded: PropTypes.func,
+    onShowFirstRunTutorial: PropTypes.func,
     onSeeCommunity: PropTypes.func,
     onStorageInit: PropTypes.func,
     onUpdateProjectId: PropTypes.func,
@@ -188,6 +209,7 @@ const mapDispatchToProps = dispatch => ({
     onActivateCostumesTab: () => dispatch(activateTab(COSTUMES_TAB_INDEX)),
     onActivateSoundsTab: () => dispatch(activateTab(SOUNDS_TAB_INDEX)),
     setPlatform: platform => dispatch(setPlatform(platform)),
+    onShowFirstRunTutorial: deckId => dispatch(activateDeck(deckId)),
     onRequestCloseBackdropLibrary: () => dispatch(closeBackdropLibrary()),
     onRequestCloseCostumeLibrary: () => dispatch(closeCostumeLibrary()),
     onRequestCloseDebugModal: () => dispatch(closeDebugModal()),

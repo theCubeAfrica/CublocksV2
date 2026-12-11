@@ -65,3 +65,11 @@
         display: none;
     }
 }
+
+/* The check mark, submenu arrow and language globe are white images; the
+   dropdown menus have a white background, so show them in the text colour. */
+.check,
+.expand-caret,
+.white-icon {
+    filter: brightness(0.23);
+}

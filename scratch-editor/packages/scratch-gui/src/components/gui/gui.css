@@ -86,7 +86,9 @@
     font-size: 0.75rem;
 
     background-color: $ui-tertiary;
-    color: $text-primary-transparent;
+    /* Solid dark red: the old 75% transparent grey was hard to read on pink */
+    color: #4a1018;
+    font-weight: 700;
 
     display: flex;
     justify-content: center;
@@ -136,7 +138,8 @@
 
 .tab img {
     width: 1.375rem;
-    filter: grayscale(100%);
+    /* Dark icon on inactive tabs so it is as visible as the text */
+    filter: grayscale(100%) brightness(0.3);
 }
 
 [dir="ltr"] .tab img {

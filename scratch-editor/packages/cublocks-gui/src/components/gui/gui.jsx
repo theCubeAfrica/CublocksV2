@@ -44,7 +44,8 @@ import { AccountMenuOptionsPropTypes } from "../../lib/account-menu-options";
 import styles from "./gui.css";
 import addExtensionIcon from "./icon--extensions.svg";
 import codeIcon from "./icon--code.svg";
-import pythonIcon from "./icons8-code-96.png";
+import pythonIcon from "./icon--python.svg";
+import terminalIcon from "./icon--terminal.svg";
 import costumesIcon from "./icon--costumes.svg";
 import soundsIcon from "./icon--sounds.svg";
 import DebugModal from "../debug-modal/debug-modal.jsx";
@@ -54,6 +55,7 @@ import { PLATFORM } from "../../lib/platform.js";
 import AceTab from "../AceTab/AceTab.jsx";
 import { blocksToPython } from "../blocks-to-python/blocks-to-python.js"; // Add this import!
 import Toast from "../Toast/Toast.jsx"; // import it
+import TerminalPanel from "../terminal-panel/terminal-panel.jsx";
 
 // Helper: simple sleep
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -827,7 +829,7 @@ const GUIComponent = (props) => {
                                             <Tab className={tabClassNames.tab}>
                                                 <img
                                                     draggable={false}
-                                                    src={pythonIcon}
+                                                    src={terminalIcon}
                                                 />
                                                 <FormattedMessage
                                                     defaultMessage="Terminal"
@@ -921,103 +923,16 @@ const GUIComponent = (props) => {
                                                     styles.terminalWrapper
                                                 }
                                             >
-                                                <div
-                                                    style={{
-                                                        display: "flex",
-                                                        flexDirection: "column",
-                                                        height: "84vh", // terminal height
-                                                        background: "#1e1e1e",
-                                                        borderTop:
-                                                            "1px solid #333",
-                                                        borderRadius: "12px",
-                                                        padding: "8px",
-                                                        boxSizing: "border-box",
-                                                        fontFamily:
-                                                            "Consolas, monospace",
-                                                    }}
-                                                >
-                                                    {/* ------ TERMINAL OUTPUT ------ */}
-                                                    <div
-                                                        style={{
-                                                            flex: 1,
-                                                            background:
-                                                                "#0c0c0c",
-                                                            color: "#cccccc",
-                                                            padding: "10px",
-                                                            borderRadius: "4px",
-                                                            border: "1px solid #3c3c3c",
-                                                            overflowY: "auto", // <--- scrolling inside
-                                                            whiteSpace:
-                                                                "pre-wrap",
-                                                            wordBreak:
-                                                                "break-word",
-                                                            fontSize: "13px",
-                                                            lineHeight: "1.4",
-                                                        }}
-                                                    >
-                                                        {terminalOutput}
-                                                        <div
-                                                            ref={terminalEndRef}
-                                                        ></div>
-                                                    </div>
-
-                                                    {/* ------ TERMINAL INPUT BAR ------ */}
-                                                    <div
-                                                        style={{
-                                                            display: "flex",
-                                                            alignItems:
-                                                                "center",
-                                                            marginTop: "8px",
-                                                            padding: "6px 10px",
-                                                            background:
-                                                                "#1e1e1e",
-                                                            borderRadius: "4px",
-                                                            border: "1px solid #3c3c3c",
-                                                        }}
-                                                    >
-                                                        <span
-                                                            style={{
-                                                                color: "#4ec9b0",
-                                                                marginRight:
-                                                                    "6px",
-                                                            }}
-                                                        >
-                                                            ▶
-                                                        </span>
-
-                                                        <input
-                                                            type="text"
-                                                            placeholder="Type a command…"
-                                                            style={{
-                                                                flex: 1,
-                                                                background:
-                                                                    "transparent",
-                                                                border: "none",
-                                                                outline: "none",
-                                                                color: "#dcdcaa",
-                                                                fontFamily:
-                                                                    "Consolas, monospace",
-                                                                fontSize:
-                                                                    "13px",
-                                                            }}
-                                                            onKeyDown={(e) => {
-                                                                if (
-                                                                    e.key ===
-                                                                    "Enter"
-                                                                ) {
-                                                                    const cmd =
-                                                                        e.target
-                                                                            .value;
-                                                                    sendTerminalCommand(
-                                                                        cmd,
-                                                                    );
-                                                                    e.target.value =
-                                                                        "";
-                                                                }
-                                                            }}
-                                                        />
-                                                    </div>
-                                                </div>
+                                                <TerminalPanel
+                                                    output={terminalOutput}
+                                                    isConnected={Boolean(serialPort)}
+                                                    status={connectionStatus}
+                                                    onConnect={connectSerial}
+                                                    onSendCommand={sendTerminalCommand}
+                                                    onStop={stopExecution}
+                                                    onReset={softReset}
+                                                    onClear={() => setTerminalOutput("")}
+                                                />
                                             </Box>
                                         </TabPanel>
                                     </Tabs>
