@@ -52,10 +52,11 @@ import DebugModal from "../debug-modal/debug-modal.jsx";
 import { setPlatform } from "../../reducers/platform.js";
 import { PLATFORM } from "../../lib/platform.js";
 
-import AceTab from "../AceTab/AceTab.jsx";
 import { blocksToPython } from "../blocks-to-python/blocks-to-python.js"; // Add this import!
 import Toast from "../Toast/Toast.jsx"; // import it
 import TerminalPanel from "../terminal-panel/terminal-panel.jsx";
+import PythonWorkspace from "../python-workspace/python-workspace.jsx";
+import MicroPythonDevice from "../../lib/micropython-device.js";
 
 // Helper: simple sleep
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -300,6 +301,16 @@ const GUIComponent = (props) => {
     // === Live Terminal Support ===
     const [terminalOutput, setTerminalOutput] = useState("");
     const terminalEndRef = useRef(null);
+    // Keep only the newest part of the output so a chatty board cannot
+    // slow the page down.
+    const MAX_TERMINAL_CHARS = 100000;
+    const appendTerminal = (text) =>
+        setTerminalOutput((prev) => {
+            const next = prev + text;
+            return next.length > MAX_TERMINAL_CHARS
+                ? next.slice(next.length - MAX_TERMINAL_CHARS)
+                : next;
+        });
 
     // Auto-scroll terminal
     useEffect(() => {
@@ -368,7 +379,14 @@ const GUIComponent = (props) => {
                             const text = decoder.decode(value, {
                                 stream: true,
                             });
-                            setTerminalOutput((prev) => prev + text);
+                            // While the Python tab talks to the board (file
+                            // list, open, save, run) its answers go there
+                            // instead of the terminal.
+                            if (captureRef.current) {
+                                captureRef.current(text);
+                            } else {
+                                appendTerminal(text);
+                            }
                         }
                     }
                 } catch (e) {
@@ -391,6 +409,7 @@ const GUIComponent = (props) => {
                         // already released
                     }
                     readerRef.current = null;
+                    captureRef.current = null;
                     setSerialPort(null);
                     setConnectionStatus("Disconnected");
                 }
@@ -420,15 +439,44 @@ const GUIComponent = (props) => {
 
     const sendTerminalCommand = async (command) => {
         try {
-            if (await writeSerial(command + "\r")) {
-                setTerminalOutput((prev) => prev + ">>> " + command + "\n");
-            }
+            // The board echoes what it receives (after its own ">>> "
+            // prompt), so the command is not added here too. Adding it
+            // made every command appear twice.
+            await writeSerial(command + "\r");
         } catch (e) {
             console.error("Terminal command failed:", e);
         }
     };
 
     const sendCtrl = (char) => writeSerial(char);
+
+    // Thonny-style board access for the Python tab (files, run, stop)
+    const captureRef = useRef(null);
+    const writeSerialRef = useRef(writeSerial);
+    writeSerialRef.current = writeSerial;
+    const device = React.useMemo(
+        () =>
+            serialPort
+                ? new MicroPythonDevice({
+                      write: async (text) => {
+                          if (!(await writeSerialRef.current(text))) {
+                              throw new Error("The board is not connected.");
+                          }
+                      },
+                      setCapture: (fn) => {
+                          captureRef.current = fn;
+                      },
+                  })
+                : null,
+        [serialPort],
+    );
+    const boardIsBusy = () => {
+        if (device && device.busy) {
+            showToast("The board is busy. Wait a moment and try again.", 3000);
+            return true;
+        }
+        return false;
+    };
 
     const stopExecution = async () => {
         if (!serialPort) return;
@@ -468,6 +516,7 @@ const GUIComponent = (props) => {
             );
             return;
         }
+        if (boardIsBusy()) return;
         setConnectionStatus("Running...");
         // showToast("Running code on Microcontroller...", 2000);
         showToast(<FormattedMessage {...messages.toastRunning} />, 2000);
@@ -537,6 +586,7 @@ const GUIComponent = (props) => {
             return;
         }
 
+        if (boardIsBusy()) return;
         setConnectionStatus("Uploading main.py...");
         // showToast("Uploading code to Microcontroller...", 4000);
         showToast(<FormattedMessage {...messages.toastUploading} />, 4000);
@@ -902,15 +952,23 @@ const GUIComponent = (props) => {
                                         <TabPanel
                                             className={tabClassNames.tabPanel}
                                         >
-                                            <AceTab
-                                                key={`python-tab-${activeTabIndex}`} // Changes every time tab index changes
-                                                initialCode={aceCode}
-                                                onCodeChange={
+                                            <PythonWorkspace
+                                                blocksCode={generatedPythonCode}
+                                                onBlocksCodeChange={
                                                     handleAceCodeChange
                                                 }
-                                                // generatedCode={
-                                                //     generatedPythonCode
-                                                // }//uncoment to disabble user from typing to the python editor
+                                                device={device}
+                                                isConnected={Boolean(serialPort)}
+                                                connectionStatus={connectionStatus}
+                                                terminalOutput={terminalOutput}
+                                                onAppendTerminal={appendTerminal}
+                                                onClearTerminal={() =>
+                                                    setTerminalOutput("")
+                                                }
+                                                onConnect={connectSerial}
+                                                onSendCommand={sendTerminalCommand}
+                                                onStopBoard={stopExecution}
+                                                onResetBoard={softReset}
                                             />
                                         </TabPanel>
 

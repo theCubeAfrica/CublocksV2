@@ -868,15 +868,15 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                            onClick={this.props.onClickAiButton} //for desktop only
-
-                            // onClick={() => {
-                            //     window.open(
-                            //         "https://teachablemachine.withgoogle.com/train",
-                            //         "_blank",
-                            //         "noopener,noreferrer",
-                            //     );
-                            // }} // for website 
+                            // Desktop app passes onClickAiButton; on the website it is
+                            // missing, so open Teachable Machine in a new tab instead.
+                            onClick={this.props.onClickAiButton || (() => {
+                                window.open(
+                                    "https://teachablemachine.withgoogle.com/train",
+                                    "_blank",
+                                    "noopener,noreferrer",
+                                );
+                            })}
                         >
                             <FormattedMessage {...ariaMessages.aibutton} />
                         </Button>
@@ -890,11 +890,12 @@ class MenuBar extends React.Component {
                                 // styles.noOffset,
                                 styles.hoverable,
                             )}
-                            onClick={this.props.onClickMyButton} //for desktop
-                            // onClick={() => {
-                            //     window.location.href =
-                            //         "https://cublocks.thecubeafrica.com/splash.html";
-                            // }} //for website
+                            // Desktop app passes onClickMyButton; on the website it is
+                            // missing, so go back to the mode-selection page instead.
+                            onClick={this.props.onClickMyButton || (() => {
+                                window.location.href =
+                                    "https://cublocks.thecubeafrica.com/splash.html";
+                            })}
                         >
                             <FormattedMessage {...ariaMessages.changemode} />
                         </Button>

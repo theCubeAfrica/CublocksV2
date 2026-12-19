@@ -43,6 +43,10 @@ const saveFilters = {
         name: "WAV Sound",
         extensions: ["wav"],
     },
+    PY: {
+        name: "Python File",
+        extensions: ["py"],
+    },
 };
 
 const loadFilters = {

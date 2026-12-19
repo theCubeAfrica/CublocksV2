@@ -8,7 +8,13 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         rootPath: path.resolve(__dirname),
         enableReact: false,
         enableTs: true,
-        shouldSplitChunks: false
+        shouldSplitChunks: false,
+        // Load the fetch worker (chunks/fetch-worker.*.js) from the same folder as the
+        // script that includes this library. The default '/' made browsers request it
+        // from the site root, which fails when the editor is hosted in a sub-folder
+        // such as https://cublocks.thecubeafrica.com/GamesAnimations/ - and then adding
+        // a sprite waited forever.
+        publicPath: 'auto'
     })
     .setTarget('browserslist')
     .merge({

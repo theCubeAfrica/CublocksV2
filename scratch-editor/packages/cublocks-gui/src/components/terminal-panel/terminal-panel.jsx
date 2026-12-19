@@ -2,6 +2,41 @@ import React, {useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import styles from './terminal-panel.css';
 
+// Colour the output like Thonny's Shell: purple >>> prompt, black for what was
+// typed, blue for what the program printed, red for errors, grey for board info.
+const ERROR_LINE = /^[A-Za-z_][A-Za-z0-9_.]*(Error|Exception|Interrupt|Exit)\b/;
+const INFO_LINE = /^(MicroPython v|Type "help\(\)"|MPY: soft reboot|Connected to ESP32!|\[Disconnected\]|raw REPL)/;
+
+const colourOutput = (text, styles) => {
+    const lines = text.replace(/\r\n?/g, '\n').split('\n');
+    let inTraceback = false;
+    return lines.map((line, i) => {
+        const end = i < lines.length - 1 ? '\n' : '';
+        if (line.startsWith('>>>')) {
+            inTraceback = false;
+            return (
+                <span key={i}>
+                    <span className={styles.outPrompt}>{'>>>'}</span>
+                    <span className={styles.outInput}>{line.slice(3)}{end}</span>
+                </span>
+            );
+        }
+        let kind = 'outStdout';
+        if (line.startsWith('Traceback (most recent call last)')) {
+            inTraceback = true;
+            kind = 'outError';
+        } else if (inTraceback) {
+            kind = 'outError';
+            if (!line.startsWith(' ')) inTraceback = false; // last line: the error itself
+        } else if (ERROR_LINE.test(line)) {
+            kind = 'outError';
+        } else if (INFO_LINE.test(line) || line.startsWith('%Run')) {
+            kind = line.startsWith('%Run') ? 'outInput' : 'outInfo';
+        }
+        return <span key={i} className={styles[kind]}>{line}{end}</span>;
+    });
+};
+
 /**
  * Serial terminal for the ESP32 (MicroPython REPL).
  * Shows the board's output, lets the user type commands, and has quick
@@ -15,7 +50,10 @@ const TerminalPanel = ({
     onSendCommand,
     onStop,
     onReset,
-    onClear
+    onClear,
+    compact,
+    title,
+    inputLocked
 }) => {
     const [command, setCommand] = useState('');
     const [history, setHistory] = useState([]);
@@ -31,7 +69,7 @@ const TerminalPanel = ({
 
     const send = () => {
         const text = command;
-        if (!isConnected) return;
+        if (!isConnected || inputLocked) return;
         onSendCommand(text);
         if (text.trim()) {
             setHistory(prev => [...prev.filter(h => h !== text), text].slice(-50));
@@ -71,14 +109,11 @@ const TerminalPanel = ({
     const hasOutput = Boolean(output && output.length);
 
     return (
-        <div className={styles.terminal}>
+        <div className={`${styles.terminal} ${compact ? styles.compact : ''}`}>
             {/* ---------- Header ---------- */}
             <div className={styles.header}>
                 <div className={styles.titleGroup}>
-                    <span className={styles.windowDots} aria-hidden="true">
-                        <span /><span /><span />
-                    </span>
-                    <span className={styles.title}>{'Serial Terminal'}</span>
+                    <span className={styles.title}>{title || 'Serial Terminal'}</span>
                     <span
                         className={`${styles.status} ${isConnected ? styles.statusOn : styles.statusOff}`}
                     >
@@ -132,7 +167,7 @@ const TerminalPanel = ({
                 onClick={() => inputRef.current && inputRef.current.focus()}
             >
                 {hasOutput ? (
-                    <pre className={styles.outputText}>{output}</pre>
+                    <pre className={styles.outputText}>{colourOutput(output, styles)}</pre>
                 ) : (
                     <div className={styles.empty}>
                         <div className={styles.emptyIcon} aria-hidden="true">{'>_'}</div>
@@ -156,7 +191,7 @@ const TerminalPanel = ({
                     className={styles.input}
                     type="text"
                     value={command}
-                    disabled={!isConnected}
+                    disabled={!isConnected || inputLocked}
                     spellCheck={false}
                     autoComplete="off"
                     placeholder={isConnected ?
@@ -169,15 +204,15 @@ const TerminalPanel = ({
                     type="button"
                     className={`${styles.button} ${styles.buttonPrimary}`}
                     onClick={send}
-                    disabled={!isConnected}
+                    disabled={!isConnected || inputLocked}
                 >
                     {'Send'}
                 </button>
             </div>
 
-            <div className={styles.hint}>
+            {compact ? null : <div className={styles.hint}>
                 {'Enter to send · ↑ ↓ for previous commands · Ctrl+C to stop · Ctrl+L to clear'}
-            </div>
+            </div>}
         </div>
     );
 };
@@ -189,6 +224,9 @@ TerminalPanel.propTypes = {
     onReset: PropTypes.func.isRequired,
     onSendCommand: PropTypes.func.isRequired,
     onStop: PropTypes.func.isRequired,
+    compact: PropTypes.bool,
+    inputLocked: PropTypes.bool,
+    title: PropTypes.string,
     output: PropTypes.string,
     status: PropTypes.string
 };

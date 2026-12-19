@@ -1107,6 +1107,42 @@ ipcMain.handle("set-window-size", (_event, minWidth, minHeight) => {
 });
 
 ipcMain.handle("is-packaged", () => app.isPackaged);
+
+// --- Python tab (Robotics): files on this computer, like Thonny ---
+const pythonFilters = [
+    { name: "Python File", extensions: ["py"] },
+    { name: "All Files", extensions: ["*"] },
+];
+const windowFor = (event) =>
+    BrowserWindow.fromWebContents(event.sender) || undefined;
+
+ipcMain.handle("cb-choose-folder", async (event, startFolder) => {
+    const result = await dialog.showOpenDialog(windowFor(event), {
+        title: "Choose a folder",
+        defaultPath: startFolder || app.getPath("home"),
+        properties: ["openDirectory", "createDirectory"],
+    });
+    return result.canceled ? null : result.filePaths[0];
+});
+
+ipcMain.handle("cb-save-python-file", async (event, defaultPath) => {
+    const result = await dialog.showSaveDialog(windowFor(event), {
+        title: "Save to this computer",
+        defaultPath: defaultPath || app.getPath("documents"),
+        filters: pythonFilters,
+    });
+    return result.canceled ? null : result.filePath;
+});
+
+ipcMain.handle("cb-open-python-file", async (event, startFolder) => {
+    const result = await dialog.showOpenDialog(windowFor(event), {
+        title: "Open from this computer",
+        defaultPath: startFolder || app.getPath("documents"),
+        properties: ["openFile"],
+        filters: pythonFilters,
+    });
+    return result.canceled ? null : result.filePaths[0];
+});
 ipcMain.handle("get-app-path", () => app.getAppPath());
 
 ipcMain.handle("open-dialog", (_event, opt) => {

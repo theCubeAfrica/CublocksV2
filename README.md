@@ -80,9 +80,12 @@ NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/cublocks-gui 
   echo '/swapfile_extra none swap sw 0 0' | sudo tee -a /etc/fstab
   ```
 
-### 5. Deploy Games & Animations online
+### 5. Deploy the editors online
 
-Copy the contents of `scratch-editor/packages/scratch-gui/build` to the `/GamesAnimations/` folder on the server.
+- Games & Animations: copy the contents of `scratch-editor/packages/scratch-gui/build` to `/GamesAnimations/` on the server.
+- Robotics: copy the contents of `scratch-editor/packages/cublocks-gui/build` to `/Robotics/` on the server.
+
+Build with `NODE_ENV=production` for the website. **Do not upload the build's own `index.html`**: each folder has a custom loading page. Raise the `?v=` number in it after every upload. Full steps: "Website Fixes and Updates (December 14, 2026)", Part E, at the bottom of this file.
 
 ### 6. Run the desktop app (`cublocks-desktop`)
 
@@ -682,3 +685,252 @@ Then check:
 - The terminal still shows a typed command twice (the terminal adds `>>> command` and the board echoes it). Not changed yet.
 - The first-run tutorial in Robotics uses Scratch's "Getting Started" content (sprites, not robotics). A robotics-specific tutorial could be made.
 - The website build (`scratch-gui/build`) needs to be copied to `/GamesAnimations/` on the server again to get today's Games & Animations changes online.
+
+---
+
+# Website Fixes and Updates (December 14, 2026)
+
+Today's work was on the website (`https://cublocks.thecubeafrica.com`): sprites not loading, menu buttons not working, a new start page and new loading screens.
+
+## Part A: Sprites not loading online
+
+### A1. The problem
+
+On the website (`https://cublocks.thecubeafrica.com/GamesAnimations/`), choosing a sprite from the library (for example Abby) did nothing. No sprite appeared and no error was shown. Clearing the browser cache did not help. The desktop app was not affected.
+
+### A2. The cause
+
+The editor downloads sprite costumes and sounds with a background worker file, `chunks/fetch-worker.<hash>.js`. The `scratch-storage` package was built with webpack's default `publicPath` of `'/'`, so the browser looked for the worker at the **site root**:
+
+- Requested: `https://cublocks.thecubeafrica.com/chunks/fetch-worker….js` → **404**
+- Real location: `https://cublocks.thecubeafrica.com/GamesAnimations/chunks/fetch-worker….js`
+
+The worker never started, so the editor waited forever for the costume. The desktop app loads the editor from the root folder, which is why it worked there.
+
+### A3. Files changed
+
+| File | Change | Lines |
+|------|--------|-------|
+| `scratch-editor/packages/scratch-storage/webpack.config.js` | Added `publicPath: 'auto'`, so the worker is loaded from the same folder as `gui.js` (works in any sub-folder) | 12–17 |
+| `scratch-editor/packages/scratch-storage/src/FetchWorkerTool.ts` | If the worker fails to load or crashes, the editor now gives up on it and downloads assets directly (instead of waiting forever) | 74–86 |
+
+### A4. How to build and deploy the website
+
+Build `scratch-storage` first, then `scratch-gui` in production mode:
+
+```bash
+cd ~/CublocksV2/scratch-editor
+NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/scratch-storage
+NODE_ENV=production NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/scratch-gui
+```
+
+Check that the fix is in the build (should print `1`):
+
+```bash
+cd ~/CublocksV2/scratch-editor/packages/scratch-gui
+grep -c "fetch worker failed to load" build/gui.js
+```
+
+Package the build **without** its `index.html`:
+
+```bash
+cd ~/CublocksV2/scratch-editor/packages/scratch-gui/build
+tar -czf ~/GamesAnimations-upload.tar.gz --exclude=./index.html .
+```
+
+On the server:
+
+1. Extract the archive in `/GamesAnimations/`, replacing the old files.
+2. **Keep the custom `index.html`** (the 12 KB loading page). Do not replace it with the build's `index.html`.
+3. In that `index.html`, raise the version on every deploy so browsers fetch the new code, for example `<script defer src="gui.js?v=2026-12-14-2"></script>`.
+4. Delete the uploaded archive.
+
+### A5. How to check
+
+1. Open the site in an incognito window.
+2. Open DevTools → **Network** and type `fetch-worker` in the filter.
+3. Add a sprite from the library.
+4. The worker loads with status **200** from `/GamesAnimations/chunks/…`, and the sprite appears on the stage.
+
+Tested on December 14, 2026: Abby, Batter, Guitar, Cat 2, Buildings and the backdrop all load on the live site.
+
+## Part B: Menu buttons not working online
+
+### B1. The problem
+
+On the website, these buttons did nothing when clicked:
+
+- **AI** (Games & Animations)
+- **LINK** (Robotics)
+- **Change Mode** (both modes)
+
+### B2. The cause
+
+The buttons were wired only for the desktop app. They called functions that the desktop app passes in (`onClickAiButton`, `onClickLinkButton`, `onClickMyButton`). On the website these functions do not exist, so a click did nothing. The website versions were already in the code but commented out (`// for website`).
+
+### B3. The fix
+
+Each button now uses the desktop function when it exists and the website action otherwise, so **one build works in both places**:
+
+| Button | Desktop app | Website |
+|--------|-------------|---------|
+| AI | unchanged | opens Teachable Machine in a new tab |
+| LINK | unchanged | opens `https://link.thecubeafrica.com/` in a new tab |
+| Change Mode | unchanged | goes to `https://cublocks.thecubeafrica.com/splash.html` |
+
+| File | Change | Lines |
+|------|--------|-------|
+| `scratch-editor/packages/scratch-gui/src/components/menu-bar/menu-bar.jsx` | AI and Change Mode: website fallback | 873, 895 |
+| `scratch-editor/packages/cublocks-gui/src/components/menu-bar/menu-bar.jsx` | LINK and Change Mode: website fallback | 1007, 1029 |
+
+Build both editors after this change:
+
+```bash
+cd ~/CublocksV2/scratch-editor
+NODE_ENV=production NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/scratch-gui
+NODE_ENV=production NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/cublocks-gui
+```
+
+## Part C: New website start page (`splash.html`)
+
+The website start page ("Choose Your Adventure!") now has the same design as the desktop app's start screen:
+
+- Cublocks logo, faint Cube logo in the background, floating blocks
+- Red **Games & Animations** card and blue **Robotics Playground** card with SVG icons (no emojis) and Start buttons
+- Confetti and fade-out when a mode is chosen; the cards link to `/GamesAnimations/` and `/Robotics/`
+- Robot mascot with a speech bubble that changes every 5 seconds
+- **EN | SW** language switch (website only). It is saved with the same setting name as the app, `cublocks-locale`, and uses the same English and Swahili texts.
+- Works on phones (cards stack in one column)
+
+It is a single file: the images are embedded, so only `splash.html` needs uploading.
+
+**Location on the server:** `public_html/splash.html` (top folder of the site). This file is not part of the repository build.
+
+## Part D: New loading screens for the online editors
+
+The loading pages of both online editors (`/GamesAnimations/index.html` and `/Robotics/index.html`) were redesigned to match the start page.
+
+**Bugs fixed:**
+
+- The old page looked for an `#app-content` element that does not exist and crashed (`TypeError … reading 'style'`), so its finishing steps never ran.
+- `gui.js` was loaded without a version, so browsers could keep an old cached copy after an upload.
+- The progress bar stayed empty until the whole `gui.js` (about 17 MB) had downloaded, so the page looked stuck.
+
+**New design and behaviour:**
+
+- Same background as the start page; the rocket and smoke emojis are replaced with the mode's SVG icon (red gamepad for Games & Animations, blue robot for Robotics)
+- The progress bar starts moving at once, slows down near 90%, and reaches 100% only when the editor has really loaded; then the loading screen fades away
+- English or Swahili text, following the language chosen on the start page
+- Unused Font Awesome and Google Fonts links removed
+
+**Location on the server:**
+
+| File | Script line |
+|------|-------------|
+| `public_html/GamesAnimations/index.html` | `<script defer src="gui.js?v=2026-12-14-4"></script>` |
+| `public_html/Robotics/index.html` | `<script defer src="gui.js?v=2026-12-14-2"></script>` |
+
+These custom pages replace the `index.html` made by the build. **When uploading a new build, do not upload the build's own `index.html`**, and raise the `?v=` number in the custom page (for example `-5`, `-6`, ...) so browsers download the new `gui.js`.
+
+`public_html/loading/index.html` is an old copy of the loading page. It loads no editor (there is no `gui.js` in that folder), and nothing on the homepage links to it, so it can be left alone or deleted.
+
+## Part E: Deploy checklist (website)
+
+1. Build:
+   ```bash
+   cd ~/CublocksV2/scratch-editor
+   NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/scratch-storage
+   NODE_ENV=production NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/scratch-gui
+   NODE_ENV=production NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/cublocks-gui
+   ```
+2. Package each build without its `index.html`:
+   ```bash
+   cd ~/CublocksV2/scratch-editor/packages/scratch-gui/build
+   tar -czf ~/GamesAnimations-upload.tar.gz --exclude=./index.html .
+   cd ~/CublocksV2/scratch-editor/packages/cublocks-gui/build
+   tar -czf ~/Robotics-upload.tar.gz --exclude=./index.html .
+   ```
+3. Extract `GamesAnimations-upload.tar.gz` in `public_html/GamesAnimations/` and `Robotics-upload.tar.gz` in `public_html/Robotics/`, then delete the archives.
+4. Raise the `?v=` number in each folder's custom `index.html`.
+5. Test in an incognito window:
+   - `splash.html`: both cards open their mode; EN | SW switch works
+   - Each mode: loading bar moves, then the editor appears
+   - Games & Animations: adding a sprite (for example Abby) shows it on the stage; **AI** opens Teachable Machine
+   - Robotics: **LINK** opens Cube LINK
+   - Both modes: **Change Mode** returns to `splash.html`
+6. Check the desktop app still works the same (`cd ~/CublocksV2/cublocks-desktop && npm start`): sprites load, and AI, LINK and Change Mode use the desktop actions.
+
+## Part F: Open items
+
+- ~~The terminal in Robotics still shows a typed command twice.~~ Fixed on December 18, 2026.
+- A robotics-specific first-run tutorial could replace Scratch's "Getting Started".
+- Telemetry server certificate (`cublockstelemetry.thecubeafrica.com`) still needs fixing on the server.
+- Delete the unused `public_html/GamesAnimations/build/` folder and `build.tar.gz` on the server.
+- `splash.html` and the two loading pages live only on the server; consider keeping copies in the repository (for example in a `website/` folder).
+
+---
+
+# Python Tab Works Like Thonny (December 18, 2026)
+
+The **Python** tab in Robotics mode now has the main features of Thonny, so pupils can manage the ESP32's files and run Python without leaving Cublocks.
+
+## 1. What it can do
+
+| Feature | How to use it |
+|---------|---------------|
+| Several files open at once | Tabs above the editor. The first tab, **From blocks**, is the code made from the blocks (as before). Files on the board show as `[ name.py ]`, and unsaved changes show `*`. |
+| New file | **New** (Ctrl+N) |
+| Open | **Open** (Ctrl+O), then **This computer** or **MicroPython device** |
+| Save / Save as | **Save** (Ctrl+S) saves back to where the file came from. **Save as** (Ctrl+Shift+S) asks **This computer** or **MicroPython device**. Saving as `main.py` on the board makes it run every time the board starts. |
+| This computer half | Desktop app: starts in your home folder (then remembers the last folder). The folder button opens the app's "choose a folder" window; the row with ↑ goes to the folder above. Hidden files are not shown. Web browser (Chrome/Edge): press **Choose folder** to show a folder. |
+| Board file dialog | Lists the files and folders on the board with their sizes (bytes). Double-click a folder to open it; the up arrow goes back. Inside a folder its name is shown (e.g. `MicroPython device › lib`); at the top level nothing extra is shown. |
+| Files panel | Left side (**Files** button shows or hides it), in two halves like Thonny with a divider you can drag (or move with the arrow keys): **This computer** on top and **MicroPython device** below, each with file sizes. **One click shows a file's code in the editor**; **Run** then runs it. **Upload to board** copies the selected computer file into the board folder shown below; **Download** copies the selected board file into the computer folder shown above (desktop app). Both ask before replacing a file with the same name. **Delete** removes the selected board file (click twice to confirm). |
+| Run | **Run** (F5) runs the code in the open tab on the board. Output and errors appear in the Shell. If the tab has no code (for example **From blocks** with no blocks yet), a message says so; if a file printed nothing (a module that only defines functions), the message says that too. |
+| Stop | **Stop** (Ctrl+F2) stops the running program (Ctrl+C), including a `main.py` that runs forever. |
+| Shell | Below the editor: the board's `>>>` prompt, with Connect / Disconnect, Stop, Reset and Clear. Thonny colours on a white background: purple `>>>`, black for what you type, blue for what the program prints, red for errors, grey for board messages. The Terminal tab uses the same colours. |
+
+**Saving to This computer in the desktop app** uses the app's own Save window (the browser's file-writing permission is refused by the desktop app and used to leave an empty 0-byte file). In a web browser the browser's Save window is used, with a download as fallback.
+
+**Board did not answer properly (fixed December 18):** right after connecting, a busy board can answer Ctrl+A late and several times ("raw REPL; CTRL-B to exit" repeated). This was shown as a long red error. Now the extra greetings are ignored, the page waits longer on each try without pressing Ctrl+A again, a Stop pressed while the board is still getting ready is applied as soon as the program starts, and error messages are kept short.
+
+In the desktop app, **Save** on a file from this computer writes it back directly, **Save as** and **Open** use the app's own windows.
+
+Board jobs (open, save, delete) wait for each other, so clicking quickly does not cause "board is busy" errors. Clicking the file tabs no longer jumps back to the **Code** tab.
+
+Board files are saved through a temporary file and then renamed, so a pulled cable cannot leave half a file on the board.
+
+## 2. How it works
+
+The page talks to MicroPython's **raw REPL** (Ctrl+A) over the same USB serial connection, as Thonny does. While the Python tab reads or writes files, the board's answers go to the Python tab instead of the Terminal; afterwards the board returns to the normal `>>>` prompt. File contents travel as hex, so any character (Swahili, symbols) is kept exactly.
+
+## 3. Other fix
+
+**The Terminal showed every typed command twice.** The board already echoes what you type after its own `>>> ` prompt, and the page added the command a second time. The page no longer adds it.
+
+## 4. Files
+
+| File | Change |
+|------|--------|
+| `scratch-editor/packages/cublocks-gui/src/lib/micropython-device.js` | **New.** Talks to the board: list folders, read, write, delete files, run and stop a script |
+| `scratch-editor/packages/cublocks-gui/src/components/python-workspace/python-workspace.jsx` | **New.** The Thonny-style Python tab (toolbar, file tabs, dialogs, Files panel, Shell) |
+| `scratch-editor/packages/cublocks-gui/src/components/python-workspace/python-workspace.css` | **New.** Its styles |
+| `scratch-editor/packages/cublocks-gui/src/components/gui/gui.jsx` | Python tab uses the new workspace; serial data goes to the workspace while it talks to the board; terminal output capped at 100,000 characters; command echo fix; menu-bar Run/Upload wait if the board is busy |
+| `scratch-editor/packages/cublocks-gui/src/components/terminal-panel/terminal-panel.jsx` and `.css` | Smaller "Shell" version for the Python tab |
+| `cublocks-desktop/src/main/FileFilters.js` | "Python File" (.py) type in the desktop Save window |
+| `cublocks-desktop/src/main/index.js` | Desktop windows for the Python tab: choose a folder, Save and Open a .py file (`cb-choose-folder`, `cb-save-python-file`, `cb-open-python-file`) |
+| `scratch-editor/packages/cublocks-gui/src/lib/computer-files.js` | **New.** Lists and reads/writes files on this computer (desktop: Node `fs`; browser: folder picker) |
+
+The old single editor (`components/AceTab/AceTab.jsx`) is no longer used by the Python tab.
+
+## 5. Build
+
+```bash
+cd ~/CublocksV2/scratch-editor
+NODE_ENV=production NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/cublocks-gui
+```
+
+For the website, upload `cublocks-gui/build` to `/Robotics/` without its `index.html` and raise the `?v=` number in `/Robotics/index.html`. The desktop app picks the change up on its next build (`cd ~/CublocksV2/cublocks-desktop && npm start`).
+
+## 6. Testing
+
+Tested in Chromium against a simulated MicroPython board (raw REPL protocol, real Python execution): listing files and folders, opening from the Files panel and the dialog, saving a new file and re-saving it, a 400-line file with Swahili characters, running a script with output and an error, stopping an endless loop, deleting a file, and the Shell. Still to test on a real ESP32.

@@ -70,6 +70,21 @@ class PrivateFetchWorkerTool implements Tool {
                     }
                 });
 
+                // If the worker script cannot load (missing file, wrong MIME type, blocked
+                // by the server) or crashes, its messages never arrive and every pending
+                // download would wait forever without an error. Stop using the worker and
+                // fail the pending jobs, so ProxyTool falls back to FetchTool (plain fetch).
+                worker.addEventListener('error', event => {
+                    event.preventDefault();
+                    this._supportError = new Error('The fetch worker failed to load or crashed');
+                    this.worker = null;
+                    for (const id of Object.keys(this.jobs)) {
+                        const job = this.jobs[id];
+                        if (job) job.reject(this._supportError);
+                        delete this.jobs[id];
+                    }
+                });
+
                 this.worker = worker;
             }
         } catch (error) {
