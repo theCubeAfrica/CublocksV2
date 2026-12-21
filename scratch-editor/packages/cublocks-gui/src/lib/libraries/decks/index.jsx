@@ -65,7 +65,17 @@ import addEffectsThumb from './thumbnails/add-effects.jpg';
 import moveArrowKeysThumb from './thumbnails/move-arrow-keys.jpg';
 import spinThumb from './thumbnails/spin.jpg';
 
+// Robotics tutorials: videos and pictures ship with the app, so they work offline
+import roboticsConnectThumb from './robotics/connect-thumb.jpg';
+import roboticsLedOnThumb from './robotics/led-on-thumb.jpg';
+import roboticsLedOffThumb from './robotics/led-off-thumb.jpg';
+import roboticsLedBlinkThumb from './robotics/led-blink-thumb.jpg';
+import roboticsLedInBoard from './robotics/led-in-board.jpg';
+import roboticsLedBlinkBuild from './robotics/led-blink-build.mp4';
+import roboticsLedBlinkResult from './robotics/led-blink-result.mp4';
+
 export const CATEGORIES = {
+    robotics: 'robotics', // shown first
     gettingStarted: 'gettingStarted',
     basics: 'basics',
     intermediate: 'intermediate',
@@ -73,6 +83,158 @@ export const CATEGORIES = {
 };
 
 export default {
+
+    // Robotics tutorials, made from one screen recording. Each video step plays
+    // only its part of the recording (start/end in seconds). The last step of each
+    // tutorial offers the next one.
+    'robotics-connect': {
+        name: (
+            <FormattedMessage
+                defaultMessage="Connect your board"
+                description="Name for the Robotics Connect your board tutorial"
+                id="gui.howtos.robotics-connect.name"
+            />
+        ),
+        tags: ['robotics', 'connect', 'esp32', 'usb', 'board', 'start'],
+        category: CATEGORIES.robotics,
+        img: roboticsConnectThumb,
+        steps: [{
+            title: (
+                <FormattedMessage
+                    defaultMessage="Plug in the board and click Connect"
+                    description="Step name for 'Plug in the board and click Connect' step"
+                    id="gui.howtos.robotics-connect.step_connect"
+                />
+            ),
+            localVideo: roboticsLedBlinkBuild,
+            start: 0
+        }, {
+            title: (
+                <FormattedMessage
+                    defaultMessage="Add the ESP32 blocks"
+                    description="Step name for 'Add the ESP32 blocks' step"
+                    id="gui.howtos.robotics-connect.step_extension"
+                />
+            ),
+            localVideo: roboticsLedBlinkBuild,
+            start: 5.5
+        }, {
+            deckIds: ['robotics-led-on', 'robotics-led-blink']
+        }]
+    },
+
+    'robotics-led-on': {
+        name: (
+            <FormattedMessage
+                defaultMessage="Turn an LED on"
+                description="Name for the Robotics Turn an LED on tutorial"
+                id="gui.howtos.robotics-led-on.name"
+            />
+        ),
+        tags: ['robotics', 'led', 'light', 'on', 'high', 'pin', 'upload', 'taa'],
+        category: CATEGORIES.robotics,
+        img: roboticsLedOnThumb,
+        steps: [{
+            title: (
+                <FormattedMessage
+                    defaultMessage="Push an LED into the board"
+                    description="Step name for 'Push an LED into the board' step"
+                    id="gui.howtos.robotics-led-on.step_putLed"
+                />
+            ),
+            imageSrc: roboticsLedInBoard
+        }, {
+            title: (
+                <FormattedMessage
+                    defaultMessage="Start with 'when ESP32 starts' and 'forever'"
+                    description="Step name for 'Start with 'when ESP32 starts' and 'forever'' step"
+                    id="gui.howtos.robotics-led-on.step_start"
+                />
+            ),
+            localVideo: roboticsLedBlinkBuild,
+            start: 9
+        }, {
+            title: (
+                <FormattedMessage
+                    defaultMessage="Set the pin to HIGH and click Upload: the LED turns on"
+                    description="Step name for 'Set the pin to HIGH and click Upload: the LED turns on' step"
+                    id="gui.howtos.robotics-led-on.step_on"
+                />
+            ),
+            localVideo: roboticsLedBlinkBuild,
+            start: 14.5
+        }, {
+            deckIds: ['robotics-led-off', 'robotics-led-blink']
+        }]
+    },
+
+    'robotics-led-off': {
+        name: (
+            <FormattedMessage
+                defaultMessage="Turn an LED off"
+                description="Name for the Robotics Turn an LED off tutorial"
+                id="gui.howtos.robotics-led-off.name"
+            />
+        ),
+        tags: ['robotics', 'led', 'light', 'off', 'low', 'pin', 'upload', 'taa'],
+        category: CATEGORIES.robotics,
+        img: roboticsLedOffThumb,
+        steps: [{
+            title: (
+                <FormattedMessage
+                    defaultMessage="Change HIGH to LOW and click Upload: the LED turns off"
+                    description="Step name for 'Change HIGH to LOW and click Upload: the LED turns off' step"
+                    id="gui.howtos.robotics-led-off.step_off"
+                />
+            ),
+            localVideo: roboticsLedBlinkBuild,
+            start: 56.5
+        }, {
+            deckIds: ['robotics-led-blink', 'robotics-led-on']
+        }]
+    },
+
+    'robotics-led-blink': {
+        name: (
+            <FormattedMessage
+                defaultMessage="Blink an LED"
+                description="Name for the Robotics Blink an LED tutorial"
+                id="gui.howtos.robotics-led-blink.name"
+            />
+        ),
+        tags: ['robotics', 'led', 'light', 'blink', 'wait', 'pin', 'upload', 'taa'],
+        category: CATEGORIES.robotics,
+        img: roboticsLedBlinkThumb,
+        steps: [{
+            title: (
+                <FormattedMessage
+                    defaultMessage="Watch the whole video, from connecting to blinking"
+                    description="Step name for 'Watch the whole video, from connecting to blinking' step"
+                    id="gui.howtos.robotics-led-blink.step_whole"
+                />
+            ),
+            localVideo: roboticsLedBlinkBuild
+        }, {
+            title: (
+                <FormattedMessage
+                    defaultMessage="Add 'wait 1 seconds', the pin LOW, 'wait 1 seconds', then Upload"
+                    description="Step name for 'Add 'wait 1 seconds', the pin LOW, 'wait 1 seconds', then Upload' step"
+                    id="gui.howtos.robotics-led-blink.step_blink"
+                />
+            ),
+            localVideo: roboticsLedBlinkBuild,
+            start: 70
+        }, {
+            title: (
+                <FormattedMessage
+                    defaultMessage="Your LED blinks!"
+                    description="Step name for 'Your LED blinks!' step"
+                    id="gui.howtos.robotics-led-blink.step_result"
+                />
+            ),
+            localVideo: roboticsLedBlinkResult
+        }]
+    },
 
     'intro-move-sayhello': {
         name: (

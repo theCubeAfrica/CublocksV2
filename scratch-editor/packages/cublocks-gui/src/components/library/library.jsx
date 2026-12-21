@@ -28,6 +28,11 @@ const messages = defineMessages({
     },
     // Strings here need to be defined statically
     // https://formatjs.io/docs/getting-started/message-declaration/#pre-declaring-using-definemessage-for-later-consumption-less-recommended
+    [CATEGORIES.robotics]: {
+        id: `gui.library.robotics`,
+        defaultMessage: 'Robotics',
+        description: 'Label for robotics tutorials category'
+    },
     [CATEGORIES.gettingStarted]: {
         id: `gui.library.gettingStarted`,
         defaultMessage: 'Getting Started',

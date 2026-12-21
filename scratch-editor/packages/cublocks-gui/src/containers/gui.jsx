@@ -31,8 +31,10 @@ import {activateDeck} from '../reducers/cards';
 
 // Show the "Getting Started" tutorial the first time someone opens the editor.
 // The flag lives in localStorage, so it is per computer (desktop app) or per browser (website).
-const FIRST_RUN_TUTORIAL_KEY = 'cublocks:firstRunTutorialShown:robotics';
-const FIRST_RUN_TUTORIAL_DECK = 'intro-move-sayhello'; // "Getting Started"
+// New key: people who already saw Scratch's "Getting Started" here see the
+// Robotics tutorial once too.
+const FIRST_RUN_TUTORIAL_KEY = 'cublocks:firstRunTutorialShown:robotics-led-blink';
+const FIRST_RUN_TUTORIAL_DECK = 'robotics-connect'; // "Connect your board"
 
 
 import FontLoaderHOC from '../lib/font-loader-hoc.jsx';

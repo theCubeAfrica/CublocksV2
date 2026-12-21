@@ -149,6 +149,108 @@ VideoStep.propTypes = {
     video: PropTypes.string.isRequired
 };
 
+/**
+ * A video that ships with the app (Robotics tutorials), so it also plays offline.
+ * "start" (seconds) begins at that point; the video then plays on to the end.
+ * An optional "end" stops it there instead.
+ */
+class LocalVideoStep extends React.Component {
+    constructor (props) {
+        super(props);
+        this.videoRef = React.createRef();
+        this.handleLoaded = this.handleLoaded.bind(this);
+        this.handleTime = this.handleTime.bind(this);
+        this.handlePlay = this.handlePlay.bind(this);
+        this.handleEnded = this.handleEnded.bind(this);
+    }
+    componentDidMount () {
+        // The video may already be loaded (same file as the previous card)
+        const video = this.videoRef.current;
+        if (video && video.readyState >= 1) this.handleLoaded();
+        this.autoPlay();
+    }
+    // Start playing as soon as the card opens, and keep playing.
+    // If the browser blocks sound without a click, play without sound.
+    autoPlay () {
+        const video = this.videoRef.current;
+        if (!video || !this.props.expanded) return;
+        const attempt = video.play();
+        if (attempt && attempt.catch) {
+            attempt.catch(() => {
+                video.muted = true;
+                video.play().catch(() => {});
+            });
+        }
+    }
+    componentDidUpdate (prevProps) {
+        const video = this.videoRef.current;
+        if (!video) return;
+        // Pause when the card is made small, play again when it is opened
+        if (prevProps.expanded && !this.props.expanded) video.pause();
+        if (!prevProps.expanded && this.props.expanded) this.autoPlay();
+    }
+    handleLoaded () {
+        const video = this.videoRef.current;
+        const start = this.props.start || 0;
+        if (video && Math.abs(video.currentTime - start) > 0.3) video.currentTime = start;
+    }
+    handleTime () {
+        const video = this.videoRef.current;
+        if (video && this.props.end && video.currentTime >= this.props.end) {
+            video.pause();
+            video.currentTime = this.props.end;
+        }
+    }
+    handleEnded () {
+        // Only at the real end of the video: go back to this step's start (ready to replay)
+        const video = this.videoRef.current;
+        if (video && video.duration && video.currentTime >= video.duration - 0.5) {
+            video.currentTime = this.props.start || 0;
+        }
+    }
+    handlePlay () {
+        // Pressing play at an "end" stop starts this step again. (Dragging the bar
+        // to any other part of the video is allowed.)
+        const video = this.videoRef.current;
+        if (!video) return;
+        if (this.props.end && video.currentTime >= this.props.end - 0.2) {
+            video.currentTime = this.props.start || 0;
+        }
+    }
+    render () {
+        return (<Fragment>
+            {this.props.title ? <div className={styles.stepTitle}>{this.props.title}</div> : null}
+            <div className={styles.stepLocalVideoContainer}>
+                <video
+                    className={styles.stepLocalVideo}
+                    controls
+                    controlsList="nodownload noplaybackrate"
+                    disablePictureInPicture
+                    key={`${this.props.src}#${this.props.start || 0}`}
+                    autoPlay
+                    playsInline
+                    preload="auto"
+                    ref={this.videoRef}
+                    // "#t=" makes the browser itself start at the chapter
+                    src={this.props.start ? `${this.props.src}#t=${this.props.start}` : this.props.src}
+                    onEnded={this.handleEnded}
+                    onLoadedMetadata={this.handleLoaded}
+                    onPlay={this.handlePlay}
+                    onTimeUpdate={this.handleTime}
+                />
+            </div>
+        </Fragment>);
+    }
+}
+
+LocalVideoStep.propTypes = {
+    end: PropTypes.number,
+    expanded: PropTypes.bool.isRequired,
+    src: PropTypes.string.isRequired,
+    start: PropTypes.number,
+    title: PropTypes.node
+};
+
 const ImageStep = ({title, image}) => (<Fragment>
     <div className={styles.stepTitle}>
         {title}
@@ -358,6 +460,19 @@ const Cards = props => {
                                     onActivateDeckFactory={onActivateDeckFactory}
                                     onShowAll={onShowAll}
                                 />
+                            ) : steps[step].localVideo ? (
+                                <LocalVideoStep
+                                    end={steps[step].end}
+                                    expanded={expanded}
+                                    src={steps[step].localVideo}
+                                    start={steps[step].start}
+                                    title={steps[step].title}
+                                />
+                            ) : steps[step].imageSrc ? (
+                                <ImageStep
+                                    image={steps[step].imageSrc}
+                                    title={steps[step].title}
+                                />
                             ) : (
                                 steps[step].video ? (
                                     showVideos ?
@@ -405,6 +520,10 @@ Cards.propTypes = {
                 title: PropTypes.node,
                 image: PropTypes.string,
                 video: PropTypes.string,
+                localVideo: PropTypes.string,
+                imageSrc: PropTypes.string,
+                start: PropTypes.number,
+                end: PropTypes.number,
                 deckIds: PropTypes.arrayOf(PropTypes.string)
             }))
         })

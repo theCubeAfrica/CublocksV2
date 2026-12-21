@@ -878,13 +878,13 @@ The **Python** tab in Robotics mode now has the main features of Thonny, so pupi
 
 | Feature | How to use it |
 |---------|---------------|
-| Several files open at once | Tabs above the editor. The first tab, **From blocks**, is the code made from the blocks (as before). Files on the board show as `[ name.py ]`, and unsaved changes show `*`. |
+| Several files open at once | Tabs above the editor. With many tabs the tab row scrolls sideways (mouse wheel or scrollbar) instead of making the page wider; the tab you work on stays in view, and long names end with "…" (full name on hover). The first tab, **From blocks**, is the code made from the blocks (as before). Files on the board show as `[ name.py ]`, and unsaved changes show `*`. |
 | New file | **New** (Ctrl+N) |
 | Open | **Open** (Ctrl+O), then **This computer** or **MicroPython device** |
 | Save / Save as | **Save** (Ctrl+S) saves back to where the file came from. **Save as** (Ctrl+Shift+S) asks **This computer** or **MicroPython device**. Saving as `main.py` on the board makes it run every time the board starts. |
 | This computer half | Desktop app: starts in your home folder (then remembers the last folder). The folder button opens the app's "choose a folder" window; the row with ↑ goes to the folder above. Hidden files are not shown. Web browser (Chrome/Edge): press **Choose folder** to show a folder. |
 | Board file dialog | Lists the files and folders on the board with their sizes (bytes). Double-click a folder to open it; the up arrow goes back. Inside a folder its name is shown (e.g. `MicroPython device › lib`); at the top level nothing extra is shown. |
-| Files panel | Left side (**Files** button shows or hides it), in two halves like Thonny with a divider you can drag (or move with the arrow keys): **This computer** on top and **MicroPython device** below, each with file sizes. **One click shows a file's code in the editor**; **Run** then runs it. **Upload to board** copies the selected computer file into the board folder shown below; **Download** copies the selected board file into the computer folder shown above (desktop app). Both ask before replacing a file with the same name. **Delete** removes the selected board file (click twice to confirm). |
+| Files panel | Left side (**Files** button shows or hides it), in two halves with a divider you can drag (or move with the arrow keys): **MicroPython device** on top and **This computer** below, each with file sizes. **One click shows a file's code in the editor**; **Run** then runs it. **Upload to board** copies the selected computer file into the board folder shown above; **Download** copies the selected board file into the computer folder shown below (desktop app). Both ask before replacing a file with the same name. **Delete** removes the selected board file (click twice to confirm). |
 | Run | **Run** (F5) runs the code in the open tab on the board. Output and errors appear in the Shell. If the tab has no code (for example **From blocks** with no blocks yet), a message says so; if a file printed nothing (a module that only defines functions), the message says that too. |
 | Stop | **Stop** (Ctrl+F2) stops the running program (Ctrl+C), including a `main.py` that runs forever. |
 | Shell | Below the editor: the board's `>>>` prompt, with Connect / Disconnect, Stop, Reset and Clear. Thonny colours on a white background: purple `>>>`, black for what you type, blue for what the program prints, red for errors, grey for board messages. The Terminal tab uses the same colours. |
@@ -934,3 +934,98 @@ For the website, upload `cublocks-gui/build` to `/Robotics/` without its `index.
 ## 6. Testing
 
 Tested in Chromium against a simulated MicroPython board (raw REPL protocol, real Python execution): listing files and folders, opening from the Files panel and the dialog, saving a new file and re-saving it, a 400-line file with Swahili characters, running a script with output and an error, stopping an endless loop, deleting a file, and the Shell. Still to test on a real ESP32.
+
+---
+
+# Robotics Tutorial Videos (December 21, 2026)
+
+Robotics mode has its own tutorials, made from one screen recording and the videos/photos of the real board. They are only in Robotics; Games & Animations is unchanged.
+
+**Robotics shows only Robotics tutorials.** Scratch's tutorials (Getting Started, Animate a Sprite, …) and their Animation / Art / Music / Games / Stories filter buttons are hidden in Robotics; they stay in Games & Animations.
+
+**First run:** the first time the Robotics editor opens, **Connect your board** opens by itself (before, Scratch's "Getting Started" did). People who already saw "Getting Started" there see it once too.
+
+## 2. How it works
+
+The page talks to MicroPython's **raw REPL** (Ctrl+A) over the same USB serial connection, as Thonny does. While the Python tab reads or writes files, the board's answers go to the Python tab instead of the Terminal; afterwards the board returns to the normal `>>>` prompt. File contents travel as hex, so any character (Swahili, symbols) is kept exactly.
+
+## 3. Other fix
+
+**The Terminal showed every typed command twice.** The board already echoes what you type after its own `>>> ` prompt, and the page added the command a second time. The page no longer adds it.
+
+## 4. Files
+
+| File | Change |
+|------|--------|
+| `scratch-editor/packages/cublocks-gui/src/lib/micropython-device.js` | **New.** Talks to the board: list folders, read, write, delete files, run and stop a script |
+| `scratch-editor/packages/cublocks-gui/src/components/python-workspace/python-workspace.jsx` | **New.** The Thonny-style Python tab (toolbar, file tabs, dialogs, Files panel, Shell) |
+| `scratch-editor/packages/cublocks-gui/src/components/python-workspace/python-workspace.css` | **New.** Its styles |
+| `scratch-editor/packages/cublocks-gui/src/components/gui/gui.jsx` | Python tab uses the new workspace; serial data goes to the workspace while it talks to the board; terminal output capped at 100,000 characters; command echo fix; menu-bar Run/Upload wait if the board is busy |
+| `scratch-editor/packages/cublocks-gui/src/components/terminal-panel/terminal-panel.jsx` and `.css` | Smaller "Shell" version for the Python tab |
+| `cublocks-desktop/src/main/FileFilters.js` | "Python File" (.py) type in the desktop Save window |
+| `cublocks-desktop/src/main/index.js` | Desktop windows for the Python tab: choose a folder, Save and Open a .py file (`cb-choose-folder`, `cb-save-python-file`, `cb-open-python-file`) |
+| `scratch-editor/packages/cublocks-gui/src/lib/computer-files.js` | **New.** Lists and reads/writes files on this computer (desktop: Node `fs`; browser: folder picker) |
+
+The old single editor (`components/AceTab/AceTab.jsx`) is no longer used by the Python tab.
+
+## 5. Build
+
+```bash
+cd ~/CublocksV2/scratch-editor
+NODE_ENV=production NODE_OPTIONS="--max-old-space-size=2048" npm run build -w packages/cublocks-gui
+```
+
+For the website, upload `cublocks-gui/build` to `/Robotics/` without its `index.html` and raise the `?v=` number in `/Robotics/index.html`. The desktop app picks the change up on its next build (`cd ~/CublocksV2/cublocks-desktop && npm start`).
+
+## 6. Testing
+
+Tested in Chromium against a simulated MicroPython board (raw REPL protocol, real Python execution): listing files and folders, opening from the Files panel and the dialog, saving a new file and re-saving it, a 400-line file with Swahili characters, running a script with output and an error, stopping an endless loop, deleting a file, and the Shell. Still to test on a real ESP32.
+
+---
+
+# Robotics Tutorial Videos (December 21, 2026)
+
+Robotics mode has its own tutorials, made from one screen recording and the videos/photos of the real board. They are only in Robotics; Games & Animations is unchanged.
+
+**Robotics shows only Robotics tutorials.** Scratch's tutorials (Getting Started, Animate a Sprite, …) and their Animation / Art / Music / Games / Stories filter buttons are hidden in Robotics; they stay in Games & Animations.
+
+**First run:** the first time the Robotics editor opens, **Connect your board** opens by itself (before, Scratch's "Getting Started" did). People who already saw "Getting Started" there see it once too.
+
+## 1. The four tutorials (Tutorials → Robotics)
+
+| Tile | Cards |
+|------|-------|
+| **Connect your board** | Plug in the board and click Connect (video from 0 s) · Add the ESP32 blocks (from 5.5 s) · More things to try |
+| **Turn an LED on** | Push an LED into the board (photo) · Start with "when ESP32 starts" and "forever" (from 9 s) · Set the pin to HIGH and click Upload: the LED turns on (from 14.5 s) · More things to try |
+| **Turn an LED off** | Change HIGH to LOW and click Upload: the LED turns off (from 56.5 s) · More things to try |
+| **Blink an LED** | Watch the whole video, from connecting to blinking (full 2 min) · Add "wait 1 seconds", the pin LOW, "wait 1 seconds", then Upload (from 70 s) · Your LED blinks! (video of the real board) |
+
+Each video card **starts playing by itself** when the card opens, at its own step of the screen recording, and **plays on to the end of the full 2-minute video** (you can also drag the bar to any part). Shrinking the card pauses it; opening it again continues. If the browser does not allow sound before the first click, the video plays without sound (the recording has only mouse clicks). When the video ends it goes back to that step's start, so pressing play replays it. The last card ("More things to try!") offers the next tutorials, in the order Connect → On → Off → Blink.
+
+## 2. How it works
+
+- The videos and pictures ship **inside the app** (`static/assets/`), so the tutorials work without internet, on the website and in the desktop app. (Scratch's own tutorials stream from Wistia.)
+- Tutorial cards can show a video from the app (`localVideo`, with optional `start` in seconds, and an optional `end` to stop early) and a picture from the app (`imageSrc`). The start is also put in the video address (`#t=`), so the browser starts there itself.
+- Jumping into the middle of a video needs a web server that supports "range requests". Apache and nginx (the website) and the desktop app do; Python's simple `http.server` does not.
+
+## 3. Adding another Robotics tutorial
+
+1. Put the video (`.mp4`, H.264) and pictures in `scratch-editor/packages/cublocks-gui/src/lib/libraries/decks/robotics/`. Run `ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4` so it starts playing quickly online. Tile pictures are 590 × 332 pixels.
+2. In `scratch-editor/packages/cublocks-gui/src/lib/libraries/decks/index.jsx`, import the files and add a tutorial next to the others with `category: CATEGORIES.robotics`.
+3. Each step: `{title: …, localVideo: video, start: 0}` or `{title: …, imageSrc: picture}`; a last step `{deckIds: ['id-1', 'id-2']}` offers the next tutorials. Every tutorial needs at least one step with a `title`, otherwise the desktop app hides it.
+
+## 4. Files
+
+| File | Change |
+|------|--------|
+| `scratch-editor/packages/cublocks-gui/src/lib/libraries/decks/robotics/led-blink-build.mp4` | **New.** Screen recording (from WhatsApp video, 2:03) |
+| `scratch-editor/packages/cublocks-gui/src/lib/libraries/decks/robotics/led-blink-result.mp4` | **New.** The real LED blinking (8 s) |
+| `scratch-editor/packages/cublocks-gui/src/lib/libraries/decks/robotics/*.jpg` | **New.** Tile pictures (connect, LED on, LED off, blink) and the "LED in the board" photo |
+| `scratch-editor/packages/cublocks-gui/src/lib/libraries/decks/index.jsx` | The four Robotics tutorials and the `robotics` category |
+| `scratch-editor/packages/cublocks-gui/src/components/cards/cards.jsx` and `card.css` | Video and picture steps from the app |
+| `scratch-editor/packages/cublocks-gui/src/components/library/library.jsx` | "Robotics" group title |
+| `scratch-editor/packages/cublocks-gui/src/containers/tips-library.jsx` | Robotics tutorial list shows only Robotics tutorials, no Scratch filter buttons |
+| `scratch-editor/packages/cublocks-gui/src/containers/gui.jsx` | First-run tutorial is Connect your board (key `cublocks:firstRunTutorialShown:robotics-led-blink`) |
+| `scratch-editor/packages/cublocks-gui/webpack.config.js` | `.mp4` files are bundled like pictures |
+
+The card titles are in English for now (Swahili still to add).

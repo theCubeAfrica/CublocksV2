@@ -304,3 +304,21 @@
 .hidden {
     display: none;
 }
+
+/* Videos that ship with the app (Robotics tutorials) */
+.step-local-video-container {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 0 1rem 0.5rem;
+    box-sizing: border-box;
+}
+
+.step-local-video {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 205px; /* fits under the step title inside the card, with the play controls */
+    border-radius: 0.5rem;
+    background: #000000;
+}

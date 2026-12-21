@@ -120,6 +120,7 @@
     flex: 1;
     display: flex;
     min-height: 0;
+    min-width: 0;
 }
 
 .editor-column {
@@ -133,17 +134,37 @@
 
 .file-tabs {
     display: flex;
+    flex-shrink: 0;
     gap: 2px;
+    /* Many tabs scroll sideways inside this row. "width: 0; min-width: 100%"
+       stops the row from making the whole page wider. */
+    width: 0;
+    min-width: 100%;
+    box-sizing: border-box;
     padding: 6px 8px 0;
     background: #f4f6fa;
     border-bottom: 1px solid #dde3ec;
     overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #c3cad5 transparent;
+}
+
+.file-tabs::-webkit-scrollbar {
+    height: 6px;
+}
+
+.file-tabs::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: #c3cad5;
 }
 
 .file-tab {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 6px;
+    max-width: 220px;
     padding: 6px 8px 6px 12px;
     border: 1px solid transparent;
     border-bottom: none;
@@ -665,4 +686,16 @@
 .note-button {
     display: flex;
     margin-top: 10px;
+}
+
+/* Long file names in tabs end with "…" (the full name shows on hover) */
+.tab-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.workspace {
+    min-width: 0;
 }

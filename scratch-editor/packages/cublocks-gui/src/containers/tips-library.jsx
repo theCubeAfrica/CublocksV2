@@ -3,8 +3,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {injectIntl, intlShape, defineMessages} from 'react-intl';
 
-import decksLibraryContent from '../lib/libraries/decks/index.jsx';
-import tutorialTags from '../lib/libraries/tutorial-tags';
+import decksLibraryContent, {CATEGORIES} from '../lib/libraries/decks/index.jsx';
 
 import analytics from '../lib/analytics';
 import {PLATFORM} from '../lib/platform.js';
@@ -73,6 +72,8 @@ class TipsLibrary extends React.PureComponent {
                  */
                 
                 const deck = decksLibraryContent[id];
+                // Robotics mode shows only its own tutorials (not Scratch's Games & Animations ones)
+                if (deck.category !== CATEGORIES.robotics) return false;
                 const isProjectTutorial = Object.prototype.hasOwnProperty.call(deck, 'requiredProjectId');
                 const isVideoOnlyTutorial = decksLibraryContent[id].steps.filter(s => s.title).length === 0;
 
@@ -109,7 +110,6 @@ class TipsLibrary extends React.PureComponent {
                 filterable
                 data={decksLibraryThumbnailData}
                 id="tipsLibrary"
-                tags={tutorialTags}
                 title={this.props.intl.formatMessage(messages.tipsLibraryTitle)}
                 visible={this.props.visible}
                 onItemSelected={this.handleItemSelect}

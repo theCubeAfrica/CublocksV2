@@ -333,8 +333,8 @@ DeviceDialog.propTypes = {
 };
 
 /* ---------- Files panel (Thonny: View > Files) ----------
-   Two halves with a divider you can drag: "This computer" on top and the
-   "MicroPython device" below, like Thonny. */
+   Two halves with a divider you can drag: the "MicroPython device" on top and
+   "This computer" below. */
 
 // One list of files (used by both halves)
 const FileList = ({items, selected, emptyText, onPick}) => (
@@ -364,7 +364,7 @@ FileList.propTypes = {
     selected: PropTypes.string
 };
 
-// Top half: files on this computer
+// Bottom half: files on this computer
 const ComputerPane = ({folder, onFolderChange, refreshKey, canUpload, boardNames, onItems, onOpen, onUpload,
     onMessage}) => {
     const [items, setItems] = useState(null);
@@ -494,7 +494,7 @@ const ComputerPane = ({folder, onFolderChange, refreshKey, canUpload, boardNames
                     className={`${styles.button} ${confirmUpload ? styles.buttonDanger : ''}`}
                     disabled={!selected || !canUpload}
                     onClick={upload}
-                    title={canUpload ? 'Copy the selected file to the board' : 'Connect the board first'}
+                    title={canUpload ? 'Copy the selected file to the board folder shown above' : 'Connect the board first'}
                 >
                     <Icon name="upload" />
                     {confirmUpload ? 'Replace on board?' : 'Upload to board'}
@@ -515,7 +515,7 @@ ComputerPane.propTypes = {
     refreshKey: PropTypes.number
 };
 
-// Bottom half: files on the board
+// Top half: files on the board
 const DevicePane = ({device, isConnected, dir, onDirChange, refreshKey, onItems, canDownload, computerNames,
     onOpen, onDownload, onMessage}) => {
     const [items, setItems] = useState(null);
@@ -634,7 +634,7 @@ const DevicePane = ({device, isConnected, dir, onDirChange, refreshKey, onItems,
                         className={`${styles.button} ${confirm === 'download' ? styles.buttonDanger : ''}`}
                         disabled={!selectedItem || selectedItem.isDir}
                         onClick={download}
-                        title="Copy the selected file to the folder shown above"
+                        title="Copy the selected file to the computer folder shown below"
                     >
                         <Icon name="download" />
                         {confirm === 'download' ? 'Replace on computer?' : 'Download'}
@@ -678,7 +678,7 @@ const FilesPanel = ({top, bottom}) => {
         } catch (e) {
             // ignore
         }
-        return 0.45;
+        return 0.55; // board half a little bigger by default
     });
     const boxRef = useRef(null);
 
@@ -777,9 +777,24 @@ const PythonWorkspace = ({
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState({text: '', error: false});
     const fileInputRef = useRef(null);
+    const tabsRef = useRef(null);
     const untitledCount = useRef(0);
 
     const activeTab = tabs.find(t => t.id === activeId) || tabs[0];
+
+    // Keep the tab you are working on in view when there are many tabs
+    useEffect(() => {
+        const row = tabsRef.current;
+        const tab = row && row.querySelector('[aria-selected="true"]');
+        if (tab && tab.scrollIntoView) tab.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    }, [activeId, tabs.length]);
+
+    // The mouse wheel scrolls the tab row sideways
+    const onTabsWheel = e => {
+        const row = tabsRef.current;
+        if (!row || row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        row.scrollLeft += e.deltaY;
+    };
 
     const showMessage = useCallback((text, error = false) => setMessage({text, error}), []);
 
@@ -1240,19 +1255,6 @@ const PythonWorkspace = ({
                 {showFiles ? (
                     <FilesPanel
                         top={
-                            <ComputerPane
-                                folder={computerFolder}
-                                onFolderChange={changeComputerFolder}
-                                refreshKey={computerRefresh}
-                                canUpload={isConnected && Boolean(device) && !locked}
-                                boardNames={boardNames}
-                                onItems={setComputerNames}
-                                onOpen={openComputerRef}
-                                onUpload={uploadToBoard}
-                                onMessage={showMessage}
-                            />
-                        }
-                        bottom={
                             <DevicePane
                                 device={device}
                                 isConnected={isConnected}
@@ -1268,6 +1270,19 @@ const PythonWorkspace = ({
                                 onMessage={showMessage}
                             />
                         }
+                        bottom={
+                            <ComputerPane
+                                folder={computerFolder}
+                                onFolderChange={changeComputerFolder}
+                                refreshKey={computerRefresh}
+                                canUpload={isConnected && Boolean(device) && !locked}
+                                boardNames={boardNames}
+                                onItems={setComputerNames}
+                                onOpen={openComputerRef}
+                                onUpload={uploadToBoard}
+                                onMessage={showMessage}
+                            />
+                        }
                     />
                 ) : null}
 
@@ -1280,6 +1295,8 @@ const PythonWorkspace = ({
                         className={styles.fileTabs}
                         role="tablist"
                         data-tabs="true"
+                        ref={tabsRef}
+                        onWheel={onTabsWheel}
                     >
                         {tabs.map(t => (
                             <div
@@ -1294,7 +1311,7 @@ const PythonWorkspace = ({
                                 title={t.path || t.name}
                             >
                                 {t.location === 'blocks' ? <Icon name="blocks" /> : null}
-                                <span>{tabTitle(t)}{isDirty(t) ? ' *' : ''}</span>
+                                <span className={styles.tabLabel}>{tabTitle(t)}{isDirty(t) ? ' *' : ''}</span>
                                 {t.id === BLOCKS_TAB_ID ? null : (
                                     <button
                                         type="button"
