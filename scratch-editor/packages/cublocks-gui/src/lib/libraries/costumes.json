@@ -8676,21 +8676,6 @@
         "rotationCenterY": 84
     },
     {
-        "name": "Rainbow",
-        "tags": [
-            "things",
-            "flying",
-            "drawing",
-            "color"
-        ],
-        "assetId": "033979eba12e4572b2520bd93a87583e",
-        "bitmapResolution": 1,
-        "dataFormat": "svg",
-        "md5ext": "033979eba12e4572b2520bd93a87583e.svg",
-        "rotationCenterX": 72,
-        "rotationCenterY": 36
-    },
-    {
         "name": "Referee-a",
         "tags": [
             "sports",

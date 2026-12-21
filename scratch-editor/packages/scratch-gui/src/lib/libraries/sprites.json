@@ -10775,40 +10775,6 @@
         "blocks": {}
     },
     {
-        "name": "Rainbow",
-        "tags": [
-            "things",
-            "flying",
-            "drawing",
-            "color"
-        ],
-        "isStage": false,
-        "variables": {},
-        "costumes": [
-            {
-                "assetId": "033979eba12e4572b2520bd93a87583e",
-                "name": "rainbow",
-                "bitmapResolution": 1,
-                "md5ext": "033979eba12e4572b2520bd93a87583e.svg",
-                "dataFormat": "svg",
-                "rotationCenterX": 72,
-                "rotationCenterY": 36
-            }
-        ],
-        "sounds": [
-            {
-                "assetId": "83a9787d4cb6f3b7632b4ddfebf74367",
-                "name": "pop",
-                "dataFormat": "wav",
-                "format": "",
-                "rate": 44100,
-                "sampleCount": 1032,
-                "md5ext": "83a9787d4cb6f3b7632b4ddfebf74367.wav"
-            }
-        ],
-        "blocks": {}
-    },
-    {
         "name": "Referee",
         "tags": [
             "sports",

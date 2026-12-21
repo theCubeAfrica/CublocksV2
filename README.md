@@ -1029,3 +1029,16 @@ Each video card **starts playing by itself** when the card opens, at its own ste
 | `scratch-editor/packages/cublocks-gui/webpack.config.js` | `.mp4` files are bundled like pictures |
 
 The card titles are in English for now (Swahili still to add).
+
+---
+
+# Rainbow Removed from the Libraries (December 21, 2026)
+
+The **Rainbow** sprite is no longer in **Choose a Sprite**, and the Rainbow costume is no longer in **Choose a Costume**, in both Games & Animations and Robotics. Only the Rainbow entries were deleted; all other sprites and costumes are unchanged. Projects that already use the Rainbow still open, because its picture file stays in `static/assets/`.
+
+| File | Change |
+|------|--------|
+| `scratch-editor/packages/scratch-gui/src/lib/libraries/sprites.json` | Rainbow sprite removed (339 → 338 sprites) |
+| `scratch-editor/packages/scratch-gui/src/lib/libraries/costumes.json` | Rainbow costume removed (886 → 885 costumes) |
+| `scratch-editor/packages/cublocks-gui/src/lib/libraries/sprites.json` | Rainbow sprite removed (339 → 338 sprites) |
+| `scratch-editor/packages/cublocks-gui/src/lib/libraries/costumes.json` | Rainbow costume removed (886 → 885 costumes) |
