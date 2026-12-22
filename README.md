@@ -1200,7 +1200,7 @@ chmod +x telemetry-server/auto-deploy.sh
 Now:
 
 - **The app sends a "still here" signal every 2 minutes** while it is open (`app::heartbeat`). It is only sent if the user agreed to share usage data, it isn't queued when offline, and the server doesn't save it; it only updates "Online now".
-- **The app waits for "app closed" to be sent before quitting.** The window disappears straight away, and the app waits at most 2 seconds. If it can't be sent (no internet), it is kept and sent next time.
+- **The app waits for "app closed" to be sent before quitting.** The window disappears straight away, and the app waits at most 8 seconds (2 seconds was too short over slower internet: each send opens a new secure connection). If it can't be sent, it is kept and sent next time. The log says how long it took, or why it failed.
 - **The server counts a computer as online** only when its last open/close was "app opened" **and** it was heard from in the last 5 minutes (`ONLINE_MINUTES` in `.env` to change it). A closed app drops off at once; a switched-off computer within 5 minutes.
 - **The dashboard updates "Online now" every 15 seconds** without reloading the page (`/dashboard/online`, signed in only), and shows when each computer was last heard from.
 - After a server restart, computers heard from in the last 5 minutes are still counted.
@@ -1211,7 +1211,7 @@ Apps built before this change don't send "still here", so they count as online f
 |------|--------|
 | `cublocks-desktop/src/main/telemetry/TelemetryClient.js` | `sendNow()`: send one event straight away, with a time limit |
 | `cublocks-desktop/src/main/ScratchDesktopTelemetry.js` | "Still here" every 2 minutes; "app closed" sent directly, returns a promise |
-| `cublocks-desktop/src/main/index.js` | Waits (max 2 s) for "app closed" before quitting, from Leave and from any other quit |
+| `cublocks-desktop/src/main/index.js` | Waits (max 8 s) for "app closed" before quitting, from Leave and from any other quit |
 | `telemetry-server/server.js` | 5-minute online rule, "still here" not stored, `/dashboard/online` |
 | `telemetry-server/views/dashboard.ejs` | Online now updates every 15 s; "Last heard" column |
 | `telemetry-server/public/portal.css` | Hidden elements stay hidden |

@@ -218,13 +218,23 @@ class TelemetryClient {
                 ...additionalFields,
             };
             let done = false;
-            const finish = (ok) => {
+            const started = Date.now();
+            const quiet = eventName === "app::heartbeat";
+            const finish = (ok, why) => {
                 if (done) return;
                 done = true;
                 clearTimeout(timer);
+                if (!quiet) {
+                    const secs = ((Date.now() - started) / 1000).toFixed(1);
+                    console.info(
+                        ok
+                            ? `Telemetry: Sent event "${eventName}" directly (${secs} s)`
+                            : `Telemetry: Could not send event "${eventName}" directly: ${why} (${secs} s); it will be sent next time`
+                    );
+                }
                 resolve(ok);
             };
-            const timer = setTimeout(() => finish(false), timeoutMs);
+            const timer = setTimeout(() => finish(false, "no answer in time"), timeoutMs);
             try {
                 nets(
                     {
@@ -236,14 +246,11 @@ class TelemetryClient {
                     },
                     (err, res) => {
                         const ok = !err && res && res.statusCode >= 200 && res.statusCode < 300;
-                        if (eventName !== "app::heartbeat") {
-                            console.info(`Telemetry: ${ok ? "Sent" : "Could not send"} event "${eventName}" directly`);
-                        }
-                        finish(ok);
+                        finish(ok, err ? err.message : `server answered ${res && res.statusCode}`);
                     }
                 );
             } catch (e) {
-                finish(false);
+                finish(false, e.message);
             }
         });
     }

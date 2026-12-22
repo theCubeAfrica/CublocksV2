@@ -21,7 +21,10 @@ const EVENT_TEMPLATE = {
 
 const APP_ID = "cublocks-desktop";
 const HEARTBEAT_MS = 2 * 60 * 1000; // "still here" signal while the app is open
-const CLOSE_WAIT_MS = 2000; // longest the app waits for "app closed" to be sent
+// Longest the app waits for "app closed" to be sent. The window is already
+// hidden by then, so the wait isn't noticed. Each send opens a new secure
+// connection, which over slower internet took more than 2 seconds.
+const CLOSE_WAIT_MS = 8000;
 const APP_VERSION = app.getVersion();
 const APP_INFO = Object.freeze({
     projectName: `${APP_ID} ${APP_VERSION}`,

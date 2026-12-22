@@ -705,7 +705,7 @@ const createMainWindow = () => {
             isClosing = false;
         } else {
             // Hide straight away, then quit once "app closed" has been sent
-            // (at most 2 seconds), so the dashboard sees the computer leave.
+            // (at most 8 seconds), so the dashboard sees the computer leave.
             e.preventDefault();
             window.hide();
             let quit = () => {
