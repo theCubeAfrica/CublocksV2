@@ -144,3 +144,5 @@ vite.config.ts.timestamp-*
 
 # Telemetry server data (live user events, written at runtime)
 telemetry-server/telemetry-events.jsonl
+telemetry-server/auto-deploy.log
+telemetry-server/.auto-deploy-failed

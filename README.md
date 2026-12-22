@@ -1167,3 +1167,28 @@ The dashboard now shows roughly where Cublocks is used: **country, region and ci
 | `telemetry-server/package.json`, `package-lock.json` | Added `geoip-lite` |
 | `scratch-editor/packages/scratch-gui/src/components/telemetry-modal/telemetry-modal.jsx` | Data-sharing message mentions approximate location |
 | `scratch-editor/packages/cublocks-gui/src/components/telemetry-modal/telemetry-modal.jsx` | Same |
+
+## 9. Automatic deploy of the telemetry server (December 22, 2026)
+
+After a push to `cublocksDesktop`, the VPS updates itself within about a minute.
+
+`telemetry-server/auto-deploy.sh` runs every minute (cron, user `thecube`). It:
+
+1. Checks GitHub for new commits on `cublocksDesktop`.
+2. If they don't touch `telemetry-server/`, it updates the files only, with no restart.
+3. If they do, it pulls, runs `npm ci --omit=dev` when `package.json`/`package-lock.json` changed, restarts the pm2 app `cublocks-telemetry`, and checks that the server answers.
+4. If the new version doesn't start within 30 seconds, it goes back to the previous version, restarts it, and does not try that broken version again. Push a fix and it continues.
+
+Everything is written to `telemetry-server/auto-deploy.log` (not in git).
+
+Set up once on the VPS:
+
+```bash
+cd /domains/cublockstelemetry.thecubeafrica.com && git pull
+chmod +x telemetry-server/auto-deploy.sh
+(crontab -l 2>/dev/null; echo "* * * * * /domains/cublockstelemetry.thecubeafrica.com/telemetry-server/auto-deploy.sh") | crontab -
+```
+
+- Check it: `tail -f /domains/cublockstelemetry.thecubeafrica.com/telemetry-server/auto-deploy.log`
+- Stop it: `crontab -e` and delete the `auto-deploy.sh` line.
+- Don't edit files on the VPS by hand: the update then stops with "local changes on the VPS". Run `git status` there to see them.
