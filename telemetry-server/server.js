@@ -6,7 +6,9 @@ const basicAuth = require("basic-auth");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const LOG_FILE = path.join(__dirname, "telemetry-events.jsonl");
+// On a VPS behind nginx use HOST=127.0.0.1, so port 3000 is not open to the internet
+const HOST = process.env.HOST || "0.0.0.0";
+const LOG_FILE = process.env.DATA_FILE || path.join(__dirname, "telemetry-events.jsonl");
 
 // Telemetry events are small; a low limit stops anyone filling the disk
 app.use(express.json({ limit: "100kb" }));
@@ -39,12 +41,15 @@ const auth = (req, res, next) => {
   next();
 };
 
-// Helper
+// Helper: the time on the user's own clock.
+// userTimezone is JavaScript's getTimezoneOffset(): minutes BEHIND UTC, so
+// Tanzania (UTC+3) sends -180. Local time = UTC - offset. It is then printed as
+// UTC so the server's own time zone does not shift it again.
 function formatLocalTime(timestamp, userTimezone = 0) {
-  const date = new Date(timestamp);
-  const utc = date.getTime() + date.getTimezoneOffset() * 60000;
-  const local = new Date(utc + userTimezone * 60000);
-  return local.toLocaleString(undefined, {
+  const offset = Number.isFinite(userTimezone) ? userTimezone : 0;
+  const local = new Date(timestamp - offset * 60000);
+  return local.toLocaleString("en-GB", {
+    timeZone: "UTC",
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -52,6 +57,53 @@ function formatLocalTime(timestamp, userTimezone = 0) {
     minute: "2-digit",
     second: "2-digit",
   });
+}
+
+// --- Event checking ---------------------------------------------------------
+// Anyone on the internet can POST to this server, so only real Cublocks events
+// are stored. Anything else is refused (400) and never reaches the dashboard.
+const KNOWN_EVENTS = new Set([
+  "app::open",
+  "app::close",
+  "project::load",
+  "project::save",
+  "project::create",
+  "project::upload",
+]);
+const MAX_TEXT = 200;
+const cleanText = (v) =>
+  typeof v === "string" ? v.slice(0, MAX_TEXT) : v == null ? "" : String(v).slice(0, MAX_TEXT);
+
+function cleanEvent(e) {
+  if (!e || typeof e !== "object" || Array.isArray(e)) return null;
+  if (!KNOWN_EVENTS.has(e.name)) return null;
+  if (typeof e.clientID !== "string" || !/^[A-Za-z0-9-]{8,64}$/.test(e.clientID)) return null;
+  const ts = Number(e.timestamp);
+  const earliest = Date.UTC(2024, 0, 1);
+  // Events can arrive months late (sent after being offline), but not from the future
+  if (!Number.isFinite(ts) || ts < earliest || ts > Date.now() + 24 * 60 * 60 * 1000) return null;
+
+  // Keep only the fields Cublocks sends, with sensible sizes
+  const metadata = {};
+  if (e.metadata && typeof e.metadata === "object") {
+    for (const [k, v] of Object.entries(e.metadata).slice(0, 20)) {
+      if (Number.isFinite(v)) metadata[cleanText(k).slice(0, 40)] = v;
+    }
+  }
+  const tz = Number(e.userTimezone);
+  return {
+    clientID: e.clientID,
+    id: cleanText(e.id).slice(0, 64),
+    name: e.name,
+    platform: cleanText(e.platform),
+    timestamp: ts,
+    userTimezone: Number.isFinite(tz) && Math.abs(tz) <= 14 * 60 ? tz : 0,
+    version: cleanText(e.version).slice(0, 40),
+    projectName: cleanText(e.projectName),
+    language: cleanText(e.language).slice(0, 20),
+    metadata,
+    receivedAt: Date.now(),
+  };
 }
 
 // Load events
@@ -74,7 +126,10 @@ function loadEvents() {
         (e) =>
           e !== null &&
           typeof e === "object" &&
-          Number.isFinite(e.timestamp)
+          Number.isFinite(e.timestamp) &&
+          // Also hides junk stored before events were checked
+          KNOWN_EVENTS.has(e.name) &&
+          typeof e.clientID === "string"
       )
       .reverse();
   } catch (err) {
@@ -351,9 +406,8 @@ app.get("/", (req, res) => {
 });
 
 app.post("/", (req, res) => {
-  const event = req.body;
-  if (!event || Object.keys(event).length === 0)
-    return res.status(400).send("Empty payload");
+  const event = cleanEvent(req.body);
+  if (!event) return res.status(400).send("Not a Cublocks telemetry event");
 
   const shortID = event.clientID
     ? event.clientID.slice(0, 8) + "..."
@@ -535,10 +589,10 @@ app.get("/dashboard", auth, (req, res) => {
   });
 });
 
-app.listen(PORT, "0.0.0.0", () => {
+app.listen(PORT, HOST, () => {
   console.log("\n🚀 Cublocks Telemetry Dashboard is LIVE!");
   console.log(
-    `   • Root: http://localhost:${PORT}/ → Telemetry server is online`
+    `   • Root: http://${HOST}:${PORT}/ → Telemetry server is online`
   );
   console.log(`   • Dashboard: http://localhost:${PORT}/dashboard`);
   console.log(`   • Export CSV: Available on dashboard`);

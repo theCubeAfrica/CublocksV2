@@ -61,7 +61,6 @@ class TelemetryClient {
         this._cleanupOldPackets(); // Remove anything older than 6 months
 
         this._networkIsOnline = false;
-        this._wasOnline = false;
         this._busy = false;
         this._flushingOnQuit = false;
 
@@ -114,6 +113,11 @@ class TelemetryClient {
         const optedIn = !!value;
         this._store.set("optIn", optedIn);
 
+        // Said yes: send what has been waiting
+        if (optedIn === true && this._deliveryTimer) {
+            setTimeout(() => this._attemptDelivery(), 1000);
+        }
+
         if (optedIn === false && this._packetQueue.length > 0) {
             console.info(
                 "Telemetry: User opted out — clearing all queued events"
@@ -156,6 +160,8 @@ class TelemetryClient {
 
     addEvent(eventName, additionalFields = {}) {
         if (!this.clientID) return;
+        // The user said no to sharing usage data: record nothing
+        if (this.didOptIn === false) return;
 
         const packet = {
             clientID: this.clientID,
@@ -190,7 +196,7 @@ class TelemetryClient {
         if (this._flushingOnQuit || this._packetQueue.length === 0) return;
         this._flushingOnQuit = true;
 
-        if (this._networkIsOnline && this.didOptIn !== false) {
+        if (this._networkIsOnline && this.didOptIn === true) {
             this._sendNextEvent(); // Fire-and-forget one last attempt
         }
     }
@@ -203,6 +209,9 @@ class TelemetryClient {
             this.saveQueue();
             return;
         }
+        // Send only after the user has said yes to sharing usage data. Until
+        // they answer, events wait in the queue (and are sent if they say yes).
+        if (this.didOptIn !== true) return;
 
         this._sendNextEvent();
     }
@@ -249,7 +258,12 @@ class TelemetryClient {
                         }
                     );
 
-                    if (info.attempts < this._deliveryAttemptLimit) {
+                    const refused = res && res.statusCode >= 400 && res.statusCode < 500;
+                    if (refused) {
+                        console.warn(
+                            `Telemetry: Server refused event "${info.packet.name}" — not retrying`
+                        );
+                    } else if (info.attempts < this._deliveryAttemptLimit) {
                         this._packetQueue.push(info); // Requeue for later
                     } else {
                         console.warn(
@@ -265,7 +279,7 @@ class TelemetryClient {
                 if (
                     this._packetQueue.length > 0 &&
                     this._networkIsOnline &&
-                    this.didOptIn !== false
+                    this.didOptIn === true
                 ) {
                     const delay = Math.min(
                         1000 * Math.pow(2, info.attempts - 1),
@@ -291,16 +305,16 @@ class TelemetryClient {
         }
         dns.resolve(host, (err) => {
             const nowOnline = !err;
+            const wasOnline = this._networkIsOnline;
+            this._networkIsOnline = nowOnline;
 
-            if (nowOnline && !this._wasOnline) {
+            // Only when going from offline to online (not on every check)
+            if (nowOnline && !wasOnline) {
                 console.info(
                     "Telemetry: Internet restored — resuming event delivery"
                 );
                 setTimeout(() => this._attemptDelivery(), 1000);
             }
-
-            this._wasOnline = this._networkIsOnline;
-            this._networkIsOnline = nowOnline;
         });
     }
 }

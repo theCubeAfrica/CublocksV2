@@ -647,6 +647,18 @@ const GUIComponent = (props) => {
                 <FormattedMessage {...messages.toastUploadedSuccess} />,
                 4000,
             );
+            // Telemetry (desktop app): counts as "Project Uploaded" on the dashboard
+            if (onProjectTelemetryEvent) {
+                try {
+                    onProjectTelemetryEvent("projectWasUploaded", {
+                        projectName: "",
+                        language: "python",
+                        linesOfCode: aceCode.split("\n").length,
+                    });
+                } catch (e) {
+                    // telemetry must never break an upload
+                }
+            }
         } catch (err) {
             console.error("Upload failed:", err);
             setConnectionStatus("Upload failed");

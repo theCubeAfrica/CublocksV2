@@ -1042,3 +1042,70 @@ The **Rainbow** sprite is no longer in **Choose a Sprite**, and the Rainbow cost
 | `scratch-editor/packages/scratch-gui/src/lib/libraries/costumes.json` | Rainbow costume removed (886 → 885 costumes) |
 | `scratch-editor/packages/cublocks-gui/src/lib/libraries/sprites.json` | Rainbow sprite removed (339 → 338 sprites) |
 | `scratch-editor/packages/cublocks-gui/src/lib/libraries/costumes.json` | Rainbow costume removed (886 → 885 costumes) |
+
+---
+
+# Telemetry Fixes (December 22, 2026)
+
+Telemetry: the desktop app sends usage events (app opened/closed, project loaded/saved/created/uploaded) to `https://cublockstelemetry.thecubeafrica.com`, and the telemetry server (`telemetry-server/`) stores them and shows them on its password-protected dashboard (`/dashboard`).
+
+## 1. What was wrong and what changed
+
+| Problem | Fix |
+|---------|-----|
+| Events were sent before the user answered the "share usage data?" question | Events are sent **only after the user says yes**. Until they answer, events wait in the app (and are sent if they say yes). If they say no, nothing is recorded and waiting events are deleted. |
+| Local times on the dashboard and in the CSV were 6 hours wrong for Tanzania (offset applied the wrong way, then shifted again by the server's time zone) | Local time = UTC − the user's offset, printed without the server's time zone. An event at 10:30 in Dar es Salaam now shows 10:30. |
+| Anyone could POST anything; junk was stored and counted as users | The server stores only real Cublocks events (known event name, ID, time between 2024 and tomorrow), keeps only the fields Cublocks sends, cuts long text, and answers 400 to anything else. Junk already in the file is hidden from the dashboard. |
+| "Project Uploaded" on the dashboard was always 0 (it only counted a Scratch website feature) | A successful **Upload** to the board in Robotics now counts as `project::upload` (with the number of lines of code). |
+| The app retried refused events 7 times | A refused event (400) is dropped at once. |
+| "Internet restored" fired on every second check | Fires only when going from offline to online. |
+| `telemetry-server/server copy.js`: an old dashboard **without any password** | Deleted. Make sure the server runs `server.js`. |
+
+## 2. Updating the telemetry server
+
+On the telemetry server (where `server.js` runs):
+
+1. Replace `server.js` with the new one. Keep `telemetry-events.jsonl` (the data). Delete `server copy.js` if it is there.
+2. Restart it with a dashboard password (never put the password in the code; the repository is public):
+   ```bash
+   cd /path/to/telemetry-server
+   DASHBOARD_PASS='a-long-secret' pm2 restart server --update-env
+   # or the first time:
+   DASHBOARD_PASS='a-long-secret' pm2 start server.js --name telemetry
+   pm2 save
+   ```
+3. The old password `cublocks2025` was in the public repository: do not use it.
+
+## 3. Checking that it works
+
+From any computer:
+
+```bash
+curl -i https://cublockstelemetry.thecubeafrica.com/
+```
+
+It must answer `200` and `Telemetry server is online`. If curl reports a certificate error (for example "no alternative certificate subject name matches"), the HTTPS certificate does not cover `cublockstelemetry.thecubeafrica.com`, and **the desktop app cannot send anything**. Fix it on the server by issuing a certificate for that name (DirectAdmin: SSL Certificates → Let's Encrypt, include the subdomain; or `sudo certbot --nginx -d cublockstelemetry.thecubeafrica.com`).
+
+In the desktop app (`npm start`), say yes to sharing usage data, open a project, and watch the terminal: `Telemetry: Sent event "app::open"` means it reached the server. `Failed to send` shows the reason (certificate, no internet, server down). Then open `https://cublockstelemetry.thecubeafrica.com/dashboard`.
+
+## 4. Files
+
+| File | Change |
+|------|--------|
+| `cublocks-desktop/src/main/telemetry/TelemetryClient.js` | Send only after "yes"; drop refused events; online check fix |
+| `scratch-editor/packages/cublocks-gui/src/components/gui/gui.jsx` | Robotics Upload counts as `project::upload` |
+| `telemetry-server/server.js` | Local time fix; only real Cublocks events are stored and shown |
+| `telemetry-server/server copy.js` | **Deleted** (old dashboard without password) |
+
+## 5. Moving the telemetry server to a VPS (December 22, 2026)
+
+Step-by-step guide: **`telemetry-server/DEPLOY-VPS.md`** (Ubuntu VPS, Node.js 20, pm2, nginx, Let's Encrypt). The address stays `https://cublockstelemetry.thecubeafrica.com`, so installed desktop apps keep working.
+
+| File | What it is |
+|------|------------|
+| `telemetry-server/DEPLOY-VPS.md` | **New.** The guide: prepare the VPS, copy the data, pm2, nginx, DNS, HTTPS, checks, switching DirectAdmin off, updates, backups |
+| `telemetry-server/ecosystem.config.js` | **New.** pm2 settings; reads the password from `.env` (never committed) |
+| `telemetry-server/env.example` | **New.** Template for `.env` |
+| `telemetry-server/deploy/nginx-cublockstelemetry.conf` | **New.** nginx site (HTTPS is added by certbot) |
+| `telemetry-server/deploy/merge-events.js` | **New.** Merges data files without duplicates (old DirectAdmin copy + VPS) |
+| `telemetry-server/server.js` | `HOST` and `DATA_FILE` settings; on the VPS it listens only on 127.0.0.1 behind nginx |
