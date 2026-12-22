@@ -1226,3 +1226,17 @@ This replaces the full page reload every minute. Chart data is now in a JSON blo
 |------|--------|
 | `telemetry-server/views/dashboard.ejs` | Background update every 15 s; parts marked `data-live` and the charts are refreshed in place |
 | `telemetry-server/public/portal.css` | "Live" status in the top bar |
+
+## 12. Python-tab uploads counted on the dashboard (December 22, 2026)
+
+"Uploads to the board" on the telemetry dashboard only counted the Upload button for blocks. Now these count too (Robotics, Python tab):
+
+- **Upload to board** in "This computer" (copies a file from the computer to the board)
+- **Save** / **Save as** to the MicroPython device
+
+Each sends `project::upload` with the file name, `language: "python"` and the number of lines.
+
+| File | Change |
+|------|--------|
+| `scratch-editor/packages/cublocks-gui/src/components/python-workspace/python-workspace.jsx` | New `onUploaded` prop, called after a successful upload or save to the board |
+| `scratch-editor/packages/cublocks-gui/src/components/gui/gui.jsx` | Passes `onUploaded`, which sends `projectWasUploaded` |

@@ -981,6 +981,17 @@ const GUIComponent = (props) => {
                                                 onSendCommand={sendTerminalCommand}
                                                 onStopBoard={stopExecution}
                                                 onResetBoard={softReset}
+                                                onUploaded={(name, code) => {
+                                                    // Python tab: "Upload to board" or
+                                                    // save to the board counts as an upload
+                                                    if (onProjectTelemetryEvent) {
+                                                        onProjectTelemetryEvent("projectWasUploaded", {
+                                                            projectName: name,
+                                                            language: "python",
+                                                            linesOfCode: String(code || "").split("\n").length,
+                                                        });
+                                                    }
+                                                }}
                                             />
                                         </TabPanel>
 

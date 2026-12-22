@@ -759,8 +759,18 @@ const PythonWorkspace = ({
     onConnect,
     onSendCommand,
     onStopBoard,
-    onResetBoard
+    onResetBoard,
+    onUploaded
 }) => {
+    // Tell the app (for the usage dashboard) that a file went onto the board
+    const reportUpload = (name, code) => {
+        if (!onUploaded) return;
+        try {
+            onUploaded(name, code);
+        } catch (e) {
+            // telemetry must never break an upload
+        }
+    };
     const [tabs, setTabs] = useState(() => [{
         id: BLOCKS_TAB_ID, name: 'From blocks', location: 'blocks', path: null, code: '', savedCode: ''
     }]);
@@ -994,6 +1004,7 @@ const PythonWorkspace = ({
                 updateTab(tab.id, {name: path.split('/').pop(), location: 'device', path, savedCode: tab.code});
             }
             setFilesRefresh(n => n + 1);
+            reportUpload(path.split('/').pop(), tab.code);
             showMessage(path === '/main.py' ?
                 'Saved main.py to the board. It will run every time the board starts.' :
                 `Saved ${path} to the board.`);
@@ -1055,6 +1066,7 @@ const PythonWorkspace = ({
             const file = await readComputerFile(ref);
             await device.writeFile(target, file.code, pct => showMessage(`Uploading ${name} to the board… ${pct}%`));
             setFilesRefresh(n => n + 1);
+            reportUpload(name, file.code);
             showMessage(`Uploaded ${name} to the board (${target}).`);
         } catch (e) {
             showMessage(friendlyError(e), true);
@@ -1439,6 +1451,7 @@ PythonWorkspace.propTypes = {
     onResetBoard: PropTypes.func.isRequired,
     onSendCommand: PropTypes.func.isRequired,
     onStopBoard: PropTypes.func.isRequired,
+    onUploaded: PropTypes.func,
     terminalOutput: PropTypes.string
 };
 
