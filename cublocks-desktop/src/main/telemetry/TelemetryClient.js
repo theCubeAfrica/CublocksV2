@@ -113,8 +113,13 @@ class TelemetryClient {
         const optedIn = !!value;
         this._store.set("optIn", optedIn);
 
+        if (optedIn === false) {
+            console.info("Telemetry: User said no to sharing usage data");
+        }
+
         // Said yes: send what has been waiting
         if (optedIn === true && this._deliveryTimer) {
+            console.info("Telemetry: User agreed to share usage data");
             setTimeout(() => this._attemptDelivery(), 1000);
         }
 
@@ -211,7 +216,16 @@ class TelemetryClient {
         }
         // Send only after the user has said yes to sharing usage data. Until
         // they answer, events wait in the queue (and are sent if they say yes).
-        if (this.didOptIn !== true) return;
+        if (this.didOptIn !== true) {
+            // Say so once per session, so it is clear why nothing is sent
+            if (!this._loggedWaitingForConsent) {
+                this._loggedWaitingForConsent = true;
+                console.info(
+                    `Telemetry: ${this._packetQueue.length} event(s) waiting — the user has not yet agreed to share usage data`
+                );
+            }
+            return;
+        }
 
         this._sendNextEvent();
     }

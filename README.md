@@ -1109,3 +1109,15 @@ Step-by-step guide: **`telemetry-server/DEPLOY-VPS.md`** (Ubuntu VPS, Node.js 20
 | `telemetry-server/deploy/nginx-cublockstelemetry.conf` | **New.** nginx site (HTTPS is added by certbot) |
 | `telemetry-server/deploy/merge-events.js` | **New.** Merges data files without duplicates (old DirectAdmin copy + VPS) |
 | `telemetry-server/server.js` | `HOST` and `DATA_FILE` settings; on the VPS it listens only on 127.0.0.1 behind nginx |
+
+## 6. Telemetry clean-up (December 22, 2026)
+
+- **0 vulnerabilities** in the telemetry server (was 19): `pm2` was removed from its packages (it is installed on the VPS by itself, `npm install -g pm2`, and pulled in the vulnerable `basic-ftp` and `follow-redirects`), Express updated to 4.22.3, ejs to 3.1.10. 80 packages instead of 231. Tested: events, junk refusal, dashboard login, CSV export.
+- The desktop app now says in its log why nothing is sent: `Telemetry: N event(s) waiting — the user has not yet agreed to share usage data`, `Telemetry: User agreed to share usage data` and `Telemetry: User said no to sharing usage data`.
+
+Updating the VPS after pulling: `git pull`, `npm ci --omit=dev`, `pm2 restart cublocks-telemetry`.
+
+| File | Change |
+|------|--------|
+| `telemetry-server/package.json` and `package-lock.json` | pm2 removed, express ^4.22.3, ejs ^3.1.10, Node ≥ 18 |
+| `cublocks-desktop/src/main/telemetry/TelemetryClient.js` | Log lines for the user's answer and for events waiting |
