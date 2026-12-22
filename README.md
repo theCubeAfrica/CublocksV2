@@ -1192,3 +1192,26 @@ chmod +x telemetry-server/auto-deploy.sh
 - Check it: `tail -f /domains/cublockstelemetry.thecubeafrica.com/telemetry-server/auto-deploy.log`
 - Stop it: `crontab -e` and delete the `auto-deploy.sh` line.
 - Don't edit files on the VPS by hand: the update then stops with "local changes on the VPS". Run `git status` there to see them.
+
+## 10. "Online now" that stays correct (December 22, 2026)
+
+"Online now" used to count every computer whose last event in the past week was "app opened". The "app closed" event almost never arrived, because the app quit before sending it, and a computer that was switched off, crashed or lost its internet never sent one. So the number only ever went up.
+
+Now:
+
+- **The app sends a "still here" signal every 2 minutes** while it is open (`app::heartbeat`). It is only sent if the user agreed to share usage data, it isn't queued when offline, and the server doesn't save it; it only updates "Online now".
+- **The app waits for "app closed" to be sent before quitting.** The window disappears straight away, and the app waits at most 2 seconds. If it can't be sent (no internet), it is kept and sent next time.
+- **The server counts a computer as online** only when its last open/close was "app opened" **and** it was heard from in the last 5 minutes (`ONLINE_MINUTES` in `.env` to change it). A closed app drops off at once; a switched-off computer within 5 minutes.
+- **The dashboard updates "Online now" every 15 seconds** without reloading the page (`/dashboard/online`, signed in only), and shows when each computer was last heard from.
+- After a server restart, computers heard from in the last 5 minutes are still counted.
+
+Apps built before this change don't send "still here", so they count as online for only 5 minutes after their last event. Rebuild and install the app to fix that.
+
+| File | Change |
+|------|--------|
+| `cublocks-desktop/src/main/telemetry/TelemetryClient.js` | `sendNow()`: send one event straight away, with a time limit |
+| `cublocks-desktop/src/main/ScratchDesktopTelemetry.js` | "Still here" every 2 minutes; "app closed" sent directly, returns a promise |
+| `cublocks-desktop/src/main/index.js` | Waits (max 2 s) for "app closed" before quitting, from Leave and from any other quit |
+| `telemetry-server/server.js` | 5-minute online rule, "still here" not stored, `/dashboard/online` |
+| `telemetry-server/views/dashboard.ejs` | Online now updates every 15 s; "Last heard" column |
+| `telemetry-server/public/portal.css` | Hidden elements stay hidden |

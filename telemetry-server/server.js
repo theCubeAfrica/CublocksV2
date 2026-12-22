@@ -195,7 +195,26 @@ const KNOWN_EVENTS = new Set([
   "project::save",
   "project::create",
   "project::upload",
+  "app::heartbeat", // "still here" every 2 minutes; not stored
 ]);
+
+// ONLINE NOW
+// A computer counts as online when its last open/close was "app opened" AND
+// it was heard from (any event or the "still here" signal) in the last
+// ONLINE_MINUTES. So a computer that was switched off, crashed or lost its
+// internet drops off by itself, even without an "app closed" event.
+const ONLINE_MINUTES = Number(process.env.ONLINE_MINUTES) || 5;
+const ONLINE_WINDOW = ONLINE_MINUTES * 60 * 1000;
+const lastSeen = new Map(); // clientID -> time last heard from (memory only)
+function markSeen(clientID, eventTime) {
+  // Events sent late (queued while offline) don't mean the computer is on now
+  if (Date.now() - eventTime > ONLINE_WINDOW) return;
+  lastSeen.set(clientID, Date.now());
+}
+setInterval(() => {
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  for (const [id, t] of lastSeen) if (t < cutoff) lastSeen.delete(id);
+}, 60 * 60 * 1000).unref();
 const MAX_TEXT = 200;
 const cleanText = (v) =>
   typeof v === "string" ? v.slice(0, MAX_TEXT) : v == null ? "" : String(v).slice(0, MAX_TEXT);
@@ -343,6 +362,7 @@ function calculateLocations(allEvents) {
 }
 
 function calculateOnline(allEvents, userPlace = new Map()) {
+  const now = Date.now();
   const latestEventPerUser = new Map();
   allEvents.forEach((e) => {
     if (e.name === "app::open" || e.name === "app::close") {
@@ -351,9 +371,9 @@ function calculateOnline(allEvents, userPlace = new Map()) {
         latestEventPerUser.set(e.clientID, e);
     }
   });
-  const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   return Array.from(latestEventPerUser.entries())
-    .filter(([_, e]) => e.name === "app::open" && e.timestamp >= oneWeekAgo)
+    .filter(([id, e]) => e.name === "app::open" && now - (lastSeen.get(id) || 0) <= ONLINE_WINDOW)
+    .sort((a, b) => b[1].timestamp - a[1].timestamp)
     .map(([id, e]) => ({
       clientID: id.slice(0, 8) + "...",
       fullClientID: id,
@@ -363,6 +383,7 @@ function calculateOnline(allEvents, userPlace = new Map()) {
       platform: String(e.platform || "unknown").split(",")[0],
       version: e.version || "unknown",
       place: placeName(userPlace.get(id)),
+      lastSeen: Math.max(0, Math.round((now - (lastSeen.get(id) || now)) / 60000)),
     }));
 }
 
@@ -620,6 +641,10 @@ app.get("/", (req, res) => {
 app.post("/", (req, res) => {
   const event = cleanEvent(req.body);
   if (!event) return res.status(400).send("Not a Cublocks telemetry event");
+  markSeen(event.clientID, event.timestamp);
+  if (event.name === "app::close") lastSeen.delete(event.clientID);
+  // "Still here": only updates Online now, never saved
+  if (event.name === "app::heartbeat") return res.status(200).send("OK");
   const place = locate(req.ip);
   if (place) Object.assign(event, place);
 
@@ -686,6 +711,15 @@ app.get("/export-csv", auth, (req, res) => {
 });
 
 // DASHBOARD
+// Online now, for the dashboard to update itself every 15 seconds
+app.get("/dashboard/online", auth, (req, res) => {
+  noStore(res);
+  const allEvents = loadEvents();
+  const locations = calculateLocations(allEvents);
+  const users = calculateOnline(allEvents, locations.userPlace);
+  res.json({ count: users.length, users });
+});
+
 app.get("/dashboard", auth, (req, res) => {
   let events = loadEvents();
   events = applyFilters(
@@ -804,6 +838,7 @@ app.get("/dashboard", auth, (req, res) => {
     locations: { ...locations, userPlace: undefined },
     locationsOn: !!geoip,
     onlineCount: currentlyOnline.length,
+    onlineMinutes: ONLINE_MINUTES,
     chartData: safeJson(dailyActive),
     topEvents,
     exportUrl,
@@ -828,6 +863,12 @@ app.get("/dashboard", auth, (req, res) => {
     },
   });
 });
+
+// After a restart, remember who was heard from in the last few minutes
+for (const e of loadEvents()) {
+  const t = Number(e.receivedAt) || e.timestamp;
+  if (Date.now() - t <= ONLINE_WINDOW && !lastSeen.has(e.clientID)) lastSeen.set(e.clientID, t);
+}
 
 app.listen(PORT, HOST, () => {
   console.log("\n🚀 Cublocks Telemetry Dashboard is LIVE!");

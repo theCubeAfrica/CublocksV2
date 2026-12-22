@@ -95,7 +95,7 @@
             <div class="stats">
                 <div class="stat c-red"><span class="label">Events today</span><span class="value"><%= today.events %></span></div>
                 <div class="stat c-blue"><span class="label">Active users today</span><span class="value"><%= today.activeUsers %></span></div>
-                <div class="stat c-green"><span class="label">Online now</span><span class="value"><%= onlineCount %></span></div>
+                <div class="stat c-green"><span class="label">Online now</span><span class="value" id="online-count"><%= onlineCount %></span></div>
                 <div class="stat c-purple"><span class="label">Users (all time)</span><span class="value"><%= stats.uniqueUsers %></span></div>
                 <div class="stat c-grey"><span class="label">Events (all time)</span><span class="value"><%= stats.totalEvents %></span></div>
             </div>
@@ -133,28 +133,26 @@
 
             <!-- ===== Online now ===== -->
             <section id="online" class="section">
-                <h2>Online now <span style="color:var(--muted);font-weight:600">(<%= onlineCount %>)</span></h2>
-                <p class="sub">Computers whose last event this week was "app opened"</p>
-                <% if (onlineCount > 0) { %>
-                    <div class="table-wrap">
-                        <table>
-                            <thead><tr><th>User ID</th><th>Active since</th><th>Location</th><th>Computer</th><th>Version</th></tr></thead>
-                            <tbody>
-                                <% currentlyOnline.forEach(u => { %>
-                                    <tr>
-                                        <td class="id" title="<%= u.fullClientID %>"><span class="dot"></span><%= u.clientID %></td>
-                                        <td><%= u.since %></td>
-                                        <td><%= u.place || '–' %></td>
-                                        <td><%= u.platform %></td>
-                                        <td><%= u.version %></td>
-                                    </tr>
-                                <% }) %>
-                            </tbody>
-                        </table>
-                    </div>
-                <% } else { %>
-                    <div class="empty">Nobody is using Cublocks right now.</div>
-                <% } %>
+                <h2>Online now <span style="color:var(--muted);font-weight:600" id="online-count-2">(<%= onlineCount %>)</span></h2>
+                <p class="sub">Computers with Cublocks open now. Updates by itself every 15 seconds; a computer drops off when the app is closed, or within <%= onlineMinutes %> minutes if it was switched off or lost its internet.</p>
+                <div class="table-wrap" id="online-table" <%= onlineCount > 0 ? '' : 'hidden' %>>
+                    <table>
+                        <thead><tr><th>User ID</th><th>Opened</th><th>Last heard</th><th>Location</th><th>Computer</th><th>Version</th></tr></thead>
+                        <tbody id="online-rows">
+                            <% currentlyOnline.forEach(u => { %>
+                                <tr>
+                                    <td class="id" title="<%= u.fullClientID %>"><span class="dot"></span><%= u.clientID %></td>
+                                    <td><%= u.since %></td>
+                                    <td><%= u.lastSeen < 1 ? 'just now' : u.lastSeen + ' min ago' %></td>
+                                    <td><%= u.place || '–' %></td>
+                                    <td><%= u.platform %></td>
+                                    <td><%= u.version %></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty" id="online-empty" <%= onlineCount > 0 ? 'hidden' : '' %>>Nobody is using Cublocks right now.</div>
             </section>
 
             <!-- ===== Locations ===== -->
@@ -401,6 +399,34 @@
         try { sessionStorage.setItem(POS, String(window.scrollY)); } catch (e) {}
         location.reload();
     }, 60000);
+
+    // ---------- Online now: update every 15 seconds without reloading ----------
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    }
+    function refreshOnline() {
+        if (document.hidden) return;
+        fetch('/dashboard/online', {credentials: 'same-origin', cache: 'no-store'})
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d) return;
+                document.getElementById('online-count').textContent = d.count;
+                document.getElementById('online-count-2').textContent = '(' + d.count + ')';
+                document.getElementById('online-rows').innerHTML = d.users.map(function (u) {
+                    return '<tr><td class="id" title="' + esc(u.fullClientID) + '"><span class="dot"></span>' + esc(u.clientID) + '</td>' +
+                        '<td>' + esc(u.since) + '</td>' +
+                        '<td>' + (u.lastSeen < 1 ? 'just now' : esc(u.lastSeen) + ' min ago') + '</td>' +
+                        '<td>' + esc(u.place || '–') + '</td><td>' + esc(u.platform) + '</td><td>' + esc(u.version) + '</td></tr>';
+                }).join('');
+                document.getElementById('online-table').hidden = d.count === 0;
+                document.getElementById('online-empty').hidden = d.count > 0;
+            })
+            .catch(function () {});
+    }
+    setInterval(refreshOnline, 15000);
+    document.addEventListener('visibilitychange', refreshOnline);
 
     // ---------- Sign out after 30 minutes without any activity ----------
     var idle;

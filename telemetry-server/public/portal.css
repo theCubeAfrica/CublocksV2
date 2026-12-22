@@ -445,3 +445,4 @@ td.id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; 
     body.nav-collapsed .app { grid-template-columns: 1fr; }
     body.nav-collapsed .sidebar { display: none; }
 }
+[hidden] { display: none !important; }

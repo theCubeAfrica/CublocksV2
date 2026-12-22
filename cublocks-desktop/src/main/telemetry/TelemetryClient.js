@@ -197,6 +197,57 @@ class TelemetryClient {
         this.saveQueue();
     }
 
+    /**
+     * Send one event straight away, without the queue. Resolves true when the
+     * server accepted it, false on any failure or after timeoutMs.
+     * Used for the "still here" signal and for "app closed" while quitting.
+     */
+    sendNow(eventName, additionalFields = {}, timeoutMs = 5000) {
+        return new Promise((resolve) => {
+            if (!this.clientID || this.didOptIn !== true || !this._networkIsOnline) {
+                resolve(false);
+                return;
+            }
+            const packet = {
+                clientID: this.clientID,
+                id: uuidv4(),
+                name: eventName,
+                platform,
+                timestamp: Date.now(),
+                userTimezone: new Date().getTimezoneOffset(),
+                ...additionalFields,
+            };
+            let done = false;
+            const finish = (ok) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                resolve(ok);
+            };
+            const timer = setTimeout(() => finish(false), timeoutMs);
+            try {
+                nets(
+                    {
+                        body: JSON.stringify(packet) + "\n",
+                        headers: { "Content-Type": "application/json" },
+                        method: "POST",
+                        url: this._serverURL,
+                        timeout: timeoutMs,
+                    },
+                    (err, res) => {
+                        const ok = !err && res && res.statusCode >= 200 && res.statusCode < 300;
+                        if (eventName !== "app::heartbeat") {
+                            console.info(`Telemetry: ${ok ? "Sent" : "Could not send"} event "${eventName}" directly`);
+                        }
+                        finish(ok);
+                    }
+                );
+            } catch (e) {
+                finish(false);
+            }
+        });
+    }
+
     _flushOnQuit() {
         if (this._flushingOnQuit || this._packetQueue.length === 0) return;
         this._flushingOnQuit = true;

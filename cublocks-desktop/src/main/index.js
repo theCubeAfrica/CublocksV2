@@ -704,13 +704,19 @@ const createMainWindow = () => {
             e.preventDefault();
             isClosing = false;
         } else {
-            try {
-                telemetry.appWillClose(); // fire-and-forget
-            } catch (err) {
-                log.error("appWillClose telemetry failed", err);
-            }
-            window.destroy();
-            app.quit();
+            // Hide straight away, then quit once "app closed" has been sent
+            // (at most 2 seconds), so the dashboard sees the computer leave.
+            e.preventDefault();
+            window.hide();
+            let quit = () => {
+                quit = () => {};
+                if (!window.isDestroyed()) window.destroy();
+                app.quit();
+            };
+            Promise.resolve()
+                .then(() => telemetry.appWillClose())
+                .catch((err) => log.error("appWillClose telemetry failed", err))
+                .then(() => quit());
         }
     });
 
@@ -739,12 +745,14 @@ app.on("window-all-closed", () => {
 });
 
 // app.on("will-quit", () => telemetry.appWillClose());
-app.on("before-quit", () => {
-    try {
-        telemetry.appWillClose(); // fire-and-forget
-    } catch (err) {
-        log.error("appWillClose telemetry failed", err);
-    }
+app.on("before-quit", (e) => {
+    // Quitting some other way (menu, Cmd+Q, system): send "app closed" first
+    if (telemetry.closeRecorded) return;
+    e.preventDefault();
+    Promise.resolve()
+        .then(() => telemetry.appWillClose())
+        .catch((err) => log.error("appWillClose telemetry failed", err))
+        .then(() => app.quit());
 });
 
 if (process.platform === "win32") {

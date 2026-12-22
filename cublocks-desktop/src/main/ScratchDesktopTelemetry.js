@@ -20,6 +20,8 @@ const EVENT_TEMPLATE = {
 };
 
 const APP_ID = "cublocks-desktop";
+const HEARTBEAT_MS = 2 * 60 * 1000; // "still here" signal while the app is open
+const CLOSE_WAIT_MS = 2000; // longest the app waits for "app closed" to be sent
 const APP_VERSION = app.getVersion();
 const APP_INFO = Object.freeze({
     projectName: `${APP_ID} ${APP_VERSION}`,
@@ -45,17 +47,45 @@ class ScratchDesktopTelemetry {
             ...EVENT_TEMPLATE,
             ...APP_INFO,
         });
+        // "Still here" signal every 2 minutes, so the dashboard's "Online now"
+        // drops a computer that was switched off, crashed or lost internet.
+        // Not stored on the server and not queued when offline.
+        if (!this._heartbeat) {
+            this._heartbeat = setInterval(() => {
+                this._telemetryClient
+                    .sendNow("app::heartbeat", { version: EVENT_TEMPLATE.version }, 10000)
+                    .catch(() => {});
+            }, HEARTBEAT_MS);
+            if (this._heartbeat.unref) this._heartbeat.unref();
+        }
     }
 
+    /**
+     * Records "app closed". Called from the window "close" handler and from
+     * app "before-quit"; only one close per session. Returns a promise that
+     * resolves once the server has it, or after at most CLOSE_WAIT_MS, so the
+     * app can wait for it before quitting (otherwise it never arrived and the
+     * computer stayed "online" on the dashboard).
+     */
     appWillClose() {
-        // Called from both the window "close" handler and app "before-quit";
-        // only record one close event per session.
-        if (this._didRecordClose) return;
-        this._didRecordClose = true;
-        this._telemetryClient.addEvent("app::close", {
-            ...EVENT_TEMPLATE,
-            ...APP_INFO,
-        });
+        if (this._closePromise) return this._closePromise;
+        if (this._heartbeat) {
+            clearInterval(this._heartbeat);
+            this._heartbeat = null;
+        }
+        const fields = { ...EVENT_TEMPLATE, ...APP_INFO };
+        this._closePromise = this._telemetryClient
+            .sendNow("app::close", fields, CLOSE_WAIT_MS)
+            .then((sent) => {
+                // Offline or too slow: keep it and send it next time
+                if (!sent) this._telemetryClient.addEvent("app::close", fields);
+            })
+            .catch(() => {});
+        return this._closePromise;
+    }
+
+    get closeRecorded() {
+        return !!this._closePromise;
     }
 
     projectDidLoad(metadata = {}) {
