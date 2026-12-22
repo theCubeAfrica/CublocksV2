@@ -2,6 +2,7 @@
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const basicAuth = require("basic-auth");
 
 const app = express();
@@ -16,6 +17,11 @@ app.use(express.urlencoded({ extended: true }));
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use("/public", express.static(path.join(__dirname, "public")));
+// Behind nginx on the same machine: trust its X-Forwarded-* headers (HTTPS, client IP)
+app.set("trust proxy", "loopback");
+
+// "Today" on the dashboard is counted in this time zone
+const DASHBOARD_TZ = process.env.DASHBOARD_TZ || "Africa/Dar_es_Salaam";
 
 // BASIC AUTH - credentials come from the environment, never from source code
 // (this repository is public). Example:
@@ -29,16 +35,95 @@ if (!DASHBOARD_PASS) {
   );
 }
 
+// --- Sign-in ----------------------------------------------------------------
+// The dashboard uses a sign-in page and a signed cookie (no extra packages).
+// The cookie is signed with a key made from DASHBOARD_PASS, so changing the
+// password signs everybody out.
+const SESSION_COOKIE = "cbt_session";
+const SESSION_HOURS = 12; // without "Remember me"
+const REMEMBER_DAYS = 30; // with "Remember me"
+
+const sessionKey = () =>
+  crypto.createHmac("sha256", "cublocks-telemetry-session").update(String(DASHBOARD_PASS)).digest();
+
+const sameText = (a, b) => {
+  const x = crypto.createHash("sha256").update(String(a)).digest();
+  const y = crypto.createHash("sha256").update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+};
+
+const checkLogin = (name, pass) =>
+  Boolean(DASHBOARD_PASS) && sameText(name, DASHBOARD_USER) && sameText(pass, DASHBOARD_PASS);
+
+function makeSessionToken(user, maxAgeMs) {
+  const payload = Buffer.from(JSON.stringify({ u: user, exp: Date.now() + maxAgeMs })).toString("base64url");
+  const sig = crypto.createHmac("sha256", sessionKey()).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function readSession(req) {
+  if (!DASHBOARD_PASS) return null;
+  const cookies = Object.fromEntries(
+    String(req.headers.cookie || "")
+      .split(";")
+      .map((c) => c.trim().split("="))
+      .filter((p) => p.length >= 2)
+      .map(([k, ...v]) => [k, v.join("=")])
+  );
+  const token = cookies[SESSION_COOKIE];
+  if (!token || !token.includes(".")) return null;
+  const [payload, sig] = token.split(".");
+  const expected = crypto.createHmac("sha256", sessionKey()).update(payload).digest("base64url");
+  if (!sameText(sig, expected)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
+    if (!data.exp || data.exp < Date.now() || data.u !== DASHBOARD_USER) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function setSessionCookie(req, res, remember) {
+  const maxAge = remember ? REMEMBER_DAYS * 24 * 3600 * 1000 : SESSION_HOURS * 3600 * 1000;
+  const parts = [
+    `${SESSION_COOKIE}=${makeSessionToken(DASHBOARD_USER, maxAge)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+  ];
+  if (remember) parts.push(`Max-Age=${Math.floor(maxAge / 1000)}`);
+  if (req.secure) parts.push("Secure");
+  res.setHeader("Set-Cookie", parts.join("; "));
+}
+
+const clearSessionCookie = (res) =>
+  res.setHeader("Set-Cookie", `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+
+// Stop password guessing: at most 10 wrong tries per address every 15 minutes
+const failedLogins = new Map();
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILS = 10;
+function tooManyFails(ip) {
+  const now = Date.now();
+  const list = (failedLogins.get(ip) || []).filter((t) => now - t < LOGIN_WINDOW_MS);
+  failedLogins.set(ip, list);
+  return list.length >= LOGIN_MAX_FAILS;
+}
+const noteFail = (ip) => failedLogins.set(ip, [...(failedLogins.get(ip) || []), Date.now()]);
+
+// Only allow going back to pages of this site after signing in
+const safeNext = (v) => (typeof v === "string" && /^\/(dashboard|export-csv)([/?#]|$)/.test(v) ? v : "/dashboard");
+
 const auth = (req, res, next) => {
   if (!DASHBOARD_PASS) {
     return res.status(503).send("Dashboard disabled: DASHBOARD_PASS not set");
   }
-  const user = basicAuth(req);
-  if (!user || user.name !== DASHBOARD_USER || user.pass !== DASHBOARD_PASS) {
-    res.set("WWW-Authenticate", 'Basic realm="Cublocks Telemetry Dashboard"');
-    return res.status(401).send("Access denied");
-  }
-  next();
+  if (readSession(req)) return next();
+  // Scripts (curl) can still send the username and password directly
+  const basic = basicAuth(req);
+  if (basic && checkLogin(basic.name, basic.pass)) return next();
+  return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
 };
 
 // Helper: the time on the user's own clock.
@@ -188,7 +273,9 @@ function calculateOnline(allEvents) {
     .map(([id, e]) => ({
       clientID: id.slice(0, 8) + "...",
       fullClientID: id,
-      since: new Date(e.timestamp).toLocaleString(),
+      since: new Date(e.timestamp).toLocaleString("en-GB", {
+        timeZone: DASHBOARD_TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+      }),
       platform: String(e.platform || "unknown").split(",")[0],
       version: e.version || "unknown",
     }));
@@ -399,6 +486,46 @@ function calculateConversion(funnel) {
   };
 }
 
+// SIGN-IN PAGES
+const noStore = (res) => res.set("Cache-Control", "no-store");
+
+app.get("/login", (req, res) => {
+  noStore(res);
+  if (readSession(req)) return res.redirect(safeNext(req.query.next));
+  res.render("login", {
+    error: req.query.error === "1" ? "Wrong username or password." : "",
+    disabled: !DASHBOARD_PASS,
+    next: safeNext(req.query.next),
+    username: "",
+  });
+});
+
+app.post("/login", (req, res) => {
+  noStore(res);
+  const ip = req.ip || "unknown";
+  const next = safeNext(req.body.next);
+  const username = String(req.body.username || "").slice(0, 100);
+  const render = (status, error) =>
+    res.status(status).render("login", { error, disabled: !DASHBOARD_PASS, next, username });
+
+  if (!DASHBOARD_PASS) return render(503, "Sign-in is switched off: DASHBOARD_PASS is not set on the server.");
+  if (tooManyFails(ip)) return render(429, "Too many wrong tries. Wait 15 minutes and try again.");
+  if (!checkLogin(username, String(req.body.password || ""))) {
+    noteFail(ip);
+    console.log(`[${new Date().toISOString()}] FAILED SIGN-IN from ${ip}`);
+    return render(401, "Wrong username or password.");
+  }
+  failedLogins.delete(ip);
+  setSessionCookie(req, res, req.body.remember === "on");
+  console.log(`[${new Date().toISOString()}] SIGN-IN ${username} from ${ip}`);
+  res.redirect(next);
+});
+
+app.post("/logout", (req, res) => {
+  clearSessionCookie(res);
+  res.redirect("/login");
+});
+
 // TELEMETRY ENDPOINTS
 app.get("/", (req, res) => {
   res.status(200).send("Telemetry server is online");
@@ -544,21 +671,37 @@ app.get("/dashboard", auth, (req, res) => {
     day30: c.day30,
   }));
 
+  // Today (in DASHBOARD_TZ)
+  const dayKey = (ts) => new Date(ts).toLocaleDateString("en-CA", { timeZone: DASHBOARD_TZ });
+  const todayKey = dayKey(Date.now());
+  const todays = allEvents.filter((e) => dayKey(e.timestamp) === todayKey);
+  const today = {
+    events: todays.length,
+    activeUsers: new Set(todays.map((e) => e.clientID)).size,
+    opens: todays.filter((e) => e.name === "app::open").length,
+  };
+  const projectSaves = allEvents.filter((e) => e.name === "project::save").length;
+  const projectUploads = allEvents.filter((e) => e.name === "project::upload").length;
+
   // Export URL
   const queryString = new URLSearchParams(req.query).toString();
   const exportUrl = `/export-csv${queryString ? "?" + queryString : ""}`;
 
+  noStore(res);
   res.render("dashboard", {
+    user: DASHBOARD_USER,
+    today,
+    timeZone: DASHBOARD_TZ,
+    projectSaves,
+    projectUploads,
     stats: {
       totalEvents: allEvents.length,
       ...basicStats,
       firstEvent: allEvents.length
-        ? new Date(
-            allEvents[allEvents.length - 1].timestamp
-          ).toLocaleDateString()
+        ? new Date(chronological[0].timestamp).toLocaleDateString("en-GB", { timeZone: DASHBOARD_TZ, dateStyle: "medium" })
         : "-",
       lastEvent: allEvents.length
-        ? new Date(allEvents[0].timestamp).toLocaleDateString()
+        ? new Date(chronological[chronological.length - 1].timestamp).toLocaleDateString("en-GB", { timeZone: DASHBOARD_TZ, dateStyle: "medium" })
         : "-",
     },
     recent: recentEvents,

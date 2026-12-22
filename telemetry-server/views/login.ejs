@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Sign in · Cublocks Telemetry</title>
+    <link rel="icon" href="/public/cublocks-logo.svg">
+    <link rel="stylesheet" href="/public/portal.css">
+</head>
+<body>
+<div class="auth">
+    <aside class="auth-side">
+        <img class="auth-logo" src="/public/cublocks-logo.svg" alt="Cublocks">
+        <h1>Telemetry Portal</h1>
+        <p class="lead">Private usage statistics for the Cublocks team.</p>
+        <hr>
+        <div class="features">
+            <div class="feature">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+                <div><strong>Usage overview</strong><span>See how many pupils open Cublocks every day.</span></div>
+            </div>
+            <div class="feature">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 6 4.8"/></svg>
+                <div><strong>Active users</strong><span>Who is using the app now, on which computers and versions.</span></div>
+            </div>
+            <div class="feature">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
+                <div><strong>Projects and uploads</strong><span>From opening the app to uploading code to the board.</span></div>
+            </div>
+            <div class="feature">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+                <div><strong>Private by design</strong><span>Only from users who agreed to share usage data. No names, no project content.</span></div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="auth-main">
+        <form class="auth-form" method="POST" action="/login" autocomplete="on">
+            <h2>Sign In</h2>
+
+            <% if (disabled) { %>
+                <div class="alert" role="alert">Sign-in is switched off: <code>DASHBOARD_PASS</code> is not set on the server.</div>
+            <% } else if (error) { %>
+                <div class="alert" role="alert"><%= error %></div>
+            <% } %>
+
+            <input type="hidden" name="next" value="<%= next %>">
+
+            <div class="field">
+                <label for="username">Username</label>
+                <div class="input-wrap">
+                    <input id="username" name="username" type="text" autocomplete="username" required autofocus value="<%= username %>">
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="input-wrap">
+                    <input id="password" name="password" type="password" autocomplete="current-password" required>
+                    <button type="button" class="eye" id="toggle-password" aria-label="Show password" aria-pressed="false">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="row-between">
+                <label class="check"><input type="checkbox" name="remember"> Remember me</label>
+                <a class="help-link" href="#forgot" id="forgot-link">Forgot password?</a>
+            </div>
+
+            <button class="btn-signin" type="submit">Sign In</button>
+
+            <p class="auth-note" id="forgot">
+                The password is set on the server in <code>telemetry-server/.env</code> (<code>DASHBOARD_PASS</code>). Ask the server admin to change it.
+            </p>
+        </form>
+    </main>
+</div>
+<script>
+    (function () {
+        var btn = document.getElementById('toggle-password');
+        var input = document.getElementById('password');
+        btn.addEventListener('click', function () {
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', String(show));
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+    })();
+</script>
+</body>
+</html>

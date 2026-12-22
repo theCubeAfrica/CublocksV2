@@ -1121,3 +1121,27 @@ Updating the VPS after pulling: `git pull`, `npm ci --omit=dev`, `pm2 restart cu
 |------|--------|
 | `telemetry-server/package.json` and `package-lock.json` | pm2 removed, express ^4.22.3, ejs ^3.1.10, Node ≥ 18 |
 | `cublocks-desktop/src/main/telemetry/TelemetryClient.js` | Log lines for the user's answer and for events waiting |
+
+## 7. New telemetry sign-in page and dashboard (December 22, 2026)
+
+The telemetry portal (`https://cublockstelemetry.thecubeafrica.com`) has a new design, in the same layout as the ROCK3D staff portal, with Cublocks colours and logo.
+
+**Sign-in page** (`/login`): Cublocks panel on the left (what the portal shows, "private by design"), and a Sign In form with show/hide password and "Remember me". It replaces the browser's grey sign-in box.
+
+- After signing in the browser keeps a signed cookie (HttpOnly, SameSite=Lax, Secure over HTTPS): 12 hours, or 30 days with "Remember me". Changing `DASHBOARD_PASS` signs everybody out.
+- 10 wrong passwords from one address in 15 minutes → blocked for the rest of that time.
+- Signs out by itself after 30 minutes without activity. **Sign out** is in the menu under the name (top right).
+- Scripts can still download the CSV with the username and password (`curl -u admin:PASSWORD https://…/export-csv`).
+
+**Dashboard** (`/dashboard`): sidebar (Dashboard, Online now, Activity log, Projects & uploads, Retention, Computers & versions, Export CSV), greeting, number cards with coloured lines (events today, active users today, online now, users, events; app opens/closes, projects loaded, uploads to the board), events by type, daily active users chart, tables and charts for every section. Works on phones (menu button opens the sidebar). Refreshes every minute and keeps the scroll position. "Today" is counted in Tanzania time (`DASHBOARD_TZ`, default `Africa/Dar_es_Salaam`).
+
+**Charts now actually show:** `public/chart.min.js` was the "module" build of Chart.js, which cannot be loaded with a normal `<script>` tag, so no chart had ever appeared. It is now the browser build of the same version (Chart.js 4.5.1).
+
+| File | Change |
+|------|--------|
+| `telemetry-server/server.js` | Sign-in page, signed session cookie, guessing limit, sign-out; today's numbers; times in Tanzania time |
+| `telemetry-server/views/login.ejs` | **New.** Sign-in page |
+| `telemetry-server/views/dashboard.ejs` | Redesigned dashboard |
+| `telemetry-server/public/portal.css` | **New.** Styles for both pages |
+| `telemetry-server/public/cublocks-logo.svg` | **New.** Cublocks logo |
+| `telemetry-server/public/chart.min.js` | Browser build of Chart.js 4.5.1 (was the module build) |
