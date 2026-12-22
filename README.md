@@ -1145,3 +1145,25 @@ The telemetry portal (`https://cublockstelemetry.thecubeafrica.com`) has a new d
 | `telemetry-server/public/portal.css` | **New.** Styles for both pages |
 | `telemetry-server/public/cublocks-logo.svg` | **New.** Cublocks logo |
 | `telemetry-server/public/chart.min.js` | Browser build of Chart.js 4.5.1 (was the module build) |
+
+## 8. Approximate locations in telemetry (December 22, 2026)
+
+The dashboard now shows roughly where Cublocks is used: **country, region and city**.
+
+- When an event arrives, the server looks up the internet address it came from in an offline database (`geoip-lite`, nothing is sent to other websites) and saves only the country, region and city. **The internet address itself is never saved.**
+- It is approximate: it shows where the internet provider places the connection, not the building. Often only the country is known ("City not known").
+- New on the dashboard: a **Locations** section (users by country; cities and regions), a Location column in "Online now" and the activity log, and Country/Region/City columns in the CSV.
+- Events from before this change have no location.
+- Tanzanian region codes are shown as names (Geita, Dar es Salaam, …); other countries show the region code.
+- The data-sharing message in the app (Games & Animations and Robotics) now says that the approximate location is collected.
+- `geoip-lite` uses about 110 MB of disk and memory on the server. To switch locations off, put `LOCATIONS=off` in `telemetry-server/.env` and restart.
+- nginx must pass the visitor's address to the server (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`), otherwise every event looks like it came from the server itself and gets no location.
+
+| File | Change |
+|------|--------|
+| `telemetry-server/server.js` | Location lookup on each event; Locations summary; Location in Online now, activity log and CSV |
+| `telemetry-server/views/dashboard.ejs` | Locations section and columns |
+| `telemetry-server/views/login.ejs` | Removed the "Forgot password?" note |
+| `telemetry-server/package.json`, `package-lock.json` | Added `geoip-lite` |
+| `scratch-editor/packages/scratch-gui/src/components/telemetry-modal/telemetry-modal.jsx` | Data-sharing message mentions approximate location |
+| `scratch-editor/packages/cublocks-gui/src/components/telemetry-modal/telemetry-modal.jsx` | Same |

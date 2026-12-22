@@ -36,6 +36,10 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 6 4.8"/></svg>
                 Online now
             </a>
+            <a href="#locations">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                Locations
+            </a>
             <a href="#events">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
                 Activity log
@@ -134,12 +138,13 @@
                 <% if (onlineCount > 0) { %>
                     <div class="table-wrap">
                         <table>
-                            <thead><tr><th>User ID</th><th>Active since</th><th>Computer</th><th>Version</th></tr></thead>
+                            <thead><tr><th>User ID</th><th>Active since</th><th>Location</th><th>Computer</th><th>Version</th></tr></thead>
                             <tbody>
                                 <% currentlyOnline.forEach(u => { %>
                                     <tr>
                                         <td class="id" title="<%= u.fullClientID %>"><span class="dot"></span><%= u.clientID %></td>
                                         <td><%= u.since %></td>
+                                        <td><%= u.place || '–' %></td>
                                         <td><%= u.platform %></td>
                                         <td><%= u.version %></td>
                                     </tr>
@@ -149,6 +154,44 @@
                     </div>
                 <% } else { %>
                     <div class="empty">Nobody is using Cublocks right now.</div>
+                <% } %>
+            </section>
+
+            <!-- ===== Locations ===== -->
+            <section id="locations" class="section">
+                <h2>Locations</h2>
+                <p class="sub">
+                    Approximate: worked out from each computer's internet address, which is not kept.
+                    <% if (locations.totalUsers) { %><%= locations.knownUsers %> of <%= locations.totalUsers %> users have a known location (events from before December 22, 2026 have none).<% } %>
+                </p>
+                <% if (!locationsOn) { %>
+                    <div class="empty">Locations are switched off on the server.</div>
+                <% } else if (locations.knownUsers === 0) { %>
+                    <div class="empty">No locations yet. They appear as new events arrive.</div>
+                <% } else { %>
+                    <div class="two-col">
+                        <div>
+                            <h2 style="font-size:16px;margin-bottom:12px">Users by country</h2>
+                            <ol class="ranked">
+                                <% locations.countries.forEach((c, i) => { %>
+                                    <li><span class="n"><%= i + 1 %>.</span><span><%= c.country %></span><span class="count"><%= c.users %></span></li>
+                                <% }) %>
+                            </ol>
+                        </div>
+                        <div>
+                            <h2 style="font-size:16px;margin-bottom:12px">Cities and regions</h2>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Place</th><th>Country</th><th>Users</th><th>Events</th><th>Last seen</th></tr></thead>
+                                    <tbody>
+                                        <% locations.places.forEach(p => { %>
+                                            <tr><td><%= p.place %></td><td><%= p.country %></td><td><%= p.users %></td><td><%= p.events %></td><td><%= p.last %></td></tr>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 <% } %>
             </section>
 
@@ -186,7 +229,7 @@
                 <% } else { %>
                     <div class="table-wrap">
                         <table>
-                            <thead><tr><th>Local time</th><th>UTC time</th><th>User ID</th><th>Event</th><th>Project</th><th>Computer</th></tr></thead>
+                            <thead><tr><th>Local time</th><th>UTC time</th><th>User ID</th><th>Event</th><th>Project</th><th>Location</th><th>Computer</th></tr></thead>
                             <tbody>
                                 <% recent.forEach(e => { %>
                                     <tr>
@@ -195,6 +238,7 @@
                                         <td class="id" title="<%= e.clientID %>"><%= e.shortID %></td>
                                         <td><span class="pill <%= pillClass(e.name) %>"><%= nice(e.name) %></span></td>
                                         <td><%= e.projectName || '–' %></td>
+                                        <td><%= e.place || '–' %></td>
                                         <td><%= String(e.platform || '–').split(', ')[0] %></td>
                                     </tr>
                                 <% }) %>

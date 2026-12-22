@@ -22,7 +22,7 @@ const messages = defineMessages({
     bodyText1: {
         defaultMessage:
             "The Cublocks Team is always looking to better understand how Cublocks is used around the " +
-            "world. To help support this effort,Cublocks automatically send usage information to " +
+            "world. To help support this effort, Cublocks automatically sends usage information to " +
             "the Cublocks Team.",
         description: "First paragraph of body text for telemetry opt-in modal",
         id: "gui.telemetryOptIn.body1",
@@ -30,7 +30,9 @@ const messages = defineMessages({
     bodyText2: {
         defaultMessage:
             "The information we collect includes language selection, blocks usage, and some events like " +
-            "saving, loading, and uploading a project. We DO NOT collect any personal information. Please see our " +
+            "saving, loading, and uploading a project, and the approximate location of the computer (country, region " +
+            "and city, worked out from its internet address, which is not kept). We DO NOT collect names or any other " +
+            "personal information. Please see our " +
             "{privacyPolicyLink} for more information.",
         description: "Second paragraph of body text for telemetry opt-in modal",
         id: "gui.telemetryOptIn.body2",

@@ -147,6 +147,47 @@ function formatLocalTime(timestamp, userTimezone = 0) {
 // --- Event checking ---------------------------------------------------------
 // Anyone on the internet can POST to this server, so only real Cublocks events
 // are stored. Anything else is refused (400) and never reaches the dashboard.
+// APPROXIMATE LOCATION
+// Each event gets the country, region and city of the internet address it
+// came from, looked up offline with geoip-lite (nothing is sent to other
+// websites). The internet address itself is never saved. Set LOCATIONS=off
+// in .env to switch this off.
+let geoip = null;
+if (process.env.LOCATIONS !== "off") {
+  try {
+    geoip = require("geoip-lite");
+  } catch {
+    console.warn("geoip-lite is not installed: locations are switched off (run npm ci)");
+  }
+}
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+// geoip-lite gives region codes; these are Tanzania's (ISO 3166-2:TZ)
+const TZ_REGIONS = {
+  "01": "Arusha", "02": "Dar es Salaam", "03": "Dodoma", "04": "Iringa", "05": "Kagera",
+  "06": "Pemba North", "07": "Unguja North", "08": "Kigoma", "09": "Kilimanjaro",
+  "10": "Pemba South", "11": "Unguja South", "12": "Lindi", "13": "Mara", "14": "Mbeya",
+  "15": "Mjini Magharibi", "16": "Morogoro", "17": "Mtwara", "18": "Mwanza", "19": "Pwani",
+  "20": "Rukwa", "21": "Ruvuma", "22": "Shinyanga", "23": "Singida", "24": "Tabora",
+  "25": "Tanga", "26": "Manyara", "27": "Geita", "28": "Katavi", "29": "Njombe",
+  "30": "Simiyu", "31": "Songwe",
+};
+function locate(ip) {
+  if (!geoip || !ip) return null;
+  const found = geoip.lookup(String(ip).replace(/^::ffff:/, ""));
+  if (!found || !found.country) return null;
+  let country = found.country;
+  try { country = countryNames.of(found.country) || found.country; } catch {}
+  const region = found.region
+    ? (found.country === "TZ" && TZ_REGIONS[found.region]) || found.region
+    : "";
+  return { country, region, city: found.city || "" };
+}
+// "Geita, Tanzania" / "Dar es Salaam, Tanzania" / "Kenya"
+const placeName = (e) =>
+  e && e.country
+    ? [...new Set([e.city, e.region, e.country].filter(Boolean))].join(", ")
+    : "";
+
 const KNOWN_EVENTS = new Set([
   "app::open",
   "app::close",
@@ -258,7 +299,50 @@ function calculateBasicStats(allEvents) {
 }
 
 // Currently online
-function calculateOnline(allEvents) {
+// Locations (allEvents is newest first)
+function calculateLocations(allEvents) {
+  const userPlace = new Map(); // user -> newest event with a location
+  const places = new Map();
+  const allUsers = new Set();
+  for (const e of allEvents) {
+    allUsers.add(e.clientID);
+    if (!e.country) continue;
+    if (!userPlace.has(e.clientID)) userPlace.set(e.clientID, e);
+    const key = [e.country, e.region, e.city].join("|");
+    let p = places.get(key);
+    if (!p) {
+      p = { country: e.country, region: e.region || "", city: e.city || "", users: new Set(), events: 0, last: 0 };
+      places.set(key, p);
+    }
+    p.users.add(e.clientID);
+    p.events++;
+    p.last = Math.max(p.last, e.timestamp);
+  }
+  const byCountry = {};
+  for (const e of userPlace.values()) byCountry[e.country] = (byCountry[e.country] || 0) + 1;
+  return {
+    userPlace,
+    knownUsers: userPlace.size,
+    totalUsers: allUsers.size,
+    countries: Object.entries(byCountry)
+      .sort((a, b) => b[1] - a[1])
+      .map(([country, users]) => ({ country, users })),
+    places: [...places.values()]
+      .map((p) => ({
+        place: [...new Set([p.city, p.region].filter(Boolean))].join(", ") || "City not known",
+        country: p.country,
+        users: p.users.size,
+        events: p.events,
+        last: new Date(p.last).toLocaleString("en-GB", {
+          timeZone: DASHBOARD_TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+        }),
+      }))
+      .sort((a, b) => b.users - a.users || b.events - a.events)
+      .slice(0, 50),
+  };
+}
+
+function calculateOnline(allEvents, userPlace = new Map()) {
   const latestEventPerUser = new Map();
   allEvents.forEach((e) => {
     if (e.name === "app::open" || e.name === "app::close") {
@@ -278,6 +362,7 @@ function calculateOnline(allEvents) {
       }),
       platform: String(e.platform || "unknown").split(",")[0],
       version: e.version || "unknown",
+      place: placeName(userPlace.get(id)),
     }));
 }
 
@@ -535,6 +620,8 @@ app.get("/", (req, res) => {
 app.post("/", (req, res) => {
   const event = cleanEvent(req.body);
   if (!event) return res.status(400).send("Not a Cublocks telemetry event");
+  const place = locate(req.ip);
+  if (place) Object.assign(event, place);
 
   const shortID = event.clientID
     ? event.clientID.slice(0, 8) + "..."
@@ -569,6 +656,9 @@ app.get("/export-csv", auth, (req, res) => {
     "Platform",
     "Version",
     "User Timezone",
+    "Country",
+    "Region",
+    "City",
   ];
   const rows = events.map((e) => [
     new Date(e.timestamp).toISOString(),
@@ -579,6 +669,9 @@ app.get("/export-csv", auth, (req, res) => {
     e.platform || "",
     e.version || "",
     e.userTimezone || "",
+    e.country || "",
+    e.region || "",
+    e.city || "",
   ]);
 
   const csv = [headers, ...rows]
@@ -621,6 +714,7 @@ app.get("/dashboard", auth, (req, res) => {
     timeUTC: new Date(e.timestamp).toISOString().slice(0, 19).replace("T", " "),
     timeLocal: formatLocalTime(e.timestamp, e.userTimezone || 0),
     shortID: e.clientID ? e.clientID.slice(0, 8) + "..." : "-",
+    place: placeName(e),
   }));
 
   const allEvents = loadEvents();
@@ -631,7 +725,8 @@ app.get("/dashboard", auth, (req, res) => {
     .sort((a, b) => a.timestamp - b.timestamp);
 
   const basicStats = calculateBasicStats(allEvents);
-  const currentlyOnline = calculateOnline(allEvents);
+  const locations = calculateLocations(allEvents);
+  const currentlyOnline = calculateOnline(allEvents, locations.userPlace);
   const dailyActive = calculateDailyActive(allEvents);
   const topEvents = calculateTopEvents(allEvents);
   const analytics = calculateAnalytics(chronological);
@@ -706,6 +801,8 @@ app.get("/dashboard", auth, (req, res) => {
     },
     recent: recentEvents,
     currentlyOnline,
+    locations: { ...locations, userPlace: undefined },
+    locationsOn: !!geoip,
     onlineCount: currentlyOnline.length,
     chartData: safeJson(dailyActive),
     topEvents,
