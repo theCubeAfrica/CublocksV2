@@ -1215,3 +1215,14 @@ Apps built before this change don't send "still here", so they count as online f
 | `telemetry-server/server.js` | 5-minute online rule, "still here" not stored, `/dashboard/online` |
 | `telemetry-server/views/dashboard.ejs` | Online now updates every 15 s; "Last heard" column |
 | `telemetry-server/public/portal.css` | Hidden elements stay hidden |
+
+## 11. Live dashboard (December 22, 2026)
+
+The dashboard updates itself in the background every 15 seconds: all numbers, lists, tables and charts. The page doesn't reload, so it doesn't flash, the scroll position stays, and the chosen filters stay. The top bar shows **Live · updated 14:46:09** (green dot), or **No connection · retrying** (red dot) if the server can't be reached. It pauses while the browser tab is hidden and updates as soon as you come back. If the sign-in has ended, it goes to the sign-in page.
+
+This replaces the full page reload every minute. Chart data is now in a JSON block that can't be broken by unusual computer names (`<` is escaped).
+
+| File | Change |
+|------|--------|
+| `telemetry-server/views/dashboard.ejs` | Background update every 15 s; parts marked `data-live` and the charts are refreshed in place |
+| `telemetry-server/public/portal.css` | "Live" status in the top bar |

@@ -8,6 +8,13 @@
     <link rel="icon" href="/public/cublocks-logo.svg">
     <link rel="stylesheet" href="/public/portal.css">
     <script src="/public/chart.min.js"></script>
+<script type="application/json" id="live-data"><%- JSON.stringify({
+    daily: JSON.parse(chartData),
+    funnel: JSON.parse(chartExtras.funnelChart),
+    cohorts: JSON.parse(chartExtras.cohortChartData),
+    platforms: JSON.parse(chartExtras.platformPie),
+    versions: JSON.parse(chartExtras.versionBar),
+}).replace(/</g, '\\u003c') %></script>
 </head>
 <body>
 <%
@@ -70,6 +77,7 @@
             <button class="icon-btn" id="menu-toggle" aria-label="Show or hide the menu" aria-controls="sidebar">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             </button>
+            <span class="live" id="live-status" title="The dashboard updates itself every 15 seconds"><span class="live-dot"></span><span id="live-text">Live</span></span>
             <div class="account">
                 <button type="button" id="account-btn" aria-haspopup="true" aria-expanded="false">
                     <span class="avatar"><%= String(user).charAt(0).toUpperCase() %></span>
@@ -92,14 +100,14 @@
                 <p>Here is how Cublocks is being used.</p>
             </section>
 
-            <div class="stats">
+            <div class="stats" data-live="stats1">
                 <div class="stat c-red"><span class="label">Events today</span><span class="value"><%= today.events %></span></div>
                 <div class="stat c-blue"><span class="label">Active users today</span><span class="value"><%= today.activeUsers %></span></div>
                 <div class="stat c-green"><span class="label">Online now</span><span class="value" id="online-count"><%= onlineCount %></span></div>
                 <div class="stat c-purple"><span class="label">Users (all time)</span><span class="value"><%= stats.uniqueUsers %></span></div>
                 <div class="stat c-grey"><span class="label">Events (all time)</span><span class="value"><%= stats.totalEvents %></span></div>
             </div>
-            <div class="stats small">
+            <div class="stats small" data-live="stats2">
                 <div class="stat c-yellow"><span class="label">App opens</span><span class="value"><%= stats.appOpens %></span><span class="hint"><%= today.opens %> today</span></div>
                 <div class="stat c-grey"><span class="label">App closes</span><span class="value"><%= stats.appCloses %></span></div>
                 <div class="stat c-blue"><span class="label">Projects loaded</span><span class="value"><%= stats.projectLoads %></span></div>
@@ -107,7 +115,7 @@
             </div>
 
             <div class="section two-col">
-                <div>
+                <div data-live="types">
                     <h2>Events by type</h2>
                     <p class="sub">All events received so far</p>
                     <% if (topEvents.length === 0) { %>
@@ -132,7 +140,7 @@
             </div>
 
             <!-- ===== Online now ===== -->
-            <section id="online" class="section">
+            <section id="online" class="section" data-live="online">
                 <h2>Online now <span style="color:var(--muted);font-weight:600" id="online-count-2">(<%= onlineCount %>)</span></h2>
                 <p class="sub">Computers with Cublocks open now. Updates by itself every 15 seconds; a computer drops off when the app is closed, or within <%= onlineMinutes %> minutes if it was switched off or lost its internet.</p>
                 <div class="table-wrap" id="online-table" <%= onlineCount > 0 ? '' : 'hidden' %>>
@@ -156,7 +164,7 @@
             </section>
 
             <!-- ===== Locations ===== -->
-            <section id="locations" class="section">
+            <section id="locations" class="section" data-live="locations">
                 <h2>Locations</h2>
                 <p class="sub">
                     Approximate: worked out from each computer's internet address, which is not kept.
@@ -222,6 +230,7 @@
                         Export CSV
                     </a>
                 </form>
+                <div data-live="log">
                 <% if (recent.length === 0) { %>
                     <div class="empty">No events for this choice.</div>
                 <% } else { %>
@@ -244,13 +253,14 @@
                         </table>
                     </div>
                 <% } %>
+                </div>
             </section>
 
             <!-- ===== Projects & uploads (funnel) ===== -->
             <section id="funnel" class="section">
                 <h2>Projects &amp; uploads</h2>
                 <p class="sub">How many users reach each step (each user counted once)</p>
-                <div class="stats small" style="border-top:1px solid var(--line)">
+                <div class="stats small" style="border-top:1px solid var(--line)" data-live="funnel">
                     <div class="stat c-yellow"><span class="label">Opened the app</span><span class="value"><%= funnel.open %></span></div>
                     <div class="stat c-blue"><span class="label">Loaded a project</span><span class="value"><%= funnel.load %></span><span class="hint"><%= conversion.loadRate %>% of those who opened</span></div>
                     <div class="stat c-green"><span class="label">Saved a project</span><span class="value"><%= funnel.save %></span><span class="hint"><%= pct(funnel.save, funnel.open) %>% of those who opened</span></div>
@@ -259,7 +269,7 @@
                 <div class="two-col" style="margin-top:28px">
                     <div>
                         <h2 style="font-size:16px;margin-bottom:12px">Sessions</h2>
-                        <div class="mini-stats" style="grid-template-columns:1fr 1fr">
+                        <div class="mini-stats" style="grid-template-columns:1fr 1fr" data-live="sessions">
                             <div class="mini"><div class="label">Average session</div><div class="value"><%= analytics.avgSessionMin %> min</div></div>
                             <div class="mini"><div class="label">Completed sessions</div><div class="value"><%= analytics.totalSessions %></div><div class="hint">opened and closed</div></div>
                         </div>
@@ -274,14 +284,14 @@
             <!-- ===== Retention ===== -->
             <section id="retention" class="section">
                 <h2>Retention</h2>
-                <p class="sub">Users who came back 1, 7 and 30 days after their first day (<%= retention.cohortSize %> users)</p>
-                <div class="mini-stats">
+                <p class="sub" data-live="ret-sub">Users who came back 1, 7 and 30 days after their first day (<%= retention.cohortSize %> users)</p>
+                <div class="mini-stats" data-live="ret">
                     <div class="mini"><div class="label">Came back after 1 day</div><div class="value"><%= retention.day1 %>%</div></div>
                     <div class="mini"><div class="label">After 7 days</div><div class="value"><%= retention.day7 %>%</div></div>
                     <div class="mini"><div class="label">After 30 days</div><div class="value"><%= retention.day30 %>%</div></div>
                 </div>
                 <div class="two-col">
-                    <div>
+                    <div data-live="cohorts">
                         <h2 style="font-size:16px;margin-bottom:12px">By week of first use</h2>
                         <% if (cohortRetention.length === 0) { %>
                             <div class="empty">Not enough data yet.</div>
@@ -318,7 +328,7 @@
                         <h2 style="font-size:16px;margin-bottom:12px">App versions</h2>
                         <div class="chart-box"><canvas id="versionChart"></canvas></div>
                     </div>
-                    <div>
+                    <div data-live="top-users">
                         <h2 style="font-size:16px;margin-bottom:12px">Most active users</h2>
                         <% if (analytics.topUsers.length === 0) { %>
                             <div class="empty">No users yet.</div>
@@ -387,47 +397,6 @@
     window.addEventListener('scroll', spy, {passive: true});
     spy();
 
-    // ---------- Refresh every minute, keeping the scroll position ----------
-    var POS = 'cbt-scroll';
-    try {
-        var saved = sessionStorage.getItem(POS);
-        if (saved) { window.scrollTo(0, +saved); sessionStorage.removeItem(POS); }
-    } catch (e) {}
-    setInterval(function () {
-        var busy = !menu.hidden || (document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName));
-        if (busy || document.hidden) return;
-        try { sessionStorage.setItem(POS, String(window.scrollY)); } catch (e) {}
-        location.reload();
-    }, 60000);
-
-    // ---------- Online now: update every 15 seconds without reloading ----------
-    function esc(v) {
-        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
-            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
-        });
-    }
-    function refreshOnline() {
-        if (document.hidden) return;
-        fetch('/dashboard/online', {credentials: 'same-origin', cache: 'no-store'})
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) {
-                if (!d) return;
-                document.getElementById('online-count').textContent = d.count;
-                document.getElementById('online-count-2').textContent = '(' + d.count + ')';
-                document.getElementById('online-rows').innerHTML = d.users.map(function (u) {
-                    return '<tr><td class="id" title="' + esc(u.fullClientID) + '"><span class="dot"></span>' + esc(u.clientID) + '</td>' +
-                        '<td>' + esc(u.since) + '</td>' +
-                        '<td>' + (u.lastSeen < 1 ? 'just now' : esc(u.lastSeen) + ' min ago') + '</td>' +
-                        '<td>' + esc(u.place || '–') + '</td><td>' + esc(u.platform) + '</td><td>' + esc(u.version) + '</td></tr>';
-                }).join('');
-                document.getElementById('online-table').hidden = d.count === 0;
-                document.getElementById('online-empty').hidden = d.count > 0;
-            })
-            .catch(function () {});
-    }
-    setInterval(refreshOnline, 15000);
-    document.addEventListener('visibilitychange', refreshOnline);
-
     // ---------- Sign out after 30 minutes without any activity ----------
     var idle;
     function resetIdle() {
@@ -448,48 +417,98 @@
     Chart.defaults.plugins.legend.labels.boxWidth = 12;
     var grid = {color: '#EEF0F5'};
 
-    var daily = <%- chartData %>;
-    new Chart(document.getElementById('dailyChart'), {
+    function readData(doc) {
+        try { return JSON.parse(doc.getElementById('live-data').textContent); } catch (e) { return null; }
+    }
+    var D = readData(document);
+    var charts = {};
+    charts.daily = new Chart(document.getElementById('dailyChart'), {
         type: 'bar',
-        data: {labels: daily.map(function (d) { return d.date.slice(5); }),
-               datasets: [{label: 'Active users', data: daily.map(function (d) { return d.count; }), backgroundColor: C.red, borderRadius: 6, maxBarThickness: 28}]},
+        data: {labels: [], datasets: [{label: 'Active users', data: [], backgroundColor: C.red, borderRadius: 6, maxBarThickness: 28}]},
         options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}, grid: grid}, x: {grid: {display: false}}}}
     });
-
-    var funnel = <%- chartExtras.funnelChart %>;
-    new Chart(document.getElementById('funnelChart'), {
+    charts.funnel = new Chart(document.getElementById('funnelChart'), {
         type: 'bar',
-        data: {labels: funnel.map(function (d) { return d.stage; }),
-               datasets: [{label: 'Users', data: funnel.map(function (d) { return d.users; }), backgroundColor: [C.yellow, C.blue, C.green, C.red], borderRadius: 6}]},
+        data: {labels: [], datasets: [{label: 'Users', data: [], backgroundColor: [C.yellow, C.blue, C.green, C.red], borderRadius: 6}]},
         options: {indexAxis: 'y', plugins: {legend: {display: false}}, scales: {x: {beginAtZero: true, ticks: {precision: 0}, grid: grid}, y: {grid: {display: false}}}}
     });
-
-    var cohorts = <%- chartExtras.cohortChartData %>;
-    new Chart(document.getElementById('cohortChart'), {
+    charts.cohorts = new Chart(document.getElementById('cohortChart'), {
         type: 'bar',
-        data: {labels: cohorts.map(function (c) { return c.cohort; }),
-               datasets: [
-                   {label: 'Day 1', data: cohorts.map(function (c) { return c.day1; }), backgroundColor: C.green, borderRadius: 4},
-                   {label: 'Day 7', data: cohorts.map(function (c) { return c.day7; }), backgroundColor: C.blue, borderRadius: 4},
-                   {label: 'Day 30', data: cohorts.map(function (c) { return c.day30; }), backgroundColor: C.purple, borderRadius: 4}]},
+        data: {labels: [], datasets: [
+            {label: 'Day 1', data: [], backgroundColor: C.green, borderRadius: 4},
+            {label: 'Day 7', data: [], backgroundColor: C.blue, borderRadius: 4},
+            {label: 'Day 30', data: [], backgroundColor: C.purple, borderRadius: 4}]},
         options: {scales: {y: {beginAtZero: true, max: 100, ticks: {callback: function (v) { return v + '%'; }}, grid: grid}, x: {grid: {display: false}}}}
     });
-
-    var platforms = <%- chartExtras.platformPie %>;
-    new Chart(document.getElementById('platformChart'), {
+    charts.platforms = new Chart(document.getElementById('platformChart'), {
         type: 'doughnut',
-        data: {labels: platforms.map(function (d) { return d.label; }),
-               datasets: [{data: platforms.map(function (d) { return d.value; }), backgroundColor: palette, borderWidth: 2, borderColor: '#fff'}]},
+        data: {labels: [], datasets: [{data: [], backgroundColor: palette, borderWidth: 2, borderColor: '#fff'}]},
         options: {cutout: '62%', plugins: {legend: {position: 'bottom'}}}
     });
-
-    var versions = <%- chartExtras.versionBar %>;
-    new Chart(document.getElementById('versionChart'), {
+    charts.versions = new Chart(document.getElementById('versionChart'), {
         type: 'bar',
-        data: {labels: versions.map(function (d) { return d.label; }),
-               datasets: [{label: 'Users', data: versions.map(function (d) { return d.value; }), backgroundColor: C.blue, borderRadius: 6, maxBarThickness: 40}]},
+        data: {labels: [], datasets: [{label: 'Users', data: [], backgroundColor: C.blue, borderRadius: 6, maxBarThickness: 40}]},
         options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}, grid: grid}, x: {grid: {display: false}}}}
     });
+
+    function fill(chart, labels, sets) {
+        var same = JSON.stringify(chart.data.labels) === JSON.stringify(labels) &&
+            sets.every(function (d, i) { return JSON.stringify(chart.data.datasets[i].data) === JSON.stringify(d); });
+        if (same) return;
+        chart.data.labels = labels;
+        sets.forEach(function (d, i) { chart.data.datasets[i].data = d; });
+        chart.update();
+    }
+    function pick(list, key) { return (list || []).map(function (x) { return x[key]; }); }
+    function drawCharts(d) {
+        if (!d) return;
+        fill(charts.daily, pick(d.daily, 'date').map(function (s) { return String(s).slice(5); }), [pick(d.daily, 'count')]);
+        fill(charts.funnel, pick(d.funnel, 'stage'), [pick(d.funnel, 'users')]);
+        fill(charts.cohorts, pick(d.cohorts, 'cohort'), [pick(d.cohorts, 'day1'), pick(d.cohorts, 'day7'), pick(d.cohorts, 'day30')]);
+        fill(charts.platforms, pick(d.platforms, 'label'), [pick(d.platforms, 'value')]);
+        fill(charts.versions, pick(d.versions, 'label'), [pick(d.versions, 'value')]);
+    }
+    drawCharts(D);
+
+    // ---------- Live: update everything in the background every 15 seconds ----------
+    // Fetches the same page (same filters), and swaps in only the parts that
+    // changed: numbers, lists, tables and chart data. No reload, no jump.
+    var liveText = document.getElementById('live-text');
+    var liveBox = document.getElementById('live-status');
+    var updating = false;
+    function clock() {
+        return new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    }
+    function refresh() {
+        if (updating || document.hidden) return;
+        updating = true;
+        fetch(location.pathname + location.search, {credentials: 'same-origin', cache: 'no-store', headers: {'X-Live': '1'}})
+            .then(function (r) {
+                // Signed out (session ended): go to the sign-in page
+                if (r.redirected && /\/login/.test(r.url)) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return null; }
+                if (!r.ok) throw new Error(r.status);
+                return r.text();
+            })
+            .then(function (html) {
+                if (html == null) return;
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                doc.querySelectorAll('[data-live]').forEach(function (fresh) {
+                    var here = document.querySelector('[data-live="' + fresh.getAttribute('data-live') + '"]');
+                    if (here && here.innerHTML !== fresh.innerHTML) here.innerHTML = fresh.innerHTML;
+                });
+                drawCharts(readData(doc));
+                liveBox.classList.remove('off');
+                liveText.textContent = 'Live · updated ' + clock();
+            })
+            .catch(function () {
+                liveBox.classList.add('off');
+                liveText.textContent = 'No connection · retrying';
+            })
+            .then(function () { updating = false; });
+    }
+    liveText.textContent = 'Live · updated ' + clock();
+    setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
 })();
 </script>
 </body>
