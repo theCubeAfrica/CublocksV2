@@ -711,6 +711,23 @@ app.get("/export-csv", auth, (req, res) => {
 });
 
 // DASHBOARD
+// APP VERSION: the desktop app checks this to know about updates.
+// Edit app-version.json (in git) to release a version or force an update.
+const APP_VERSION_FILE = path.join(__dirname, "app-version.json");
+app.get("/app/version", (req, res) => {
+  fs.readFile(APP_VERSION_FILE, "utf8", (err, text) => {
+    if (err) return res.status(404).json({ error: "no version file" });
+    try {
+      const info = JSON.parse(text);
+      res.set("Cache-Control", "no-cache");
+      res.json(info);
+    } catch {
+      console.error("app-version.json is not valid JSON");
+      res.status(500).json({ error: "version file is broken" });
+    }
+  });
+});
+
 // Online now, for the dashboard to update itself every 15 seconds
 app.get("/dashboard/online", auth, (req, res) => {
   noStore(res);

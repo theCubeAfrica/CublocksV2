@@ -1,0 +1,12 @@
+{
+  "latest": "0.0.6",
+  "minimum": "0.0.6",
+  "message": "",
+  "page": "https://cublocks.thecubeafrica.com/",
+  "downloads": {
+    "win32": { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6-Setup.exe", "sha256": "" },
+    "linux-deb": { "url": "https://cublocks.thecubeafrica.com/cublocks-desktop_0.0.6_amd64.deb", "sha256": "" },
+    "linux-appimage": { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6.AppImage", "sha256": "" },
+    "darwin": { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6.dmg", "sha256": "" }
+  }
+}

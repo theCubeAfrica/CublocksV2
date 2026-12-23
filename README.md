@@ -1240,3 +1240,52 @@ Each sends `project::upload` with the file name, `language: "python"` and the nu
 |------|--------|
 | `scratch-editor/packages/cublocks-gui/src/components/python-workspace/python-workspace.jsx` | New `onUploaded` prop, called after a successful upload or save to the board |
 | `scratch-editor/packages/cublocks-gui/src/components/gui/gui.jsx` | Passes `onUploaded`, which sends `projectWasUploaded` |
+
+## 13. Forced updates (December 23, 2026)
+
+The desktop app (from **0.0.6**) checks for a new version when it starts, every 3 hours, and when the computer wakes up. It reads `https://cublockstelemetry.thecubeafrica.com/app/version`, which is the file **`telemetry-server/app-version.json`** in this repository (live a minute after a push, thanks to auto-deploy).
+
+```json
+{
+  "latest": "0.0.7",
+  "minimum": "0.0.7",
+  "message": "",
+  "page": "https://cublocks.thecubeafrica.com/",
+  "downloads": {
+    "win32":          { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.7-Setup.exe", "sha256": "…" },
+    "linux-deb":      { "url": "https://cublocks.thecubeafrica.com/cublocks-desktop_0.0.7_amd64.deb", "sha256": "…" },
+    "linux-appimage": { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.7.AppImage", "sha256": "…" },
+    "darwin":         { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.7.dmg", "sha256": "…" }
+  }
+}
+```
+
+- **Older than `minimum`**, when Cublocks starts: the app is blocked behind **Update required**. **Update now** downloads the right installer with a progress bar and installs it. The only other button is **Quit**.
+  - Windows: runs the installer, which installs and starts the new version.
+  - Linux AppImage: replaces the AppImage file and restarts.
+  - Linux .deb and Mac: opens the installer (Ubuntu Software / disk image).
+- **Older than `minimum`, found while the app is in use:** "Please update Cublocks" with **Update now** or **Later**, so nobody loses unsaved work. The next start is blocked.
+- **Older than `latest` only:** "A new version is ready" with **Update now** or **Later**, once per version per session.
+- **No internet or server down:** Cublocks keeps working (schools without internet are never locked out).
+- `message` (optional) replaces the standard text, for example to say what's new.
+- Installers are only downloaded over HTTPS from `cublocks.thecubeafrica.com` or `cublockstelemetry.thecubeafrica.com`. When `sha256` is filled in, a download that doesn't match is refused.
+- If anything fails, the window offers **Open download page**.
+
+### Releasing a new version
+
+1. Raise `"version"` in `cublocks-desktop/package.json` (for example `0.0.7`) and build the installers.
+2. Upload them to the website's main folder (same place as the current downloads), with the names above.
+3. Get the checksums: `sha256sum Cublocks-0.0.7-Setup.exe cublocks-desktop_0.0.7_amd64.deb Cublocks-0.0.7.AppImage`
+4. In `telemetry-server/app-version.json`, set `latest` (and `minimum`, to force it), the URLs and the `sha256` values. Push.
+
+Upload the installers **before** pushing the JSON, otherwise "Update now" finds no file. To make an update optional, leave `minimum` at an older version.
+
+This replaces the old `electron-updater` code, which only ran on Windows and Mac, used an update server that isn't set up, and always allowed "Later". Versions before 0.0.6 don't have the update check, so they have to be updated by hand one last time.
+
+| File | Change |
+|------|--------|
+| `cublocks-desktop/src/main/updates.js` | **New.** Checks the version file; update window; download, checksum, install |
+| `cublocks-desktop/src/main/index.js` | Uses `updates.js` instead of the old updater |
+| `cublocks-desktop/package.json` | Version 0.0.6 |
+| `telemetry-server/app-version.json` | **New.** Latest and minimum version, downloads |
+| `telemetry-server/server.js` | Serves it at `/app/version` |
