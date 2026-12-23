@@ -4,9 +4,21 @@
   "message": "",
   "page": "https://cublocks.thecubeafrica.com/",
   "downloads": {
-    "win32": { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6-Setup.exe", "sha256": "" },
-    "linux-deb": { "url": "https://cublocks.thecubeafrica.com/cublocks-desktop_0.0.6_amd64.deb", "sha256": "" },
-    "linux-appimage": { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6.AppImage", "sha256": "" },
-    "darwin": { "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6.dmg", "sha256": "" }
+    "win32": {
+      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6-Setup.exe",
+      "sha256": ""
+    },
+    "linux-deb": {
+      "url": "https://cublocks.thecubeafrica.com/cublocks-desktop_0.0.6_amd64.deb",
+      "sha256": "03fd06fc5b45dc752a142aed2e77e031c283b470b1d80d031308efe50cf9935b"
+    },
+    "linux-appimage": {
+      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6.AppImage",
+      "sha256": "2f2d82e6f019f8bf899ac3e9d125d879d95e28a48bf00534dbf620639e053577"
+    },
+    "darwin": {
+      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6.dmg",
+      "sha256": ""
+    }
   }
 }
