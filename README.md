@@ -1280,7 +1280,10 @@ The desktop app (from **0.0.6**) checks for a new version when it starts, every 
 
 Upload the installers **before** pushing the JSON, otherwise "Update now" finds no file. To make an update optional, leave `minimum` at an older version.
 
-This replaces the old `electron-updater` code, which only ran on Windows and Mac, used an update server that isn't set up, and always allowed "Later". Versions before 0.0.6 don't have the update check, so they have to be updated by hand one last time.
+This replaces the old `electron-updater` code, which only ran on Windows and Mac, used an update server that isn't set up, and always allowed "Later". Versions before 0.0.6 don't have this check. For those:
+
+- **Windows 0.0.4/0.0.5:** still have the old updater, which reads `https://updates.cublocks.thecubeafrica.com/latest.yml`. Upload `latest.yml`, `Cublocks-0.0.6-Setup.exe` and `Cublocks-0.0.6-Setup.exe.blockmap` (all from `cublocks-desktop/dist/` after the Windows build) to that address. The old app then downloads the update by itself, asks "Restart now / Later", and installs it at the latest when it is closed.
+- **Linux (and Mac) 0.0.4/0.0.5:** no update path; they have to install 0.0.6 by hand once.
 
 | File | Change |
 |------|--------|
