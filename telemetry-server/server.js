@@ -13,6 +13,9 @@ const LOG_FILE = process.env.DATA_FILE || path.join(__dirname, "telemetry-events
 
 // Telemetry events are small; a low limit stops anyone filling the disk
 app.use(express.json({ limit: "100kb" }));
+// The website sends events as text/plain (navigator.sendBeacon and no-cors
+// fetch), which browsers allow cross-site without a CORS preflight.
+app.use(express.text({ type: "text/plain", limit: "100kb" }));
 app.use(express.urlencoded({ extended: true }));
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
@@ -246,10 +249,18 @@ function cleanEvent(e) {
     version: cleanText(e.version).slice(0, 40),
     projectName: cleanText(e.projectName),
     language: cleanText(e.language).slice(0, 20),
+    // "web" for the website (cublocks.thecubeafrica.com), else the desktop app
+    source: e.source === "web" ? "web" : "desktop",
+    // Website only: which editor (games / robotics)
+    app: ["games", "robotics"].includes(e.app) ? e.app : "",
     metadata,
     receivedAt: Date.now(),
   };
 }
+
+// "Windows" for the desktop app, "Website · Windows" for the website
+const platformLabel = (e) =>
+  (e.source === "web" ? "Website · " : "") + (String(e.platform || "unknown").split(",")[0] || "unknown");
 
 // Load events
 function loadEvents() {
@@ -380,7 +391,8 @@ function calculateOnline(allEvents, userPlace = new Map()) {
       since: new Date(e.timestamp).toLocaleString("en-GB", {
         timeZone: DASHBOARD_TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
       }),
-      platform: String(e.platform || "unknown").split(",")[0],
+      platform: platformLabel(e),
+      source: e.source || "desktop",
       version: e.version || "unknown",
       place: placeName(userPlace.get(id)),
       lastSeen: Math.max(0, Math.round((now - (lastSeen.get(id) || now)) / 60000)),
@@ -450,7 +462,7 @@ function calculateAnalytics(allEvents) {
   const versionUsers = {};
   allEvents.forEach((e) => {
     if (e.platform) {
-      const plat = String(e.platform).split(",")[0];
+      const plat = platformLabel(e);
       platformUsers[plat] = platformUsers[plat] || new Set();
       platformUsers[plat].add(e.clientID);
     }
@@ -639,7 +651,15 @@ app.get("/", (req, res) => {
 });
 
 app.post("/", (req, res) => {
-  const event = cleanEvent(req.body);
+  let body = req.body;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = null;
+    }
+  }
+  const event = cleanEvent(body);
   if (!event) return res.status(400).send("Not a Cublocks telemetry event");
   markSeen(event.clientID, event.timestamp);
   if (event.name === "app::close") lastSeen.delete(event.clientID);
@@ -684,6 +704,7 @@ app.get("/export-csv", auth, (req, res) => {
     "Country",
     "Region",
     "City",
+    "Source",
   ];
   const rows = events.map((e) => [
     new Date(e.timestamp).toISOString(),
@@ -697,6 +718,7 @@ app.get("/export-csv", auth, (req, res) => {
     e.country || "",
     e.region || "",
     e.city || "",
+    e.source || "desktop",
   ]);
 
   const csv = [headers, ...rows]
@@ -766,6 +788,7 @@ app.get("/dashboard", auth, (req, res) => {
     timeLocal: formatLocalTime(e.timestamp, e.userTimezone || 0),
     shortID: e.clientID ? e.clientID.slice(0, 8) + "..." : "-",
     place: placeName(e),
+    platform: platformLabel(e),
   }));
 
   const allEvents = loadEvents();
@@ -825,7 +848,9 @@ app.get("/dashboard", auth, (req, res) => {
     events: todays.length,
     activeUsers: new Set(todays.map((e) => e.clientID)).size,
     opens: todays.filter((e) => e.name === "app::open").length,
+    webUsers: new Set(todays.filter((e) => e.source === "web").map((e) => e.clientID)).size,
   };
+  const webUsersAll = new Set(allEvents.filter((e) => e.source === "web").map((e) => e.clientID)).size;
   const projectSaves = allEvents.filter((e) => e.name === "project::save").length;
   const projectUploads = allEvents.filter((e) => e.name === "project::upload").length;
 
@@ -855,6 +880,8 @@ app.get("/dashboard", auth, (req, res) => {
     locations: { ...locations, userPlace: undefined },
     locationsOn: !!geoip,
     onlineCount: currentlyOnline.length,
+    onlineWeb: currentlyOnline.filter((u) => u.source === "web").length,
+    webUsersAll,
     onlineMinutes: ONLINE_MINUTES,
     chartData: safeJson(dailyActive),
     topEvents,

@@ -12,6 +12,15 @@ const onClickLogo = () => {
     window.location = "https://thecubeafrica.com";
 };
 
+// Website: project events (created, loaded, saved, uploaded) go to the usage
+// statistics script (web-telemetry.js on the telemetry server), which only
+// sends them if the user agreed. Without the script this does nothing.
+const handleProjectTelemetryEvent = (event, metadata) => {
+    if (typeof window !== "undefined" && window.CublocksTelemetry) {
+        window.CublocksTelemetry.project(event, metadata);
+    }
+};
+
 const handleTelemetryModalCancel = () => {
     log("User canceled telemetry modal");
 };
@@ -81,6 +90,7 @@ export default (appTarget) => {
                 backpackHost={backpackHost}
                 canSave={false}
                 onClickLogo={onClickLogo}
+                onProjectTelemetryEvent={handleProjectTelemetryEvent}
             />
         ),
         appTarget

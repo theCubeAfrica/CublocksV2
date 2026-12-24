@@ -1313,3 +1313,23 @@ To check that the editors have the new scratch-storage: `grep -c "fetch worker f
 0.0.7 is the same as 0.0.6 with this fixed. Windows computers with 0.0.6 are told to update by the forced-update check.
 
 Developer tools are switched off in installed builds. To see errors anyway: start the app with `--remote-debugging-port=9222`, open `edge://inspect` (or `chrome://inspect`) and click **inspect** under the Cublocks page.
+
+## 15. Website users on the telemetry dashboard (December 24, 2026)
+
+People using Cublocks on the website (`https://cublocks.thecubeafrica.com`) now show on the dashboard, separately from the desktop app.
+
+- **`telemetry-server/public/web-telemetry.js`**, served by the telemetry server at `https://cublockstelemetry.thecubeafrica.com/public/web-telemetry.js` (changes go live with a push, thanks to auto-deploy).
+- **Asks first.** On the first page a visitor opens, a small box asks "Help us improve Cublocks" (English or Kiswahili), with the same wording as the app: what is counted, approximate location, no names. **Nothing is sent without "Yes, share".** The answer is remembered in the browser.
+- **What it sends** (editor pages only; the splash page only asks): `app::open`, `app::close` (when the tab closes), `app::heartbeat` every 2 minutes (for Online now, not saved), and the editor's project events (`project::create/load/save/upload`). Each has `source: "web"` and `app: "games"` or `"robotics"`, a random ID per browser, the operating system, and version `web`.
+- Sent as `text/plain` with `navigator.sendBeacon`, so it works cross-site without CORS and also while the tab closes. The server now accepts `text/plain` bodies.
+- **Dashboard:** "Active users today", "Online now" and "Users (all time)" show how many are on the website. Online now and the activity log show "Website · Windows" etc. The CSV has a Source column.
+
+**Set-up on the website** (DirectAdmin, main website folder): add this line just before `</body>` in `splash.html`, `GamesAnimations/index.html` and `Robotics/index.html`:
+
+```html
+<script defer src="https://cublockstelemetry.thecubeafrica.com/public/web-telemetry.js"></script>
+```
+
+**Project events from the web editors** need the editors rebuilt and deployed once more (section A4), because `src/playground/render-gui.jsx` (scratch-gui and cublocks-gui) now passes them to the script. Without that, opens, closes and Online now already work.
+
+The desktop app is not affected (`render-gui.jsx` is only used by the website).

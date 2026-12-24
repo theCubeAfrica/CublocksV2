@@ -102,9 +102,9 @@
 
             <div class="stats" data-live="stats1">
                 <div class="stat c-red"><span class="label">Events today</span><span class="value"><%= today.events %></span></div>
-                <div class="stat c-blue"><span class="label">Active users today</span><span class="value"><%= today.activeUsers %></span></div>
-                <div class="stat c-green"><span class="label">Online now</span><span class="value" id="online-count"><%= onlineCount %></span></div>
-                <div class="stat c-purple"><span class="label">Users (all time)</span><span class="value"><%= stats.uniqueUsers %></span></div>
+                <div class="stat c-blue"><span class="label">Active users today</span><span class="value"><%= today.activeUsers %></span><span class="hint"><%= today.webUsers %> on the website</span></div>
+                <div class="stat c-green"><span class="label">Online now</span><span class="value" id="online-count"><%= onlineCount %></span><span class="hint"><%= onlineWeb %> on the website</span></div>
+                <div class="stat c-purple"><span class="label">Users (all time)</span><span class="value"><%= stats.uniqueUsers %></span><span class="hint"><%= webUsersAll %> on the website</span></div>
                 <div class="stat c-grey"><span class="label">Events (all time)</span><span class="value"><%= stats.totalEvents %></span></div>
             </div>
             <div class="stats small" data-live="stats2">
@@ -142,7 +142,7 @@
             <!-- ===== Online now ===== -->
             <section id="online" class="section" data-live="online">
                 <h2>Online now <span style="color:var(--muted);font-weight:600" id="online-count-2">(<%= onlineCount %>)</span></h2>
-                <p class="sub">Computers with Cublocks open now. Updates by itself every 15 seconds; a computer drops off when the app is closed, or within <%= onlineMinutes %> minutes if it was switched off or lost its internet.</p>
+                <p class="sub">Computers with Cublocks open now, in the app or on the website. Updates by itself every 15 seconds; a computer drops off when the app is closed, or within <%= onlineMinutes %> minutes if it was switched off or lost its internet.</p>
                 <div class="table-wrap" id="online-table" <%= onlineCount > 0 ? '' : 'hidden' %>>
                     <table>
                         <thead><tr><th>User ID</th><th>Opened</th><th>Last heard</th><th>Location</th><th>Computer</th><th>Version</th></tr></thead>
