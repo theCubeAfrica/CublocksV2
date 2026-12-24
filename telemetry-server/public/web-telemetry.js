@@ -141,7 +141,8 @@
 
     // ---------- the question (once per browser) ----------
     var lang = function () {
-        var l = store.get('language') || document.documentElement.lang || navigator.language || 'en';
+        // cublocks-locale: splash page and editors; language: home page
+        var l = store.get('cublocks-locale') || store.get('language') || document.documentElement.lang || navigator.language || 'en';
         return String(l).toLowerCase().indexOf('sw') === 0 ? 'sw' : 'en';
     };
     var TEXT = {
