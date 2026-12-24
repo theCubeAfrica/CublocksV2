@@ -6,7 +6,7 @@
   "downloads": {
     "win32": {
       "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6-Setup.exe",
-      "sha256": ""
+      "sha256": "c253d58625ccf545b556bd1e00309853dc1e112f6c67664851662294eb842a88"
     },
     "linux-deb": {
       "url": "https://cublocks.thecubeafrica.com/cublocks-desktop_0.0.6_amd64.deb",
