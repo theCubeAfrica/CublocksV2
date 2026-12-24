@@ -1,23 +1,23 @@
 {
-  "latest": "0.0.6",
-  "minimum": "0.0.6",
+  "latest": "0.0.7",
+  "minimum": "0.0.7",
   "message": "",
   "page": "https://cublocks.thecubeafrica.com/",
   "downloads": {
     "win32": {
-      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6-Setup.exe",
-      "sha256": "c253d58625ccf545b556bd1e00309853dc1e112f6c67664851662294eb842a88"
+      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.7-Setup.exe",
+      "sha256": "89db5a3367d3fe556675d0daed2c0b79f6e8307b63d5c815770cae64b65d1029"
     },
     "linux-deb": {
-      "url": "https://cublocks.thecubeafrica.com/cublocks-desktop_0.0.6_amd64.deb",
-      "sha256": "03fd06fc5b45dc752a142aed2e77e031c283b470b1d80d031308efe50cf9935b"
+      "url": "https://cublocks.thecubeafrica.com/cublocks-desktop_0.0.7_amd64.deb",
+      "sha256": "a07e4e43a361e7a704c95d57970e0272edff78cbb870a96ba1c28394956f762a"
     },
     "linux-appimage": {
-      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6.AppImage",
-      "sha256": "2f2d82e6f019f8bf899ac3e9d125d879d95e28a48bf00534dbf620639e053577"
+      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.7.AppImage",
+      "sha256": "dfe16968d4995385d04bf53654a2f0ecfb9e29f4a83d8d69d7959ac4689587db"
     },
     "darwin": {
-      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.6.dmg",
+      "url": "https://cublocks.thecubeafrica.com/Cublocks-0.0.7.dmg",
       "sha256": ""
     }
   }
