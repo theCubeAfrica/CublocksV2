@@ -1292,3 +1292,24 @@ This replaces the old `electron-updater` code, which only ran on Windows and Mac
 | `cublocks-desktop/package.json` | Version 0.0.6 |
 | `telemetry-server/app-version.json` | **New.** Latest and minimum version, downloads |
 | `telemetry-server/server.js` | Serves it at `/app/version` |
+
+## 14. Windows 0.0.6: blank sprite library, fixed in 0.0.7 (December 24, 2026)
+
+On Windows, Cublocks 0.0.6 showed empty boxes in Choose a Sprite / Costume / Backdrop / Sound. The editors looked for their file loader (`chunks/fetch-worker.*.js`) at `/`, which on Windows became `C:\chunks\…` (`ERR_FILE_NOT_FOUND`), so no library picture loaded.
+
+The fix (`publicPath: 'auto'` in `scratch-storage/webpack.config.js`, December 19) was in git, but the Windows build computer had never rebuilt **scratch-storage**. Its `dist/` isn't stored in git, so the editors were built with the old copy. The Linux build was fine.
+
+**Always rebuild scratch-storage before the editors** when it has changed, on every build computer:
+
+```bash
+cd scratch-editor
+npm run build -w packages/scratch-storage
+npm run build -w packages/scratch-gui
+npm run build -w packages/cublocks-gui
+```
+
+To check that the editors have the new scratch-storage: `grep -c "fetch worker failed" packages/scratch-gui/dist/scratch-gui.js` should print 1 or more.
+
+0.0.7 is the same as 0.0.6 with this fixed. Windows computers with 0.0.6 are told to update by the forced-update check.
+
+Developer tools are switched off in installed builds. To see errors anyway: start the app with `--remote-debugging-port=9222`, open `edge://inspect` (or `chrome://inspect`) and click **inspect** under the Cublocks page.
